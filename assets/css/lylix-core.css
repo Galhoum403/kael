@@ -61,4 +61,49 @@ body.header-is-sticky { padding-top: 150px; }
 .btn, .search-btn, .active-heart, .dropdown-menu {
     border-color: var(--lylix-primary) !important;
 }
-\n/* ==========================================\n   Reflow Product Modal Styling (Quick View)\n   ========================================== */\n.ref-modal-content {\n    border-radius: 15px !important;\n    border: 2px solid var(--lylix-primary, #C5A059) !important;\n    box-shadow: 0 10px 40px rgba(0,0,0,0.2) !important;\n    background-color: var(--lylix-background, #fff) !important;\n}\n.ref-modal .ref-close {\n    color: var(--lylix-secondary, #103C2B) !important;\n    font-size: 24px !important;\n    opacity: 1 !important;\n    transition: 0.3s;\n}\n.ref-modal .ref-close:hover {\n    color: var(--lylix-primary, #C5A059) !important;\n    transform: rotate(90deg);\n}\n.ref-modal .ref-product-name {\n    color: var(--lylix-secondary, #103C2B) !important;\n    font-family: 'Tajawal', sans-serif !important;\n    font-weight: bold !important;\n}\n.ref-modal .ref-price {\n    color: var(--lylix-primary, #C5A059) !important;\n    font-size: 1.5rem !important;\n    font-weight: bold !important;\n}\n.ref-modal .ref-button.ref-add-to-cart {\n    background-color: var(--lylix-primary, #C5A059) !important;\n    color: #fff !important;\n    border-radius: 30px !important;\n    font-family: 'Tajawal', sans-serif !important;\n    transition: 0.3s !important;\n    box-shadow: 0 4px 10px rgba(197, 160, 89, 0.3) !important;\n}\n.ref-modal .ref-button.ref-add-to-cart:hover {\n    background-color: var(--lylix-secondary, #103C2B) !important;\n    box-shadow: 0 4px 15px rgba(16, 60, 43, 0.3) !important;\n}\n.ref-modal .ref-media {\n    border-radius: 10px !important;\n    overflow: hidden !important;\n}\n
+
+/* ==========================================
+   Reflow Product Modal Styling (Quick View)
+   ========================================== */
+.ref-modal-content {
+    border-radius: 15px !important;
+    border: 2px solid var(--lylix-primary, #C5A059) !important;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2) !important;
+    background-color: var(--lylix-background, #fff) !important;
+}
+.ref-modal .ref-close {
+    color: var(--lylix-secondary, #103C2B) !important;
+    font-size: 24px !important;
+    opacity: 1 !important;
+    transition: 0.3s;
+}
+.ref-modal .ref-close:hover {
+    color: var(--lylix-primary, #C5A059) !important;
+    transform: rotate(90deg);
+}
+.ref-modal .ref-product-name {
+    color: var(--lylix-secondary, #103C2B) !important;
+    font-family: 'Tajawal', sans-serif !important;
+    font-weight: bold !important;
+}
+.ref-modal .ref-price {
+    color: var(--lylix-primary, #C5A059) !important;
+    font-size: 1.5rem !important;
+    font-weight: bold !important;
+}
+.ref-modal .ref-button.ref-add-to-cart {
+    background-color: var(--lylix-primary, #C5A059) !important;
+    color: #fff !important;
+    border-radius: 30px !important;
+    font-family: 'Tajawal', sans-serif !important;
+    transition: 0.3s !important;
+    box-shadow: 0 4px 10px rgba(197, 160, 89, 0.3) !important;
+}
+.ref-modal .ref-button.ref-add-to-cart:hover {
+    background-color: var(--lylix-secondary, #103C2B) !important;
+    box-shadow: 0 4px 15px rgba(16, 60, 43, 0.3) !important;
+}
+.ref-modal .ref-media {
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}

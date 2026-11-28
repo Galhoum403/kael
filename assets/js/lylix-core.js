@@ -10,7 +10,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.documentElement.style.setProperty('--lylix-secondary', LylixConfig.colors.secondary);
 
     // B. Advanced SEO & Dynamic Content Injection
-    document.title = LylixConfig.storeName;
+    if (!document.title || !document.title.includes(LylixConfig.storeName)) {
+        document.title = LylixConfig.storeName;
+    }
     
     // Inject Meta Tags if they don't exist
     if(!document.querySelector('meta[name="description"]')) {
@@ -184,6 +186,22 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     }
     renderNavigation();
+
+    // G2. Social Media & Bio Links Sync
+    function syncSocialLinks() {
+        const social = LylixConfig.social || {};
+        document.querySelectorAll('[data-social]').forEach(el => {
+            const key = el.getAttribute('data-social');
+            const url = social[key];
+            if (url && url.trim() !== '') {
+                el.href = url.trim();
+                el.style.removeProperty('display');
+            } else {
+                el.style.display = 'none';
+            }
+        });
+    }
+    syncSocialLinks();
 
     // H. Smart WhatsApp Integration
     const mainWpBtn = document.getElementById('wp');

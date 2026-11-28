@@ -14,6 +14,15 @@ const LylixConfig = {
     email: "info@kael.com",
     address: "مصر",
     whatsappNumber: "201113119058",
+
+    // 2b. Social Media & Bio Links
+    social: {
+        facebook: "https://facebook.com/KaelOfficial1",
+        instagram: "https://www.instagram.com/_.__kael__._",
+        whatsapp: "https://wa.me/201113119058",
+        tiktok: "https://tiktok.com/@kael_official_",
+        linksPage: "links.html"
+    },
     
     // 3. Integrations
     reflowProjectID: "1911270116",
