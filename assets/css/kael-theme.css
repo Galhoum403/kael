@@ -1806,6 +1806,35 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
         gap: 6px;
         padding: 6px 10px;
     }
+    .theme-yearend #bottom-premium-footer {
+        margin-top: 72px;
+    }
+    .theme-yearend #bottom-premium-footer::before {
+        height: 62px;
+        background-size: 520px 62px;
+    }
+}
+
+/* Cozy calm snow drifts, gifts, pines & snowman along the bottom footer ONLY */
+.theme-yearend #bottom-premium-footer {
+    margin-top: 96px;
+    position: relative;
+    border-top: 3px solid #dce6f0;
+}
+
+.theme-yearend #bottom-premium-footer::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 84px;
+    pointer-events: none;
+    z-index: 6;
+    background-image: url('../img/yearend-bottom-snow.svg');
+    background-repeat: repeat-x;
+    background-position: bottom center;
+    background-size: 720px 84px;
 }
 
 .theme-yearend .header-logo .logo img {
