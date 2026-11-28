@@ -1645,111 +1645,154 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 }
 
 /* =========================================
-   SEASONAL THEME: YEAR-END LUXURY SALE
+   SEASONAL THEME: CALM & MINIMAL YEAR-END SALE
    ========================================= */
 
+#kael-yearend-ribbon {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: linear-gradient(90deg, #103C2B 0%, #174b37 50%, #103C2B 100%);
+    color: #f8f3e6;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(197, 160, 89, 0.45);
+    position: relative;
+    overflow: hidden;
+    direction: rtl;
+    text-align: center;
+}
+
+#kael-yearend-ribbon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgba(244, 212, 131, 0.12) 50%, transparent 65%);
+    background-size: 220% 100%;
+    animation: kaelYearEndSheen 8s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes kaelYearEndSheen {
+    0%, 100% { background-position: 160% 0; }
+    50% { background-position: -60% 0; }
+}
+
+@keyframes kaelSoftTwinkle {
+    0%, 100% { opacity: 0.45; transform: scale(0.94); }
+    50% { opacity: 1; transform: scale(1.06); }
+}
+
+.kael-yearend-star {
+    color: #e6c67d;
+    font-size: 12px;
+    display: inline-block;
+    animation: kaelSoftTwinkle 4.5s ease-in-out infinite;
+}
+
+.kael-yearend-tag {
+    background: rgba(197, 160, 89, 0.18);
+    border: 1px solid rgba(230, 198, 125, 0.55);
+    color: #f4dca0;
+    border-radius: 999px;
+    padding: 1px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.kael-yearend-cta {
+    color: #103C2B !important;
+    background: linear-gradient(135deg, #f1d48a, #C5A059);
+    border-radius: 999px;
+    padding: 2px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform 0.2s ease, filter 0.2s ease;
+    position: relative;
+    z-index: 1;
+}
+
+.kael-yearend-cta:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+.theme-yearend #kael-yearend-ribbon {
+    display: flex;
+}
+
 .theme-yearend #top-header {
-    background: linear-gradient(135deg, #1b0b07 0%, #0d1914 100%);
-    border-bottom: 1px solid rgba(244, 212, 131, 0.35);
-}
-
-.theme-yearend #top-header .header-links li,
-.theme-yearend #top-header .header-links li a {
-    color: #f6efe0;
-}
-
-.theme-yearend #top-header .header-links li i {
-    color: #f4d483;
+    background: #143D2D;
+    border-bottom: 1px solid rgba(197, 160, 89, 0.25);
 }
 
 .theme-yearend #header {
     background:
-        radial-gradient(circle at 20% 20%, rgba(244, 212, 131, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(197, 160, 89, 0.15) 0%, transparent 45%),
-        linear-gradient(135deg, #0b1812 0%, #152b22 50%, #18120c 100%);
-    border-bottom: 2px solid #f4d483;
+        radial-gradient(circle at 12% 20%, rgba(197, 160, 89, 0.09) 0%, transparent 40%),
+        radial-gradient(circle at 88% 80%, rgba(197, 160, 89, 0.08) 0%, transparent 40%),
+        linear-gradient(180deg, #FCF8EE 0%, #FFFFFF 100%);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.3);
     position: relative;
-    z-index: 2;
-}
-
-.theme-yearend #header::before {
-    content: '✨ عروض نهاية العام — خصومات حصرية ✨';
-    position: absolute;
-    top: 4px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: linear-gradient(90deg, #C5A059, #f4d483, #C5A059);
-    color: #101512;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 2px 14px;
-    border-radius: 0 0 10px 10px;
-    box-shadow: 0 4px 12px rgba(244, 212, 131, 0.35);
-    white-space: nowrap;
-}
-
-.theme-yearend #header .header-ctn > div {
-    background: rgba(16, 28, 22, 0.85);
-    border: 1.5px solid #f4d483;
-    border-radius: 12px;
-    padding: 4px 12px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-    transition: 0.3s;
-}
-
-.theme-yearend #header .header-ctn > div:hover {
-    background: #10241b;
-    box-shadow: 0 0 15px rgba(244, 212, 131, 0.45);
-}
-
-.theme-yearend #header .header-ctn > div > a,
-.theme-yearend #header .header-ctn > div .kael-cart-toggler,
-.theme-yearend #header .header-ctn > div .kael-cart-label,
-.theme-yearend #header .header-ctn > div span,
-.theme-yearend #header .header-ctn > div i {
-    color: #ffffff !important;
-}
-
-.theme-yearend #header .header-ctn .kael-cart-icon {
-    background-color: #ffffff !important;
-}
-
-.theme-yearend #header .header-ctn > div > a:hover,
-.theme-yearend #header .header-ctn > div > a:hover span,
-.theme-yearend #header .header-ctn > div > a:hover i,
-.theme-yearend #header .header-ctn .kael-cart-toggler:hover,
-.theme-yearend #header .header-ctn .kael-cart-toggler:hover .kael-cart-label {
-    color: #f4d483 !important;
-}
-
-.theme-yearend #header .header-ctn .kael-cart-toggler:hover .kael-cart-icon {
-    background-color: #f4d483 !important;
+    z-index: 12;
 }
 
 .theme-yearend #navigation {
-    background: #0d1612;
-    border-top: 1px solid rgba(244, 212, 131, 0.12);
-    border-bottom: 1px solid rgba(244, 212, 131, 0.35);
+    position: relative;
+    border-bottom: 1px solid rgba(197, 160, 89, 0.35);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF5 100%);
 }
 
-.theme-yearend .main-nav > li > a {
-    color: #f8f5ec;
+/* Delicate minimalist matte-gold hanging garland below nav (desktop) & below header (mobile) */
+.theme-yearend #navigation::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 18px;
+    pointer-events: none;
+    z-index: 14;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Cpath d='M0,1 Q30,10 60,1 T120,1' fill='none' stroke='%23C5A059' stroke-width='0.95' stroke-opacity='0.52'/%3E%3Cpath d='M30,4 L31.1,6.9 L34,8 L31.1,9.1 L30,12 L28.9,9.1 L26,8 L28.9,6.9 Z' fill='%23C5A059' fill-opacity='0.68'/%3E%3Cline x1='60' y1='1' x2='60' y2='6.5' stroke='%23C5A059' stroke-width='0.75' stroke-opacity='0.42'/%3E%3Ccircle cx='60' cy='8.2' r='1.6' fill='%23DFBF7D' fill-opacity='0.82'/%3E%3Cpath d='M90,5 L90.8,7.2 L93,8 L90.8,8.8 L90,11 L89.2,8.8 L87,8 L89.2,7.2 Z' fill='%23DFBF7D' fill-opacity='0.76'/%3E%3Ccircle cx='0' cy='1' r='1.1' fill='%23C5A059' fill-opacity='0.45'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: top center;
+    opacity: 0.85;
 }
 
-.theme-yearend .main-nav > li > a:hover,
-.theme-yearend .main-nav > li.active > a {
-    color: #f4d483 !important;
-    background-color: transparent !important;
-}
-
-.theme-yearend .search-btn {
-    background: linear-gradient(135deg, #f4d483, #C5A059) !important;
-    color: #101512 !important;
-    border-color: #f4d483 !important;
+@media (max-width: 767.98px) {
+    .theme-yearend #header::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        height: 16px;
+        pointer-events: none;
+        z-index: 14;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Cpath d='M0,1 Q30,10 60,1 T120,1' fill='none' stroke='%23C5A059' stroke-width='0.95' stroke-opacity='0.52'/%3E%3Cpath d='M30,4 L31.1,6.9 L34,8 L31.1,9.1 L30,12 L28.9,9.1 L26,8 L28.9,6.9 Z' fill='%23C5A059' fill-opacity='0.68'/%3E%3Cline x1='60' y1='1' x2='60' y2='6.5' stroke='%23C5A059' stroke-width='0.75' stroke-opacity='0.42'/%3E%3Ccircle cx='60' cy='8.2' r='1.6' fill='%23DFBF7D' fill-opacity='0.82'/%3E%3Cpath d='M90,5 L90.8,7.2 L93,8 L90.8,8.8 L90,11 L89.2,8.8 L87,8 L89.2,7.2 Z' fill='%23DFBF7D' fill-opacity='0.76'/%3E%3C/svg%3E");
+        background-repeat: repeat-x;
+        background-position: top center;
+        opacity: 0.78;
+    }
+    #kael-yearend-ribbon {
+        font-size: 11.5px;
+        gap: 6px;
+        padding: 6px 10px;
+    }
 }
 
 .theme-yearend .header-logo .logo img {
-    filter: drop-shadow(0 0 10px rgba(244, 212, 131, 0.45));
+    filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #kael-yearend-ribbon::before,
+    .kael-yearend-star {
+        animation: none !important;
+    }
 }
 
 /* =========================================

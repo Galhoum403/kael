@@ -52,21 +52,34 @@
             overflow-x: hidden;
         }
 
-        /* Year-End Sale Seasonal Theme compatibility */
+        /* Year-End Sale Seasonal Theme compatibility (Calm & Minimal) */
         body.theme-yearend {
             background:
-                radial-gradient(circle at 20% 15%, rgba(244, 212, 131, 0.18) 0%, transparent 45%),
-                radial-gradient(circle at 80% 85%, rgba(197, 160, 89, 0.18) 0%, transparent 48%),
-                linear-gradient(155deg, #0d1612 0%, #191208 55%, #07120d 100%);
+                radial-gradient(circle at 20% 15%, rgba(230, 198, 125, 0.14) 0%, transparent 48%),
+                radial-gradient(circle at 80% 85%, rgba(197, 160, 89, 0.14) 0%, transparent 50%),
+                linear-gradient(155deg, #103C2B 0%, #154935 55%, #0c2e20 100%);
+        }
+
+        body.theme-yearend .profile-header::before {
+            content: '✦ عروض آخر السنة — تخفيضات هادئة مختارة ✦';
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            background: rgba(197, 160, 89, 0.16);
+            border: 1px solid rgba(230, 198, 125, 0.45);
+            color: #f4dca0;
+            font-size: 12px;
+            font-weight: 700;
         }
 
         body.theme-yearend .bio-avatar-ring {
-            border-color: #f4d483;
-            box-shadow: 0 0 30px rgba(244, 212, 131, 0.35);
+            border-color: #e6c67d;
+            box-shadow: 0 0 24px rgba(230, 198, 125, 0.25);
         }
 
         body.theme-yearend .verified-badge {
-            color: #f4d483;
+            color: #e6c67d;
         }
 
         .heylink-shell {
@@ -696,9 +709,10 @@
         const app = initializeApp(firebaseConfig, 'themeApp');
         const db = getDatabase(app);
 
+        document.body.classList.add('theme-yearend');
         onValue(ref(db, 'kael_config/seasonal_theme'), (snapshot) => {
-            if (snapshot.val() === true) document.body.classList.add('theme-yearend');
-            else document.body.classList.remove('theme-yearend');
+            if (snapshot.val() === false) document.body.classList.remove('theme-yearend');
+            else document.body.classList.add('theme-yearend');
         });
     </script>
 </body>

@@ -638,8 +638,28 @@ document.addEventListener('DOMContentLoaded', async function() {
         floatWa.href = waMainHref;
     }
 
-    // K. Unified Seasonal Theme Sync (Year-End Sale) across ALL Storefront & Bio pages
+    // K. Unified Seasonal Theme Sync (Calm Year-End Sale Decoration) across ALL Storefront pages
     if (!isAdminPage) {
+        if (!document.getElementById('kael-yearend-ribbon')) {
+            const headerEl = document.querySelector('header');
+            if (headerEl && headerEl.parentNode) {
+                const ribbon = document.createElement('div');
+                ribbon.id = 'kael-yearend-ribbon';
+                ribbon.innerHTML =
+                    '<span class="kael-yearend-star" aria-hidden="true">✦</span>' +
+                    '<span class="kael-yearend-tag">عروض آخر السنة</span>' +
+                    '<span>تخفيضات هادئة مختارة وتغليف هدايا فاخر</span>' +
+                    '<a href="offers.html" class="kael-yearend-cta">تصفح العروض</a>' +
+                    '<span class="kael-yearend-star" aria-hidden="true">✦</span>';
+                headerEl.parentNode.insertBefore(ribbon, headerEl);
+            }
+        }
+
+        // Default calm Year-End accent ON until admin explicitly disables it
+        if (document.body && document.body.classList) {
+            document.body.classList.add('theme-yearend');
+        }
+
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js')
             .then(fa => import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js').then(fd => {
                 const cfg = {
@@ -651,7 +671,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                 try { app = fa.initializeApp(cfg, 'kaelThemeSync'); } catch (e) { app = fa.getApp('kaelThemeSync'); }
                 const db = fd.getDatabase(app);
                 fd.onValue(fd.ref(db, 'kael_config/seasonal_theme'), snap => {
-                    document.body.classList.toggle('theme-yearend', snap.val() === true);
+                    const val = snap.val();
+                    if (val === false) document.body.classList.remove('theme-yearend');
+                    else if (val === true) document.body.classList.add('theme-yearend');
                 });
             }))
             .catch(() => {});

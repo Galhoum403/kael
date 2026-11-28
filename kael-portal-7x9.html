@@ -1137,7 +1137,7 @@
 
             onValue(ref(db, 'kael_config'), (snap) => {
                 const val = snap.val() || {};
-                document.getElementById('theme-toggle').checked = Boolean(val.seasonal_theme);
+                document.getElementById('theme-toggle').checked = (val.seasonal_theme !== false);
             });
         }
 
