@@ -1845,6 +1845,59 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     background-size: 720px 84px;
 }
 
+/* Cheerful minimalist Christmas & Year-End look for the Footer */
+.theme-yearend #premium-footer {
+    background:
+        radial-gradient(circle at 12% 28%, rgba(255, 255, 255, 0.08) 1px, transparent 1.5px),
+        radial-gradient(circle at 28% 68%, rgba(242, 214, 138, 0.14) 1px, transparent 1.5px),
+        radial-gradient(circle at 68% 22%, rgba(255, 255, 255, 0.09) 1.2px, transparent 1.8px),
+        radial-gradient(circle at 84% 58%, rgba(242, 214, 138, 0.12) 1px, transparent 1.5px),
+        radial-gradient(ellipse at 50% 0%, rgba(197, 160, 89, 0.12) 0%, transparent 60%),
+        linear-gradient(180deg, #0e261c 0%, #091711 100%);
+    background-size: 260px 260px, 310px 310px, 240px 240px, 290px 290px, 100% 100%, 100% 100%;
+    border-top: 3px solid #d4b064;
+}
+
+.theme-yearend #premium-footer .newsletter-box {
+    background: linear-gradient(135deg, rgba(16, 60, 43, 0.9) 0%, rgba(12, 27, 21, 0.96) 100%);
+    border: 1px solid rgba(230, 198, 125, 0.38);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), 0 0 24px rgba(197, 160, 89, 0.1);
+}
+
+.theme-yearend #bottom-premium-footer {
+    background-color: #06100c;
+    margin-top: 64px;
+    position: relative;
+    border-top: 1px solid rgba(232, 242, 252, 0.25);
+}
+
+@keyframes kaelFooterLightsGlow {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+}
+
+.theme-yearend #bottom-premium-footer::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 36px;
+    pointer-events: none;
+    z-index: 6;
+    background-image: url('../img/yearend-footer-lights.svg');
+    background-repeat: repeat-x;
+    background-position: bottom center;
+    background-size: 360px 36px;
+    animation: kaelFooterLightsGlow 5s ease-in-out infinite;
+}
+
+.theme-yearend #bottom-premium-footer .copyright::after {
+    content: '  ✦  أجواء وعروض نهاية العام';
+    color: #e6c67d;
+    font-weight: 700;
+}
+
 .theme-yearend .header-logo .logo img {
     filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.25));
 }
@@ -1852,7 +1905,8 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 @media (prefers-reduced-motion: reduce) {
     #kael-yearend-ribbon::before,
     .kael-yearend-star,
-    .theme-yearend #navigation::after {
+    .theme-yearend #navigation::after,
+    .theme-yearend #bottom-premium-footer::before {
         animation: none !important;
     }
 }
