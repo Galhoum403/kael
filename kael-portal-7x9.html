@@ -325,6 +325,30 @@
             border-radius: 50%;
             border: 1px solid rgba(0, 0, 0, 0.25);
             display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+        .quick-color-dot.sold-out {
+            opacity: 0.55;
+            border-color: #dc3545;
+        }
+        .quick-color-dot.sold-out::after {
+            content: '';
+            position: absolute;
+            left: -2px;
+            right: -2px;
+            top: 50%;
+            height: 2px;
+            background: #dc3545;
+            transform: translateY(-50%) rotate(-45deg);
+        }
+        .vs-preview-soldout {
+            opacity: 0.65;
+            color: #777 !important;
+            border-color: #e4b5b9 !important;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to top left, transparent calc(50% - 1px), rgba(220, 53, 69, 0.85) 50%, transparent calc(50% + 1px)), #f5f3f0 !important;
         }
         .vc-gal-mini {
             width: 34px;
@@ -979,8 +1003,8 @@
                                 <div class="p-3 border rounded" style="background:#FAF8F4; border-color:#e4dccb !important;">
                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
                                         <div>
-                                            <h6 class="fw-bold mb-0" style="color:#103C2B;"><i class="fas fa-palette text-warning ms-1"></i> الألوان والمقاسات المتاحة للمنتج (نظام شوبيفاي المطور)</h6>
-                                            <small class="text-muted">اربط كل لون بصورته ليظهر كدوائر ألوان تفاعلية، وعند الضغط على اللون تتغير الصورة فوراً ويُسجل في الطلب</small>
+                                            <h6 class="fw-bold mb-0" style="color:#103C2B;"><i class="fas fa-palette text-warning ms-1"></i> الألوان والمقاسات والكميات المتاحة (نظام شوبيفاي المطور)</h6>
+                                            <small class="text-muted">حدد عدداً لكل لون ولكل مقاس — أي لون أو مقاس بدون عدد يصبح <strong>0 (غير متوفر بشرطة مائلة)</strong> تلقائياً حتى تحدد له عدداً</small>
                                         </div>
                                         <div id="variant-live-preview" class="d-flex flex-wrap align-items-center gap-2"></div>
                                     </div>
@@ -1368,6 +1392,7 @@
                 }
                 productsLoaded = true;
                 syncRealSalesCounts();
+                syncPendingOrderStockDeductions();
                 allProducts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
                 renderProductsTable();
 
@@ -1385,6 +1410,7 @@
                 allOrders.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
                 ordersLoaded = true;
                 syncRealSalesCounts();
+                syncPendingOrderStockDeductions();
                 renderOrdersList();
                 if (productsLoaded) renderProductsTable();
             });
@@ -1551,15 +1577,25 @@
             return all;
         }
 
+        function parseVariantQty(raw) {
+            if (raw === undefined || raw === null || raw === '') return 0;
+            const n = parseInt(raw, 10);
+            return isNaN(n) ? 0 : Math.max(0, n);
+        }
+
         function renderVariantLivePreview() {
             const prevEl = document.getElementById('variant-live-preview');
             if (!prevEl) return;
-            const dots = modalColors.filter(c => c.name || c.hex).map(c =>
-                `<span class="quick-color-dot" style="width:20px;height:20px;background:${escapeHtml(c.hex || '#103C2B')};" title="${escapeHtml(c.name || '')}"></span>`
-            ).join('');
-            const pills = modalSizes.filter(s => s.name).map(s =>
-                `<span class="badge bg-white text-dark border">${escapeHtml(s.name)}</span>`
-            ).join('');
+            const dots = modalColors.filter(c => c.name || c.hex).map(c => {
+                const qty = parseVariantQty(c.stockQty);
+                const avail = c.inStock !== false && qty > 0;
+                return `<span class="quick-color-dot ${avail ? '' : 'sold-out'}" style="width:22px;height:22px;background:${escapeHtml(c.hex || '#103C2B')};" title="${escapeHtml(c.name || '')} (${avail ? 'متاح: ' + qty : 'نفذ - 0'})"></span>`;
+            }).join('');
+            const pills = modalSizes.filter(s => s.name).map(s => {
+                const qty = parseVariantQty(s.stockQty);
+                const avail = s.inStock !== false && qty > 0;
+                return `<span class="badge bg-white text-dark border ${avail ? '' : 'vs-preview-soldout'}" title="${avail ? 'متاح: ' + qty : 'نفذ - 0'}">${escapeHtml(s.name)} (${qty})</span>`;
+            }).join('');
             prevEl.innerHTML = (dots || pills)
                 ? `<small class="text-muted ms-1">معاينة:</small>${dots}${pills}`
                 : '<small class="text-muted">لم تتم إضافة ألوان أو مقاسات بعد</small>';
@@ -1576,33 +1612,41 @@
             }
             box.innerHTML = modalColors.map((c, idx) => {
                 const thumbSrc = c.image || 'assets/img/logo.png';
+                const qty = parseVariantQty(c.stockQty);
+                const isAvail = c.inStock !== false && qty > 0;
                 const poolHtml = poolImgs.length ? `
                     <div class="d-flex align-items-center gap-1 flex-wrap mt-2">
                         <small class="text-muted ms-1">اختر من صور المنتج:</small>
                         ${poolImgs.map((u, pi) => `<img src="${escapeHtml(u)}" class="vc-gal-mini ${c.image === u ? 'selected' : ''}" data-pick-pool="${idx}:${pi}" title="تعيين هذه الصورة للون">`).join('')}
                     </div>` : '';
-                return `<div class="variant-row-card" data-color-row="${idx}">
-                    <div class="row g-2 align-items-center">
+                return `<div class="variant-row-card ${isAvail ? '' : 'border-danger-subtle bg-light'}" data-color-row="${idx}">
+                    <div class="row g-2 align-items-end">
                         <div class="col-auto">
                             <input type="color" class="form-control form-control-color vc-hex" value="${escapeHtml(c.hex || '#103C2B')}" data-ci="${idx}" title="اختر درجة اللون">
                         </div>
                         <div class="col-md-3 col-6">
-                            <input type="text" class="form-control form-control-sm vc-name" value="${escapeHtml(c.name)}" data-ci="${idx}" placeholder="اسم اللون (مثال: ذهبي)">
+                            <label class="form-label mb-0 text-muted" style="font-size:11px;">اسم اللون</label>
+                            <input type="text" class="form-control form-control-sm vc-name" value="${escapeHtml(c.name)}" data-ci="${idx}" placeholder="مثال: ذهبي">
                         </div>
                         <div class="col-md-2 col-6">
-                            <input type="number" class="form-control form-control-sm vc-price" value="${c.price ? escapeHtml(c.price) : ''}" data-ci="${idx}" min="0" step="any" placeholder="سعر خاص (اختياري)">
+                            <label class="form-label mb-0 text-muted" style="font-size:11px;">الكمية (0 = غير متوفر)</label>
+                            <input type="number" class="form-control form-control-sm vc-qty ${qty <= 0 ? 'border-danger text-danger fw-bold' : 'border-success text-success fw-bold'}" value="${qty}" data-ci="${idx}" min="0" step="1" placeholder="0">
+                        </div>
+                        <div class="col-md-2 col-6">
+                            <label class="form-label mb-0 text-muted" style="font-size:11px;">سعر خاص (اختياري)</label>
+                            <input type="number" class="form-control form-control-sm vc-price" value="${c.price ? escapeHtml(c.price) : ''}" data-ci="${idx}" min="0" step="any" placeholder="اختياري">
                         </div>
                         <div class="col-auto">
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input vc-stock" type="checkbox" data-ci="${idx}" ${c.inStock !== false ? 'checked' : ''}>
-                                <label class="form-check-label small fw-bold">متاح</label>
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input vc-stock" type="checkbox" data-ci="${idx}" ${isAvail ? 'checked' : ''}>
+                                <label class="form-check-label small fw-bold vc-stock-label ${isAvail ? 'text-success' : 'text-danger'}">${isAvail ? `متاح (${qty})` : 'غير متوفر (0)'}</label>
                             </div>
                         </div>
                         <div class="col text-start">
                             <button type="button" class="btn btn-sm btn-outline-danger vc-del" data-ci="${idx}" title="حذف اللون"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
-                    <div class="row g-2 align-items-center mt-1">
+                    <div class="row g-2 align-items-center mt-2">
                         <div class="col-auto">
                             <img src="${escapeHtml(thumbSrc)}" class="prod-thumb vc-preview-img" style="width:42px;height:42px;" alt="صورة اللون">
                         </div>
@@ -1630,23 +1674,33 @@
                 renderVariantLivePreview();
                 return;
             }
-            box.innerHTML = modalSizes.map((s, idx) => `
+            box.innerHTML = modalSizes.map((s, idx) => {
+                const qty = parseVariantQty(s.stockQty);
+                const isAvail = s.inStock !== false && qty > 0;
+                return `
                 <div class="col-md-4 col-sm-6">
-                    <div class="variant-row-card mb-0 d-flex flex-column gap-2">
+                    <div class="variant-row-card mb-0 d-flex flex-column gap-2 ${isAvail ? '' : 'border-danger-subtle bg-light'}" data-size-row="${idx}">
                         <div class="d-flex align-items-center gap-2">
-                            <input type="text" class="form-control form-control-sm fw-bold vs-name" value="${escapeHtml(s.name)}" data-si="${idx}" placeholder="المقاس">
+                            <input type="text" class="form-control form-control-sm fw-bold vs-name ${isAvail ? '' : 'text-decoration-line-through text-muted'}" value="${escapeHtml(s.name)}" data-si="${idx}" placeholder="المقاس">
                             <button type="button" class="btn btn-sm btn-outline-danger vs-del" data-si="${idx}"><i class="fas fa-times"></i></button>
                         </div>
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <input type="number" class="form-control form-control-sm vs-price" value="${s.price ? escapeHtml(s.price) : ''}" data-si="${idx}" min="0" step="any" placeholder="سعر خاص (اختياري)">
-                            <div class="form-check form-switch mb-0 flex-shrink-0">
-                                <input class="form-check-input vs-stock" type="checkbox" data-si="${idx}" ${s.inStock !== false ? 'checked' : ''}>
-                                <label class="form-check-label small">متاح</label>
+                        <div class="d-flex align-items-end gap-2">
+                            <div style="width:92px;">
+                                <label class="form-label mb-0 text-muted" style="font-size:11px;">الكمية (0=نفذ)</label>
+                                <input type="number" class="form-control form-control-sm vs-qty ${qty <= 0 ? 'border-danger text-danger fw-bold' : 'border-success text-success fw-bold'}" value="${qty}" data-si="${idx}" min="0" step="1" placeholder="0">
+                            </div>
+                            <div class="flex-grow-1">
+                                <label class="form-label mb-0 text-muted" style="font-size:11px;">سعر خاص (اختياري)</label>
+                                <input type="number" class="form-control form-control-sm vs-price" value="${s.price ? escapeHtml(s.price) : ''}" data-si="${idx}" min="0" step="any" placeholder="اختياري">
                             </div>
                         </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input vs-stock" type="checkbox" data-si="${idx}" ${isAvail ? 'checked' : ''}>
+                            <label class="form-check-label small fw-bold vs-stock-label ${isAvail ? 'text-success' : 'text-danger'}">${isAvail ? `متاح (${qty})` : 'غير متوفر (0)'}</label>
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                </div>`;
+            }).join('');
             renderVariantLivePreview();
         }
 
@@ -1655,12 +1709,12 @@
             if (!btn) return;
             const preset = QUICK_COLORS[Number(btn.dataset.quickColorIdx)];
             if (!preset) return;
-            modalColors.push({ name: preset.name, hex: preset.hex, image: '', price: null, inStock: true });
+            modalColors.push({ name: preset.name, hex: preset.hex, image: '', price: null, stockQty: 0, inStock: false });
             renderColorsBuilder();
         });
 
         document.getElementById('add-custom-color-btn').addEventListener('click', () => {
-            modalColors.push({ name: '', hex: '#C5A059', image: '', price: null, inStock: true });
+            modalColors.push({ name: '', hex: '#C5A059', image: '', price: null, stockQty: 0, inStock: false });
             renderColorsBuilder();
         });
 
@@ -1668,12 +1722,28 @@
         colorsListEl.addEventListener('input', (e) => {
             const i = Number(e.target.dataset.ci);
             if (isNaN(i) || !modalColors[i]) return;
+            const row = e.target.closest('[data-color-row]');
             if (e.target.classList.contains('vc-hex')) modalColors[i].hex = e.target.value;
             else if (e.target.classList.contains('vc-name')) modalColors[i].name = e.target.value;
             else if (e.target.classList.contains('vc-price')) modalColors[i].price = e.target.value ? Number(e.target.value) : null;
-            else if (e.target.classList.contains('vc-img')) {
+            else if (e.target.classList.contains('vc-qty')) {
+                const q = parseVariantQty(e.target.value);
+                modalColors[i].stockQty = q;
+                modalColors[i].inStock = q > 0;
+                e.target.className = `form-control form-control-sm vc-qty ${q <= 0 ? 'border-danger text-danger fw-bold' : 'border-success text-success fw-bold'}`;
+                if (row) {
+                    row.classList.toggle('border-danger-subtle', q <= 0);
+                    row.classList.toggle('bg-light', q <= 0);
+                    const sw = row.querySelector('.vc-stock');
+                    const lbl = row.querySelector('.vc-stock-label');
+                    if (sw) sw.checked = q > 0;
+                    if (lbl) {
+                        lbl.textContent = q > 0 ? `متاح (${q})` : 'غير متوفر (0)';
+                        lbl.className = `form-check-label small fw-bold vc-stock-label ${q > 0 ? 'text-success' : 'text-danger'}`;
+                    }
+                }
+            } else if (e.target.classList.contains('vc-img')) {
                 modalColors[i].image = e.target.value.trim();
-                const row = e.target.closest('[data-color-row]');
                 const thumb = row && row.querySelector('.vc-preview-img');
                 if (thumb) thumb.src = modalColors[i].image || 'assets/img/logo.png';
             }
@@ -1683,7 +1753,15 @@
             const i = Number(e.target.dataset.ci);
             if (isNaN(i) || !modalColors[i]) return;
             if (e.target.classList.contains('vc-stock')) {
-                modalColors[i].inStock = e.target.checked;
+                const checked = e.target.checked;
+                if (!checked) {
+                    modalColors[i].inStock = false;
+                    modalColors[i].stockQty = 0;
+                } else {
+                    modalColors[i].inStock = true;
+                    if (parseVariantQty(modalColors[i].stockQty) <= 0) modalColors[i].stockQty = 1;
+                }
+                renderColorsBuilder();
             } else if (e.target.classList.contains('vc-upload')) {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
@@ -1721,7 +1799,7 @@
             const val = String(raw || '').trim();
             if (!val) return;
             if (!modalSizes.some(s => String(s.name).toLowerCase() === val.toLowerCase())) {
-                modalSizes.push({ name: val, price: null, inStock: true });
+                modalSizes.push({ name: val, price: null, stockQty: 0, inStock: false });
             }
         }
         document.getElementById('add-size-btn').addEventListener('click', () => {
@@ -1746,14 +1824,47 @@
         sizesListEl.addEventListener('input', (e) => {
             const i = Number(e.target.dataset.si);
             if (isNaN(i) || !modalSizes[i]) return;
+            const row = e.target.closest('[data-size-row]');
             if (e.target.classList.contains('vs-name')) modalSizes[i].name = e.target.value;
             else if (e.target.classList.contains('vs-price')) modalSizes[i].price = e.target.value ? Number(e.target.value) : null;
+            else if (e.target.classList.contains('vs-qty')) {
+                const q = parseVariantQty(e.target.value);
+                modalSizes[i].stockQty = q;
+                modalSizes[i].inStock = q > 0;
+                e.target.className = `form-control form-control-sm vs-qty ${q <= 0 ? 'border-danger text-danger fw-bold' : 'border-success text-success fw-bold'}`;
+                if (row) {
+                    row.classList.toggle('border-danger-subtle', q <= 0);
+                    row.classList.toggle('bg-light', q <= 0);
+                    const nameInp = row.querySelector('.vs-name');
+                    const sw = row.querySelector('.vs-stock');
+                    const lbl = row.querySelector('.vs-stock-label');
+                    if (nameInp) {
+                        nameInp.classList.toggle('text-decoration-line-through', q <= 0);
+                        nameInp.classList.toggle('text-muted', q <= 0);
+                    }
+                    if (sw) sw.checked = q > 0;
+                    if (lbl) {
+                        lbl.textContent = q > 0 ? `متاح (${q})` : 'غير متوفر (0)';
+                        lbl.className = `form-check-label small fw-bold vs-stock-label ${q > 0 ? 'text-success' : 'text-danger'}`;
+                    }
+                }
+            }
             renderVariantLivePreview();
         });
         sizesListEl.addEventListener('change', (e) => {
             const i = Number(e.target.dataset.si);
             if (isNaN(i) || !modalSizes[i]) return;
-            if (e.target.classList.contains('vs-stock')) modalSizes[i].inStock = e.target.checked;
+            if (e.target.classList.contains('vs-stock')) {
+                const checked = e.target.checked;
+                if (!checked) {
+                    modalSizes[i].inStock = false;
+                    modalSizes[i].stockQty = 0;
+                } else {
+                    modalSizes[i].inStock = true;
+                    if (parseVariantQty(modalSizes[i].stockQty) <= 0) modalSizes[i].stockQty = 1;
+                }
+                renderSizesBuilder();
+            }
         });
         sizesListEl.addEventListener('click', (e) => {
             const delBtn = e.target.closest('.vs-del');
@@ -1870,19 +1981,29 @@
             document.getElementById('prod-gallery').value = isEdit && Array.isArray(prod.gallery) ? prod.gallery.join('\n') : '';
 
             const rawColors = isEdit && prod.colors ? (Array.isArray(prod.colors) ? prod.colors : Object.values(prod.colors)) : [];
-            modalColors = rawColors.filter(Boolean).map(c => ({
-                name: c.name || '',
-                hex: c.hex || '#103C2B',
-                image: c.image || '',
-                price: Number(c.price) > 0 ? Number(c.price) : null,
-                inStock: c.inStock !== false
-            }));
+            modalColors = rawColors.filter(Boolean).map(c => {
+                const qty = parseVariantQty(c.stockQty);
+                return {
+                    name: c.name || '',
+                    hex: c.hex || '#103C2B',
+                    image: c.image || '',
+                    price: Number(c.price) > 0 ? Number(c.price) : null,
+                    stockQty: qty,
+                    inStock: c.inStock !== false && qty > 0
+                };
+            });
 
             const rawSizes = isEdit && prod.sizes ? (Array.isArray(prod.sizes) ? prod.sizes : Object.values(prod.sizes)) : [];
-            modalSizes = rawSizes.filter(Boolean).map(s => (typeof s === 'string'
-                ? { name: s, price: null, inStock: true }
-                : { name: s.name || '', price: Number(s.price) > 0 ? Number(s.price) : null, inStock: s.inStock !== false }
-            ));
+            modalSizes = rawSizes.filter(Boolean).map(s => {
+                if (typeof s === 'string') return { name: s, price: null, stockQty: 0, inStock: false };
+                const qty = parseVariantQty(s.stockQty);
+                return {
+                    name: s.name || '',
+                    price: Number(s.price) > 0 ? Number(s.price) : null,
+                    stockQty: qty,
+                    inStock: s.inStock !== false && qty > 0
+                };
+            });
 
             refreshGalleryPreview();
             renderColorsBuilder();
@@ -1966,18 +2087,26 @@
                 categories: categories,
                 image: image,
                 gallery: gallery,
-                colors: modalColors.filter(c => String(c.name || '').trim()).map(c => ({
-                    name: String(c.name).trim(),
-                    hex: String(c.hex || '#103C2B').trim(),
-                    image: String(c.image || '').trim(),
-                    price: (Number(c.price) > 0) ? Number(c.price) : null,
-                    inStock: c.inStock !== false
-                })),
-                sizes: modalSizes.filter(s => String(s.name || '').trim()).map(s => ({
-                    name: String(s.name).trim(),
-                    price: (Number(s.price) > 0) ? Number(s.price) : null,
-                    inStock: s.inStock !== false
-                })),
+                colors: modalColors.filter(c => String(c.name || '').trim()).map(c => {
+                    const q = parseVariantQty(c.stockQty);
+                    return {
+                        name: String(c.name).trim(),
+                        hex: String(c.hex || '#103C2B').trim(),
+                        image: String(c.image || '').trim(),
+                        price: (Number(c.price) > 0) ? Number(c.price) : null,
+                        stockQty: q,
+                        inStock: q > 0 && c.inStock !== false
+                    };
+                }),
+                sizes: modalSizes.filter(s => String(s.name || '').trim()).map(s => {
+                    const q = parseVariantQty(s.stockQty);
+                    return {
+                        name: String(s.name).trim(),
+                        price: (Number(s.price) > 0) ? Number(s.price) : null,
+                        stockQty: q,
+                        inStock: q > 0 && s.inStock !== false
+                    };
+                }),
                 salesCount: existingProd ? (Number(existingProd.salesCount) || 0) : 0,
                 createdAt: existingProd && existingProd.createdAt ? existingProd.createdAt : Date.now()
             };
@@ -2128,6 +2257,7 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
                         <div>
                             <span class="badge bg-${badgeCls} ms-2">${escapeHtml(st)}</span>
+                            ${o.stockDeducted ? '<span class="badge bg-success-subtle text-success border ms-2">✓ مخصوم من المخزون</span>' : (st !== 'ملغي' ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2 ms-2 fw-bold" data-deduct-stock="${escapeHtml(o.id)}"><i class="fas fa-boxes ms-1"></i> خصم المخزون</button>` : '')}
                             <strong dir="ltr">${escapeHtml(o.id)}</strong>
                             <small class="text-muted me-2">${o.date ? new Date(o.date).toLocaleString('ar-EG') : ''}</small>
                         </div>
@@ -2166,13 +2296,132 @@
         document.getElementById('order-search').addEventListener('input', renderOrdersList);
         document.getElementById('order-status-filter').addEventListener('change', renderOrdersList);
 
+        let stockSyncInFlight = false;
+        async function adjustOrderStockDelta(orderList, deltaSign) {
+            // deltaSign = -1 to deduct stock, +1 to restore stock
+            if (!productsLoaded || !Array.isArray(orderList) || !orderList.length) return;
+            const updates = {};
+            const touchedProds = new Set();
+
+            orderList.forEach(o => {
+                if (!o) return;
+                const items = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
+                items.forEach(item => {
+                    if (!item || item.id == null) return;
+                    const pid = String(item.id).split('::')[0];
+                    const prod = allProducts.find(p => String(p.id) === pid);
+                    if (!prod) return;
+                    const itemQty = Math.max(1, Number(item.qty ?? item.quantity ?? 1) || 1);
+                    const delta = deltaSign * itemQty;
+
+                    // Update color stock if matched
+                    const colorList = Array.isArray(prod.colors) ? prod.colors : (prod.colors && typeof prod.colors === 'object' ? Object.values(prod.colors) : []);
+                    if (item.color && colorList.length) {
+                        const cObj = colorList.find(c => c && String(c.name).trim() === String(item.color).trim());
+                        if (cObj) {
+                            const nextQ = Math.max(0, parseVariantQty(cObj.stockQty) + delta);
+                            cObj.stockQty = nextQ;
+                            cObj.inStock = nextQ > 0;
+                            prod.colors = colorList;
+                            touchedProds.add(prod);
+                        }
+                    }
+
+                    // Update size stock if matched
+                    const sizeList = Array.isArray(prod.sizes) ? prod.sizes : (prod.sizes && typeof prod.sizes === 'object' ? Object.values(prod.sizes) : []);
+                    if (item.size && sizeList.length) {
+                        const sObj = sizeList.find(s => s && String(s.name).trim() === String(item.size).trim());
+                        if (sObj) {
+                            const nextQ = Math.max(0, parseVariantQty(sObj.stockQty) + delta);
+                            sObj.stockQty = nextQ;
+                            sObj.inStock = nextQ > 0;
+                            prod.sizes = sizeList;
+                            touchedProds.add(prod);
+                        }
+                    }
+
+                    // Update overall product stockQty if numeric
+                    if (prod.stockQty !== undefined && prod.stockQty !== null && prod.stockQty !== '') {
+                        const nextTotal = Math.max(0, Number(prod.stockQty) + delta);
+                        prod.stockQty = nextTotal;
+                        touchedProds.add(prod);
+                    }
+                });
+
+                if (deltaSign < 0) {
+                    o.stockDeducted = true;
+                    o.stockPendingDeduct = false;
+                    updates[`orders/${o.id}/stockDeducted`] = true;
+                    updates[`orders/${o.id}/stockPendingDeduct`] = false;
+                } else {
+                    o.stockDeducted = false;
+                    o.stockPendingDeduct = false;
+                    updates[`orders/${o.id}/stockDeducted`] = false;
+                    updates[`orders/${o.id}/stockPendingDeduct`] = false;
+                }
+            });
+
+            touchedProds.forEach(prod => {
+                const dbKey = prod._dbKey != null ? String(prod._dbKey) : String(prod.id);
+                if (Array.isArray(prod.colors)) updates[`products/${dbKey}/colors`] = prod.colors;
+                if (Array.isArray(prod.sizes)) updates[`products/${dbKey}/sizes`] = prod.sizes;
+                if (prod.stockQty !== undefined && prod.stockQty !== null && prod.stockQty !== '') {
+                    updates[`products/${dbKey}/stockQty`] = prod.stockQty;
+                }
+            });
+
+            if (Object.keys(updates).length > 0) {
+                await update(ref(db), updates);
+            }
+        }
+
+        async function syncPendingOrderStockDeductions() {
+            if (!productsLoaded || !ordersLoaded || stockSyncInFlight) return;
+            const pending = allOrders.filter(o => o && o.stockPendingDeduct === true && !o.stockDeducted && o.status !== 'ملغي');
+            if (!pending.length) return;
+            stockSyncInFlight = true;
+            try {
+                await adjustOrderStockDelta(pending, -1);
+                renderProductsTable();
+                renderOrdersList();
+            } catch (err) {
+                console.warn('Order stock auto-deduction failed:', err);
+            } finally {
+                stockSyncInFlight = false;
+            }
+        }
+
         document.getElementById('orders-list-container').addEventListener('change', async (e) => {
             const sel = e.target.closest('[data-order-status]');
             if (!sel) return;
-            await update(ref(db, 'orders/' + sel.dataset.orderStatus), { status: sel.value });
+            const orderId = sel.dataset.orderStatus;
+            const nextStatus = sel.value;
+            const ord = allOrders.find(o => String(o.id) === String(orderId));
+            await update(ref(db, 'orders/' + orderId), { status: nextStatus });
+            if (ord) {
+                if (nextStatus === 'ملغي' && ord.stockDeducted) {
+                    await adjustOrderStockDelta([ord], +1);
+                    toast('success', 'تم إلغاء الطلب وإرجاع الكميات للمخزون');
+                    return;
+                } else if (nextStatus !== 'ملغي' && !ord.stockDeducted && ord.stockPendingDeduct) {
+                    await adjustOrderStockDelta([ord], -1);
+                    toast('success', 'تم تحديث حالة الطلب وخصم المخزون');
+                    return;
+                }
+            }
             toast('success', 'تم تحديث حالة الطلب');
         });
         document.getElementById('orders-list-container').addEventListener('click', async (e) => {
+            const deductBtn = e.target.closest('[data-deduct-stock]');
+            if (deductBtn) {
+                const ord = allOrders.find(o => String(o.id) === String(deductBtn.dataset.deductStock));
+                if (!ord || ord.stockDeducted) return;
+                await adjustOrderStockDelta([ord], -1);
+                renderProductsTable();
+                renderOrdersList();
+                toast('success', 'تم خصم كميات الطلب من مخزون الألوان والمقاسات');
+                return;
+            }
             const btn = e.target.closest('[data-del-order]');
             if (!btn) return;
             const res = await Swal.fire({ title: 'حذف الطلب؟', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' });

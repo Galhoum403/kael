@@ -59,19 +59,27 @@
         return names[String(id)] || '';
     }
 
+    function parseStockQty(raw) {
+        if (raw === undefined || raw === null || raw === '') return 0;
+        const n = parseInt(raw, 10);
+        return isNaN(n) ? 0 : Math.max(0, n);
+    }
+
     function normalizeColorList(rawColors) {
         const list = Array.isArray(rawColors) ? rawColors : (rawColors && typeof rawColors === 'object' ? Object.values(rawColors) : []);
         return list.map(c => {
             if (!c) return null;
-            if (typeof c === 'string') return { name: c.trim(), hex: '#103C2B', image: '', price: 0, inStock: true };
+            if (typeof c === 'string') return { name: c.trim(), hex: '#103C2B', image: '', price: 0, stockQty: 0, inStock: false };
             const name = String(c.name || '').trim();
             if (!name) return null;
+            const stockQty = parseStockQty(c.stockQty);
             return {
                 name,
                 hex: String(c.hex || '#103C2B').trim(),
                 image: String(c.image || '').trim(),
                 price: Number(c.price) > 0 ? Number(c.price) : 0,
-                inStock: c.inStock !== false
+                stockQty,
+                inStock: c.inStock !== false && stockQty > 0
             };
         }).filter(Boolean);
     }
@@ -83,13 +91,15 @@
         else if (typeof rawSizes === 'string' && rawSizes.trim()) list = rawSizes.split(/[\n,،]+/).map(s => s.trim()).filter(Boolean);
         return list.map(s => {
             if (!s) return null;
-            if (typeof s === 'string') return { name: s.trim(), price: 0, inStock: true };
+            if (typeof s === 'string') return { name: s.trim(), price: 0, stockQty: 0, inStock: false };
             const name = String(s.name || s.label || '').trim();
             if (!name) return null;
+            const stockQty = parseStockQty(s.stockQty);
             return {
                 name,
                 price: Number(s.price) > 0 ? Number(s.price) : 0,
-                inStock: s.inStock !== false
+                stockQty,
+                inStock: s.inStock !== false && stockQty > 0
             };
         }).filter(Boolean);
     }
@@ -105,9 +115,20 @@
         if (activeSize && activeSize.price > 0) effectivePrice = activeSize.price;
 
         const effectiveImage = (activeColor && activeColor.image) ? activeColor.image : product.image;
+        const prodQty = (product.stockQty !== undefined && product.stockQty !== null && product.stockQty !== '')
+            ? Math.max(0, Number(product.stockQty) || 0)
+            : null;
+        const colorQty = activeColor ? (activeColor.inStock !== false ? parseStockQty(activeColor.stockQty) : 0) : null;
+        const sizeQty = activeSize ? (activeSize.inStock !== false ? parseStockQty(activeSize.stockQty) : 0) : null;
+
+        const variantLimits = [colorQty, sizeQty].filter(v => v !== null);
+        let maxQty = variantLimits.length ? Math.min(...variantLimits) : prodQty;
+        if (prodQty !== null && prodQty <= 0) maxQty = 0;
+
         const variantInStock = Boolean(product.inStock) &&
-            (!activeColor || activeColor.inStock !== false) &&
-            (!activeSize || activeSize.inStock !== false);
+            (prodQty === null || prodQty > 0) &&
+            (!activeColor || (activeColor.inStock !== false && colorQty > 0)) &&
+            (!activeSize || (activeSize.inStock !== false && sizeQty > 0));
 
         return {
             activeColor,
@@ -115,6 +136,9 @@
             price: effectivePrice,
             image: effectiveImage,
             inStock: variantInStock,
+            maxQty: maxQty,
+            colorQty: colorQty,
+            sizeQty: sizeQty,
             discountPct: calcDiscount(effectivePrice, product.compareAtPrice)
         };
     }
@@ -247,7 +271,7 @@
 
     function addToCart(product, qty, variantOpts) {
         if (!product || !product.inStock) return;
-        const addQty = Math.max(1, parseInt(qty, 10) || 1);
+        let addQty = Math.max(1, parseInt(qty, 10) || 1);
 
         let chosenColor = variantOpts && variantOpts.color ? String(variantOpts.color).trim() : '';
         let chosenColorHex = variantOpts && variantOpts.colorHex ? String(variantOpts.colorHex).trim() : '';
@@ -265,9 +289,19 @@
 
         const colorObj = Array.isArray(product.colors) ? product.colors.find(c => c.name === chosenColor) : null;
         const sizeObj = Array.isArray(product.sizes) ? product.sizes.find(s => s.name === chosenSize) : null;
+        const colorQty = colorObj ? (colorObj.inStock !== false ? parseStockQty(colorObj.stockQty) : 0) : null;
+        const sizeQty = sizeObj ? (sizeObj.inStock !== false ? parseStockQty(sizeObj.stockQty) : 0) : null;
+        const prodQty = (product.stockQty !== undefined && product.stockQty !== null && product.stockQty !== '')
+            ? Math.max(0, Number(product.stockQty) || 0)
+            : null;
+        const limits = [colorQty, sizeQty].filter(v => v !== null);
+        let maxAllowed = limits.length ? Math.min(...limits) : prodQty;
+        if (prodQty !== null && prodQty <= 0) maxAllowed = 0;
 
-        if ((colorObj && colorObj.inStock === false) || (sizeObj && sizeObj.inStock === false)) {
-            showToast('هذا الخيار غير متوفر حالياً', 'warning');
+        if ((colorObj && (colorObj.inStock === false || colorQty <= 0)) ||
+            (sizeObj && (sizeObj.inStock === false || sizeQty <= 0)) ||
+            (maxAllowed !== null && maxAllowed <= 0)) {
+            showToast('هذا الخيار غير متوفر حالياً (المخزون 0)', 'warning');
             return;
         }
 
@@ -281,8 +315,20 @@
 
         const cart = getCart();
         const idx = cart.findIndex(x => (x.variantKey || buildVariantKey(x.id, x.color, x.size)) === variantKey);
+        const curInCart = idx >= 0 ? (cart[idx].qty || 1) : 0;
+        let cappedByStock = false;
+        if (maxAllowed !== null && curInCart + addQty > maxAllowed) {
+            const availLeft = Math.max(0, maxAllowed - curInCart);
+            if (availLeft <= 0) {
+                showToast(`عذراً، أقصى كمية متاحة لهذا الاختيار هي ${maxAllowed} قطعة فقط`, 'warning');
+                return;
+            }
+            addQty = availLeft;
+            cappedByStock = true;
+            showToast(`تمت إضافة ${availLeft} قطعة فقط حسب المتاح في المخزون (${maxAllowed})`, 'info');
+        }
         if (idx >= 0) {
-            cart[idx].qty = (cart[idx].qty || 1) + addQty;
+            cart[idx].qty = curInCart + addQty;
             cart[idx].price = effectivePrice;
             cart[idx].image = effectiveImage;
             cart[idx].name = product.name;
@@ -290,6 +336,7 @@
             cart[idx].colorHex = chosenColorHex || (colorObj && colorObj.hex) || '';
             cart[idx].size = chosenSize;
             cart[idx].variantKey = variantKey;
+            if (maxAllowed !== null) cart[idx].maxStock = maxAllowed;
             if (isWheelDeal) {
                 cart[idx].wheelDeal = true;
                 if (wheelOrigPrice > 0) cart[idx].wheelOrigPrice = wheelOrigPrice;
@@ -305,20 +352,40 @@
                 colorHex: chosenColorHex || (colorObj && colorObj.hex) || '',
                 size: chosenSize,
                 qty: addQty,
+                ...(maxAllowed !== null ? { maxStock: maxAllowed } : {}),
                 ...(isWheelDeal ? { wheelDeal: true, wheelOrigPrice: wheelOrigPrice } : {})
             });
         }
         saveCart(cart);
         const variantNote = [chosenColor, chosenSize].filter(Boolean).join(' - ');
-        showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
+        if (!cappedByStock) {
+            showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
+        }
     }
 
     function updateCartQty(keyOrId, delta) {
         let cart = getCart();
         const idx = cart.findIndex(x => (x.variantKey && String(x.variantKey) === String(keyOrId)) || String(x.id) === String(keyOrId));
         if (idx < 0) return;
-        cart[idx].qty = (cart[idx].qty || 1) + delta;
-        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        const item = cart[idx];
+        let maxAllowed = (item.maxStock !== undefined && item.maxStock !== null) ? Number(item.maxStock) : null;
+        const liveProd = state.products.find(p => String(p.id) === String(item.id));
+        if (liveProd) {
+            const cObj = item.color && Array.isArray(liveProd.colors) ? liveProd.colors.find(c => c.name === item.color) : null;
+            const sObj = item.size && Array.isArray(liveProd.sizes) ? liveProd.sizes.find(s => s.name === item.size) : null;
+            const cQ = cObj ? (cObj.inStock !== false ? parseStockQty(cObj.stockQty) : 0) : null;
+            const sQ = sObj ? (sObj.inStock !== false ? parseStockQty(sObj.stockQty) : 0) : null;
+            const lims = [cQ, sQ].filter(v => v !== null);
+            if (lims.length) maxAllowed = Math.min(...lims);
+            else if (liveProd.stockQty !== null && liveProd.stockQty !== undefined) maxAllowed = Number(liveProd.stockQty);
+        }
+        const nextQty = (item.qty || 1) + delta;
+        if (delta > 0 && maxAllowed !== null && nextQty > maxAllowed) {
+            showToast(`الكمية المتاحة في المخزون لهذا الاختيار هي ${maxAllowed} قطعة فقط`, 'warning');
+            return;
+        }
+        item.qty = nextQty;
+        if (item.qty <= 0) cart.splice(idx, 1);
         saveCart(cart);
         if (document.getElementById('kael-cart-app')) renderCartPage();
     }
@@ -460,8 +527,12 @@
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.name);
         const firstCatLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'متجر الهدايا';
 
+        const isCardAvailable = Boolean(product.inStock) &&
+            (!product.colors.length || product.colors.some(c => c.inStock !== false)) &&
+            (!product.sizes.length || product.sizes.some(s => s.inStock !== false));
+
         let badgesHtml = '';
-        if (!product.inStock) {
+        if (!isCardAvailable) {
             badgesHtml += '<span class="kael-badge kael-badge-soldout">نفد المخزون</span>';
         } else {
             if (currentState.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">خصم ${currentState.discountPct}%</span>`;
@@ -476,7 +547,7 @@
                 ${product.colors.map((c, idx) => `
                     <button type="button" class="kael-swatch-dot ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                         data-color-idx="${idx}"
-                        title="${escapeHtml(c.name)}${c.inStock === false ? ' (غير متوفر)' : ''}"
+                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر (0)' : ` (متاح: ${c.stockQty})`}"
                         style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                 `).join('')}
             </div>` : '';
@@ -484,9 +555,9 @@
         const sizesHtml = product.sizes.length ? `
             <div class="kael-card-sizes" aria-label="المقاسات المتاحة">
                 ${product.sizes.map((s, idx) => `
-                    <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''}"
+                    <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                         data-size-idx="${idx}"
-                        ${s.inStock === false ? 'disabled title="غير متوفر"' : ''}>${escapeHtml(s.name)}</button>
+                        ${s.inStock === false ? 'disabled title="غير متوفر (0)"' : `title="متاح: ${s.stockQty}"`}>${escapeHtml(s.name)}</button>
                 `).join('')}
             </div>` : '';
 
@@ -852,16 +923,16 @@
 
         const colorsSelectorHtml = product.colors.length ? `
             <div class="kael-variant-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong></span>
-                    <small class="text-muted">${product.colors.length} ألوان متاحة</small>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong> <small id="pd-selected-color-qty" class="${currentState.activeColor && currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeColor ? (currentState.activeColor.inStock !== false ? `(متوفر: ${currentState.activeColor.stockQty})` : '(غير متوفر)') : ''}</small></span>
+                    <small class="text-muted">${product.colors.filter(c => c.inStock !== false).length} من ${product.colors.length} ألوان متوفرة</small>
                 </div>
                 <div class="kael-pd-swatches">
                     ${product.colors.map((c, idx) => `
                         <button type="button"
                             class="kael-pd-swatch-btn ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                             data-color-idx="${idx}"
-                            title="${escapeHtml(c.name)}${c.inStock === false ? ' (غير متوفر)' : ''}"
+                            title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر (0)' : ` (متوفر: ${c.stockQty})`}"
                             style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                     `).join('')}
                 </div>
@@ -869,16 +940,16 @@
 
         const sizesSelectorHtml = product.sizes.length ? `
             <div class="kael-variant-block">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong></span>
-                    <small class="text-muted">${product.sizes.length} مقاسات</small>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong> <small id="pd-selected-size-qty" class="${currentState.activeSize && currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeSize ? (currentState.activeSize.inStock !== false ? `(متوفر: ${currentState.activeSize.stockQty})` : '(غير متوفر)') : ''}</small></span>
+                    <small class="text-muted">${product.sizes.filter(s => s.inStock !== false).length} من ${product.sizes.length} مقاسات متوفرة</small>
                 </div>
                 <div class="kael-pd-sizes">
                     ${product.sizes.map((s, idx) => `
                         <button type="button"
-                            class="kael-pd-size-btn ${idx === selSizeIdx ? 'active' : ''}"
+                            class="kael-pd-size-btn ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                             data-size-idx="${idx}"
-                            ${s.inStock === false ? 'disabled' : ''}>
+                            ${s.inStock === false ? 'disabled title="غير متوفر (0)"' : `title="متوفر: ${s.stockQty}"`}>
                             ${escapeHtml(s.name)}${s.price > 0 ? ` <small class="opacity-75">(${formatPrice(s.price)})</small>` : ''}
                         </button>
                     `).join('')}
@@ -918,8 +989,8 @@
                     <div class="mb-3">
                         <span id="kael-pd-stock-status">
                             ${currentState.inStock
-                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${product.stockQty !== null ? ` (${product.stockQty} قطعة)` : ''}</span>`
-                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`}
+                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${currentState.maxQty !== null ? ` (${currentState.maxQty} قطعة متاحة)` : ''}</span>`
+                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار (0)</span>`}
                         </span>
                         ${product.sku ? `<span class="text-muted me-3" style="font-size:13px;">كود المنتج: ${escapeHtml(product.sku)}</span>` : ''}
                     </div>
@@ -969,9 +1040,23 @@
 
             const colorLabel = document.getElementById('pd-selected-color-name');
             if (colorLabel && currentState.activeColor) colorLabel.textContent = currentState.activeColor.name;
+            const colorQtyEl = document.getElementById('pd-selected-color-qty');
+            if (colorQtyEl && currentState.activeColor) {
+                colorQtyEl.textContent = currentState.activeColor.inStock !== false
+                    ? `(متوفر: ${currentState.activeColor.stockQty})`
+                    : '(غير متوفر)';
+                colorQtyEl.className = `${currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
+            }
 
             const sizeLabel = document.getElementById('pd-selected-size-name');
             if (sizeLabel && currentState.activeSize) sizeLabel.textContent = currentState.activeSize.name;
+            const sizeQtyEl = document.getElementById('pd-selected-size-qty');
+            if (sizeQtyEl && currentState.activeSize) {
+                sizeQtyEl.textContent = currentState.activeSize.inStock !== false
+                    ? `(متوفر: ${currentState.activeSize.stockQty})`
+                    : '(غير متوفر)';
+                sizeQtyEl.className = `${currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
+            }
 
             wrap.querySelectorAll('.kael-pd-swatch-btn').forEach(btn => {
                 btn.classList.toggle('active', Number(btn.dataset.colorIdx) === selColorIdx);
@@ -1003,8 +1088,14 @@
             const stockEl = document.getElementById('kael-pd-stock-status');
             if (stockEl) {
                 stockEl.innerHTML = currentState.inStock
-                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${product.stockQty !== null ? ` (${product.stockQty} قطعة)` : ''}</span>`
-                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`;
+                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${currentState.maxQty !== null ? ` (${currentState.maxQty} قطعة متاحة)` : ''}</span>`
+                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار (0)</span>`;
+            }
+
+            if (currentState.maxQty !== null && currentState.maxQty > 0 && qty > currentState.maxQty) {
+                qty = currentState.maxQty;
+                const qSpan = document.getElementById('pd-qty-val');
+                if (qSpan) qSpan.textContent = String(qty);
             }
 
             const addEl = document.getElementById('pd-add-cart');
@@ -1054,6 +1145,10 @@
             if (qty > 1) { qty--; qtySpan.textContent = String(qty); }
         });
         document.getElementById('pd-qty-plus').addEventListener('click', () => {
+            if (currentState.maxQty !== null && qty >= currentState.maxQty) {
+                showToast(`عذراً، المتاح في المخزون لهذا الاختيار هو ${currentState.maxQty} قطعة فقط`, 'warning');
+                return;
+            }
             qty++; qtySpan.textContent = String(qty);
         });
 
@@ -1345,6 +1440,7 @@
                 subtotal: subtotal,
                 total: total,
                 status: 'جديد',
+                stockPendingDeduct: true,
                 date: new Date().toISOString()
             };
 
