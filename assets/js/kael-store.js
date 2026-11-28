@@ -597,14 +597,20 @@
     // ========== PAGE RENDERERS ==========
     function renderHomeSections() {
         const newEl = document.getElementById('kael-new-arrivals');
+        const bestEl = document.getElementById('kael-best-sellers');
         const saleEl = document.getElementById('kael-sale-products');
-        if (!newEl && !saleEl) return;
+        if (!newEl && !bestEl && !saleEl) return;
 
         const all = state.products;
         if (newEl) {
             let arrivals = all.filter(p => p.isNew || p.categories.includes('74607950'));
             if (!arrivals.length) arrivals = [...all].sort((a, b) => b.createdAt - a.createdAt);
             renderGrid(newEl, arrivals.slice(0, 8), 'سيتم إضافة أحدث المنتجات قريباً');
+        }
+        if (bestEl) {
+            let best = all.filter(p => p.isFeatured);
+            if (!best.length) best = [...all].slice(0, 8);
+            renderGrid(bestEl, best.slice(0, 8), 'سيتم عرض المنتجات المميزة قريباً');
         }
         if (saleEl) {
             let deals = all.filter(p => p.onSale || p.compareAtPrice > p.price || p.isFeatured || p.categories.includes('52135929'));

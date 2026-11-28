@@ -382,62 +382,13 @@
                     </div>
                 </div>
                 <div class="col-md-12">
-                    <div class="row"><div class="products-tabs">
-                        
-                        <div id="tab1" class="tab-pane active">
-                            
-                            <div class="kael-original-slick" data-nav="#slick-nav-1">
-                                
-                                
-                               
-                                
-
-                            </div>
-                            <div id="slick-nav-1" class="products-slick-nav"></div>
-                        </div>
-                        
-                    </div>
-                        <div class="col">
-                            <div id="kael-new-arrivals" class="kael-products-grid"></div>
-                        </div>
-                    </div>
+                    <div id="kael-new-arrivals" class="kael-products-grid"></div>
                 </div>
             </div>
         </div>
-    </div><script src="https://code.jquery.com/jquery-3.6.0.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js"></script><script>
-  $(document).ready(function(){
-      $('.kael-original-slick').each(function() {
-          var $this = $(this),
-              $nav = $this.attr('data-nav');
-
-          $this.slick({
-              slidesToShow: 4,
-              slidesToScroll: 1,
-              autoplay: true,
-              infinite: true,
-              speed: 300,
-              dots: false,
-              arrows: true,
-              appendArrows: $nav ? $($nav) : false,
-              rtl: true, /* ده اللي بيظبط العربي ويمنع الكروت من إنها تفرش */
-              responsive: [{
-                breakpoint: 991,
-                settings: {
-                  slidesToShow: 2,
-                  slidesToScroll: 1,
-                }
-              },
-              {
-                breakpoint: 480,
-                settings: {
-                  slidesToShow: 1,
-                  slidesToScroll: 1,
-                }
-              }]
-          });
-      });
-  });
-</script>
+    </div>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js"></script>
     <!-- 🎰 Lucky Wheel Section -->
     <div class="lucky-wheel-section" dir="rtl" data-aos="fade-up">
         <div class="container">
@@ -504,45 +455,18 @@
                 </div>
             </div>
             <div class="col-md-12">
-                <div class="products-tabs">
-                    <div id="tab2" class="tab-pane active">
-                        <div class="kael-original-slick" data-nav="#slick-nav-2">
-                            
-                        </div>
-                        <div id="slick-nav-2" class="products-slick-nav"></div>
-                    </div>
-                </div>
+                <div id="kael-best-sellers" class="kael-products-grid"></div>
             </div>
         </div>
     </div>
 </div>
-    <div class="container">
+    <div class="container mb-5 pb-3" dir="rtl">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-tags ms-2" style="color: var(--kael-gold, #C5A059);"></i> عروض وخصومات مميزة</h4>
             <a href="offers.html" class="btn btn-sm btn-gold-kael">عرض كل الخصومات</a>
         </div>
         <div id="kael-sale-products" class="kael-products-grid"></div>
     </div>
-<script>
-  $(document).ready(function(){
-      $('.kael-widget-slick').each(function() {
-          var $this = $(this),
-              $nav = $this.attr('data-nav');
-
-          $this.slick({
-              slidesToShow: 1,      
-              slidesToScroll: 1,
-              autoplay: true,
-              infinite: true,
-              speed: 300,
-              dots: false,
-              arrows: true,
-              appendArrows: $nav ? $($nav) : false, 
-              rtl: true             
-          });
-      });
-  });
-</script>
 
     <!-- Premium Footer -->
     <footer id="premium-footer" dir="rtl">

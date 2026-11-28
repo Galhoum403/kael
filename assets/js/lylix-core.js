@@ -453,8 +453,14 @@ document.addEventListener('DOMContentLoaded', async function() {
             const info = document.createElement('div');
             info.className = 'kael-wishlist-item-info';
 
+            const matchedProd = (window.KaelStore && typeof window.KaelStore.getProducts === 'function')
+                ? window.KaelStore.getProducts().find(p => p.name === item.name)
+                : null;
+
             const title = document.createElement('a');
-            title.href = 'shop.html?search=' + encodeURIComponent(item.name);
+            title.href = matchedProd
+                ? ('product.html?id=' + encodeURIComponent(matchedProd.id))
+                : ('shop.html?search=' + encodeURIComponent(item.name));
             title.className = 'kael-wishlist-item-title';
             title.textContent = item.name;
             info.appendChild(title);
@@ -468,6 +474,16 @@ document.addEventListener('DOMContentLoaded', async function() {
 
             const actions = document.createElement('div');
             actions.className = 'kael-wishlist-item-actions';
+
+            if (matchedProd && matchedProd.inStock && window.KaelStore.addToCart) {
+                const cartBtn = document.createElement('button');
+                cartBtn.type = 'button';
+                cartBtn.className = 'btn btn-sm btn-gold-kael';
+                cartBtn.title = 'أضف للسلة';
+                cartBtn.innerHTML = '<i class="fas fa-cart-plus"></i>';
+                cartBtn.addEventListener('click', () => window.KaelStore.addToCart(matchedProd, 1));
+                actions.appendChild(cartBtn);
+            }
 
             const waLink = document.createElement('a');
             waLink.href = 'https://wa.me/' + LylixConfig.whatsappNumber + '?text=' +
