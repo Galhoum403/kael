@@ -2793,7 +2793,15 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
         gap: 10px;
     }
     .kael-shop-filter-bar > * {
+        width: 100%;
         max-width: 100%;
+    }
+    #kael-shop-search,
+    #lylix-category-select,
+    #kael-sort-select {
+        flex: 1 1 100%;
+        width: 100% !important;
+        min-width: 0 !important;
     }
     .kael-checkout-card {
         padding: 16px;

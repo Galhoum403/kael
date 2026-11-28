@@ -805,7 +805,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                     <div>
                         <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-dice text-warning ms-2"></i> إعدادات عجلة الحظ</h3>
-                        <small class="text-muted">تحكم في الجوائز ونسب الظهور وكود الخصم الفوري لكل جائزة</small>
+                        <small class="text-muted">تحكم في الجوائز ونسب الظهور والأسعار المخفضة المربوطة بالسلة مباشرة بدون أكواد</small>
                     </div>
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-outline-dark fw-bold" id="add-wheel-btn"><i class="fas fa-plus ms-1"></i> إضافة جائزة</button>
@@ -2967,7 +2967,6 @@
                     originalPrice: orig || '',
                     wheelPrice: wheelPriceVal,
                     weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
-                    promoCode: el.querySelector('.wp-promo').value.trim(),
                     link: el.querySelector('.wp-link').value.trim(),
                     linkedProductId: el.querySelector('.wp-product-picker')?.value || el.dataset.linkedProdId || ''
                 };
@@ -3016,13 +3015,9 @@
                                 ${buildProductPickerOptions(w.linkedProductId || '')}
                             </select>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-8">
                             <label class="form-label fw-bold small">اسم المنتج / الجائزة</label>
                             <input type="text" class="form-control wp-name" value="${escapeHtml(w.name)}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold small">كود الخصم الفوري</label>
-                            <input type="text" class="form-control wp-promo text-start" dir="ltr" value="${escapeHtml(w.promoCode)}">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold small">نسبة الظهور (%)</label>
@@ -3095,7 +3090,7 @@
 
         document.getElementById('add-wheel-btn').addEventListener('click', () => {
             wheelData = collectWheelFromDOM();
-            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '', link: '', linkedProductId: '' });
+            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, link: '', linkedProductId: '' });
             renderWheelProducts();
         });
         document.getElementById('wheel-products-container').addEventListener('click', (e) => {

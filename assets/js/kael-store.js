@@ -73,11 +73,12 @@
             const name = String(c.name || '').trim();
             if (!name) return null;
             const stockQty = parseStockQty(c.stockQty);
+            const cPrice = parseNumericPrice(c.price);
             return {
                 name,
                 hex: String(c.hex || '#103C2B').trim(),
                 image: String(c.image || '').trim(),
-                price: Number(c.price) > 0 ? Number(c.price) : 0,
+                price: cPrice > 0 ? cPrice : 0,
                 stockQty,
                 inStock: c.inStock !== false && stockQty > 0
             };
@@ -95,9 +96,10 @@
             const name = String(s.name || s.label || '').trim();
             if (!name) return null;
             const stockQty = parseStockQty(s.stockQty);
+            const sPrice = parseNumericPrice(s.price);
             return {
                 name,
-                price: Number(s.price) > 0 ? Number(s.price) : 0,
+                price: sPrice > 0 ? sPrice : 0,
                 stockQty,
                 inStock: s.inStock !== false && stockQty > 0
             };
@@ -165,21 +167,29 @@
         return parts.length ? ' [' + parts.join(' | ') + ']' : '';
     }
 
+    function parseNumericPrice(raw) {
+        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+        if (raw == null) return 0;
+        const cleaned = String(raw).replace(/,/g, '').replace(/[^\d.]/g, '');
+        const n = parseFloat(cleaned);
+        return Number.isFinite(n) ? n : 0;
+    }
+
     // Normalize both Firebase product objects and Reflow API product objects
     function normalizeProduct(raw, idFallback) {
         if (!raw || raw.isHidden === true || raw.is_hidden === true) return null;
 
         // Reflow product format detection (cents integer + object === 'product')
         const isReflow = raw.object === 'product';
-        const price = isReflow ? ((Number(raw.price) || 0) / 100) : (Number(raw.price) || 0);
+        const price = isReflow ? (parseNumericPrice(raw.price) / 100) : parseNumericPrice(raw.price);
 
         let compareAt = 0;
         if (isReflow) {
             if (raw.on_sale && raw.on_sale.enabled && raw.on_sale.original_price) {
-                compareAt = (Number(raw.on_sale.original_price) || 0) / 100;
+                compareAt = parseNumericPrice(raw.on_sale.original_price) / 100;
             }
         } else {
-            compareAt = Number(raw.compareAtPrice || raw.originalPrice || 0);
+            compareAt = parseNumericPrice(raw.compareAtPrice || raw.originalPrice || 0);
         }
 
         let mainImg = 'assets/img/logo.png';
@@ -327,8 +337,12 @@
             cappedByStock = true;
             showToast(`تمت إضافة ${availLeft} قطعة فقط حسب المتاح في المخزون (${maxAllowed})`, 'info');
         }
+        if (isWheelDeal && curInCart >= 1) {
+            showToast('جائزة عجلة الحظ متاحة لقطعة واحدة فقط في السلة 🎯', 'info');
+            return;
+        }
         if (idx >= 0) {
-            cart[idx].qty = curInCart + addQty;
+            cart[idx].qty = isWheelDeal ? 1 : (curInCart + addQty);
             cart[idx].price = effectivePrice;
             cart[idx].image = effectiveImage;
             cart[idx].name = product.name;
@@ -351,7 +365,7 @@
                 color: chosenColor,
                 colorHex: chosenColorHex || (colorObj && colorObj.hex) || '',
                 size: chosenSize,
-                qty: addQty,
+                qty: isWheelDeal ? 1 : addQty,
                 ...(maxAllowed !== null ? { maxStock: maxAllowed } : {}),
                 ...(isWheelDeal ? { wheelDeal: true, wheelOrigPrice: wheelOrigPrice } : {})
             });
@@ -368,6 +382,10 @@
         const idx = cart.findIndex(x => (x.variantKey && String(x.variantKey) === String(keyOrId)) || String(x.id) === String(keyOrId));
         if (idx < 0) return;
         const item = cart[idx];
+        if (item.wheelDeal && delta > 0 && (item.qty || 1) >= 1) {
+            showToast('عرض عجلة الحظ متاح لقطعة واحدة فقط (يمكنك إضافة المزيد بالسعر العادي من صفحة المنتج)', 'info');
+            return;
+        }
         let maxAllowed = (item.maxStock !== undefined && item.maxStock !== null) ? Number(item.maxStock) : null;
         const liveProd = state.products.find(p => String(p.id) === String(item.id));
         if (liveProd) {
@@ -725,6 +743,31 @@
         renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => b.createdAt - a.createdAt), HOME_PREVIEW_LIMIT, 'لا توجد منتجات مضافة حالياً');
     }
 
+    function getDisplayState(product) {
+        const colors = Array.isArray(product.colors) ? product.colors : [];
+        const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+        const ci = colors.length ? Math.max(0, colors.findIndex(c => c.inStock !== false)) : -1;
+        const si = sizes.length ? Math.max(0, sizes.findIndex(s => s.inStock !== false)) : -1;
+        return resolveVariantState(product, ci, si);
+    }
+
+    function getDisplayPrice(product) {
+        return Number(getDisplayState(product).price) || 0;
+    }
+
+    function getDisplayDiscountPct(product) {
+        return Number(getDisplayState(product).discountPct) || Number(product.discountPct) || 0;
+    }
+
+    function isProductAvailable(product) {
+        if (!product || !product.inStock) return false;
+        const colors = Array.isArray(product.colors) ? product.colors : [];
+        const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+        if (colors.length && !colors.some(c => c.inStock !== false)) return false;
+        if (sizes.length && !sizes.some(s => s.inStock !== false)) return false;
+        return true;
+    }
+
     function applyFilterBar(grid, baseList, config) {
         const urlParams = new URLSearchParams(window.location.search);
         const searchInput = document.getElementById('kael-shop-search');
@@ -740,14 +783,28 @@
 
         if (!grid.dataset.eventsBound) {
             grid.dataset.eventsBound = 'true';
+            if (catSelect && initialCat) {
+                const hasOpt = Array.from(catSelect.options || []).some(o => String(o.value) === String(initialCat));
+                if (!hasOpt && typeof document.createElement === 'function') {
+                    const opt = document.createElement('option');
+                    opt.value = initialCat;
+                    opt.textContent = getCategoryLabel(initialCat) || initialCat;
+                    if (catSelect.appendChild) catSelect.appendChild(opt);
+                }
+                catSelect.value = initialCat;
+            }
             if (searchInput && initialSearch) searchInput.value = initialSearch;
             if (saleOnlyChk && initialSale) saleOnlyChk.checked = true;
-            if (catSelect && initialCat) catSelect.value = initialCat;
-            if (sortSelect && config.defaultSort) sortSelect.value = config.defaultSort;
+            if (sortSelect && config.defaultSort && !sortSelect.dataset.userChanged) sortSelect.value = config.defaultSort;
 
             const rerun = config.onFilterChange;
             if (searchInput) searchInput.addEventListener('input', rerun);
-            if (sortSelect) sortSelect.addEventListener('change', rerun);
+            if (sortSelect) {
+                sortSelect.addEventListener('change', () => {
+                    sortSelect.dataset.userChanged = 'true';
+                    rerun();
+                });
+            }
             if (saleOnlyChk) saleOnlyChk.addEventListener('change', rerun);
             if (inStockChk) inStockChk.addEventListener('change', rerun);
             if (catSelect) {
@@ -782,8 +839,8 @@
                 const match = p.categories.includes(activeCat) || p.categories.some(c => children.includes(c));
                 if (!match) return false;
             }
-            if (onlySale && !(p.onSale || p.compareAtPrice > p.price || p.categories.includes('52135929'))) return false;
-            if (onlyInStock && !p.inStock) return false;
+            if (onlySale && !(p.onSale || p.compareAtPrice > getDisplayPrice(p) || p.categories.includes('52135929'))) return false;
+            if (onlyInStock && !isProductAvailable(p)) return false;
             if (query) {
                 const hay = (p.name + ' ' + p.excerpt + ' ' + p.description + ' ' + p.sku).toLowerCase();
                 if (!hay.includes(query)) return false;
@@ -791,11 +848,17 @@
             return true;
         });
 
-        if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
-        else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
-        else if (sortBy === 'discount') list.sort((a, b) => (b.discountPct - a.discountPct) || (b.createdAt - a.createdAt));
-        else if (sortBy === 'bestsellers') list.sort((a, b) => (b.salesCount - a.salesCount) || (Number(b.isFeatured) - Number(a.isFeatured)) || (b.createdAt - a.createdAt));
-        else list.sort((a, b) => b.createdAt - a.createdAt);
+        if (sortBy === 'price-asc') {
+            list.sort((a, b) => (getDisplayPrice(a) - getDisplayPrice(b)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+        } else if (sortBy === 'price-desc') {
+            list.sort((a, b) => (getDisplayPrice(b) - getDisplayPrice(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+        } else if (sortBy === 'discount') {
+            list.sort((a, b) => (getDisplayDiscountPct(b) - getDisplayDiscountPct(a)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+        } else if (sortBy === 'bestsellers') {
+            list.sort((a, b) => ((b.salesCount || 0) - (a.salesCount || 0)) || (Number(b.isFeatured) - Number(a.isFeatured)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+        } else {
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        }
 
         if (countBadge) countBadge.textContent = `${list.length} منتج`;
         renderGrid(grid, list, config.emptyMsg || 'لم نجد منتجات مطابقة للبحث أو الفلتر المحدد');

@@ -17,11 +17,11 @@
     var currentRep = 2; 
 
     var defaultProducts = [
-        { name: 'ساعة كلاسيكية', image: 'assets/img/product01.png', originalPrice: '350', wheelPrice: '280', weight: 15, promoCode: '' },
-        { name: 'سوار ذهبي', image: 'assets/img/product02.png', originalPrice: '120', wheelPrice: '85', weight: 25, promoCode: '' },
-        { name: 'طقم هدايا فاخر', image: 'assets/img/product03.png', originalPrice: '500', wheelPrice: '399', weight: 10, promoCode: '' },
-        { name: 'كوبون خصم 10%', image: 'assets/img/logo.png', originalPrice: '50', wheelPrice: '0', weight: 30, promoCode: '' },
-        { name: 'نظارة شمسية', image: 'assets/img/product01.png', originalPrice: '200', wheelPrice: '150', weight: 20, promoCode: '' }
+        { name: 'ساعة كلاسيكية', image: 'assets/img/product01.png', originalPrice: '350', wheelPrice: '280', weight: 20 },
+        { name: 'سوار ذهبي', image: 'assets/img/product02.png', originalPrice: '120', wheelPrice: '85', weight: 25 },
+        { name: 'طقم هدايا فاخر', image: 'assets/img/product03.png', originalPrice: '500', wheelPrice: '399', weight: 15 },
+        { name: 'محفظة جلد فاخرة', image: 'assets/img/product04.png', originalPrice: '250', wheelPrice: '175', weight: 20 },
+        { name: 'نظارة شمسية', image: 'assets/img/product01.png', originalPrice: '200', wheelPrice: '150', weight: 20 }
     ];
 
     // ===== SOUND ENGINE =====
@@ -151,18 +151,25 @@
             }
         }
 
-        // Set initial idle position
-        setTimeout(function() {
+        // Center strip position helper
+        function centerIdleTrack() {
+            if (isSpinning) return;
             var cu = getExactCardUnit();
             var first = strip.querySelector('.wheel-card');
             var cardWidth = first ? first.getBoundingClientRect().width : cu;
             var ww = (document.querySelector('.wheel-track-wrapper') || {}).offsetWidth || 400;
             var centerOffset = (ww / 2) - (cardWidth / 2);
-            
-            // Start at repetition 2 to hide the edges
             var offset = (products.length * currentRep * cu) - centerOffset;
+            strip.style.transition = 'none';
             strip.style.transform = 'translateX(-' + offset + 'px)';
-        }, 100);
+        }
+        setTimeout(centerIdleTrack, 100);
+        if (!window._kaelWheelResizeBound) {
+            window._kaelWheelResizeBound = true;
+            window.addEventListener('resize', function() {
+                if (!isSpinning) setTimeout(centerIdleTrack, 80);
+            });
+        }
     }
 
     // ===== 🎰 SPIN ENGINE =====
@@ -222,24 +229,15 @@
         }, DURATION + 100);
     }
 
-    // ===== DEAL CODE & POPUP =====
-    function generateDealCode() {
-        var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c='KAEL-';
-        for(var i=0;i<6;i++) c+=ch.charAt(Math.floor(Math.random()*ch.length));
-        return c;
-    }
-
+    // ===== POPUP =====
     function showWinPopup(product) {
         var ov = document.getElementById('wheel-win-overlay'); if (!ov) return;
-        var code = (product.promoCode && product.promoCode.trim()) ? product.promoCode.trim() : generateDealCode();
         var el = function(s) { return ov.querySelector(s); };
         if(el('.wwp-img')) el('.wwp-img').src = product.image || 'assets/img/logo.png';
         if(el('.wwp-name')) el('.wwp-name').textContent = product.name;
         if(el('.wwp-original')) el('.wwp-original').textContent = product.originalPrice + ' ' + CURRENCY;
         if(el('.wwp-deal')) el('.wwp-deal').textContent = product.wheelPrice + ' ' + CURRENCY;
-        if(el('.wwp-code-value')) el('.wwp-code-value').textContent = code;
-        if(el('.wwp-code-hint')) el('.wwp-code-hint').textContent = (product.promoCode && product.promoCode.trim()) ? 'استخدم هذا الكود عند إتمام الشراء للحصول على الخصم!' : 'أرسل هذا الكود عبر واتساب لتفعيل العرض';
-        // Add "shop product" button if link present
+
         var shopBtnEl = el('.wwp-shop-btn');
         if (shopBtnEl) {
             if (product.link) { shopBtnEl.href = product.link; shopBtnEl.style.display = ''; }
@@ -256,13 +254,13 @@
             var wpNum = Number(product.wheelPrice) || 0;
             addBtn.disabled = false;
             addBtn.style.background = '';
-            addBtn.innerHTML = wpNum > 0
-                ? '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة (' + wpNum + ' ' + CURRENCY + ')'
-                : '<i class="fas fa-ticket-alt"></i> نسخ الكود وتصفح المتجر';
-            addBtn.onclick = function() {
-                wheelAddToCart(product, code);
-            };
-            addBtn.style.display = '';
+            if (wpNum > 0) {
+                addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة (' + wpNum + ' ' + CURRENCY + ')';
+                addBtn.onclick = function() { wheelAddToCart(product); };
+                addBtn.style.display = '';
+            } else {
+                addBtn.style.display = 'none';
+            }
         }
 
         if(el('.wwp-whatsapp')) {
@@ -275,27 +273,19 @@
             el('.wwp-whatsapp').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(
                 '🎰 مرحباً! ربحت عرض عجلة الحظ!\n\n📦 المنتج: ' + product.name +
                 '\n💰 السعر الأصلي: ' + product.originalPrice + ' ' + CURRENCY +
-                '\n🔥 سعر العرض: ' + product.wheelPrice + ' ' + CURRENCY +
-                '\n🎟️ كود العرض: ' + code + '\n\nأريد الاستفادة من هذا العرض!'
+                '\n🔥 سعر عرض العجلة: ' + product.wheelPrice + ' ' + CURRENCY +
+                '\n\nأريد الاستفادة من هذا العرض!'
             );
         }
         ov.classList.add('active');
         spawnConfetti(ov.querySelector('.wheel-win-popup'));
     }
 
-    function wheelAddToCart(product, promoCode) {
+    function wheelAddToCart(product) {
         var hasWheelPrice = product.wheelPrice !== undefined && product.wheelPrice !== '' && !isNaN(Number(product.wheelPrice));
         var wheelPrice = hasWheelPrice ? Number(product.wheelPrice) : (Number(product.originalPrice) || 0);
         var origPrice  = Number(product.originalPrice) || 0;
-        if (wheelPrice <= 0) {
-            // Prize is a free coupon/reward — copy promo code and notify user
-            if (typeof window.copyDealCode === 'function') window.copyDealCode();
-            if (window.KaelStore && typeof window.KaelStore.showToast === 'function') {
-                window.KaelStore.showToast('🎉 تم نسخ كود الخصم: ' + (promoCode || '') + ' — استخدمه في السلة!');
-            }
-            setTimeout(function() { window.location.href = 'shop.html'; }, 700);
-            return;
-        }
+        if (wheelPrice <= 0) return;
 
         // Build a minimal product object compatible with KaelStore.addToCart
         var cartProduct = {
@@ -318,10 +308,10 @@
             });
             added = true;
         } else {
-            // Fallback: write directly to localStorage cart
+            // Fallback: write directly to localStorage cart (1 piece max per wheel reward)
             try {
                 var cart = JSON.parse(localStorage.getItem('kael_cart') || '[]');
-                var vKey = cartProduct.id + '::::wheel';
+                var vKey = cartProduct.id + '::::::wheel';
                 var idx = cart.findIndex(function(x) { return (x.variantKey || x.id) === vKey; });
                 var item = {
                     id: cartProduct.id,
@@ -334,14 +324,18 @@
                     qty: 1,
                     wheelDeal: true
                 };
-                if (idx >= 0) { cart[idx].qty = (cart[idx].qty || 1) + 1; cart[idx].price = wheelPrice; cart[idx].wheelOrigPrice = origPrice; }
-                else { cart.push(item); }
+                if (idx >= 0) {
+                    cart[idx].qty = 1;
+                    cart[idx].price = wheelPrice;
+                    cart[idx].wheelOrigPrice = origPrice;
+                } else {
+                    cart.push(item);
+                }
                 localStorage.setItem('kael_cart', JSON.stringify(cart));
                 added = true;
             } catch(e) {}
         }
 
-        // Store wheel deal badge in localStorage so cart page can show it
         if (added) {
             try {
                 localStorage.setItem('kael_wheel_deal', JSON.stringify({
@@ -349,12 +343,10 @@
                     name: product.name,
                     wheelPrice: wheelPrice,
                     origPrice: origPrice,
-                    promoCode: promoCode || '',
                     image: product.image || ''
                 }));
             } catch(e) {}
 
-            // Animate button + reveal direct Go to Cart CTA
             var addBtn = document.querySelector('.wwp-add-cart-btn');
             if (addBtn) {
                 addBtn.innerHTML = '<i class="fas fa-check-circle"></i> تمت الإضافة بالسعر المخفض!';
@@ -369,14 +361,6 @@
     }
 
     function closeWinPopup() { var ov = document.getElementById('wheel-win-overlay'); if (ov) ov.classList.remove('active'); }
-
-    window.copyDealCode = function() {
-        var el = document.querySelector('.wwp-code-value'); if (!el) return;
-        if (navigator.clipboard) navigator.clipboard.writeText(el.textContent);
-        else { var t = document.createElement('textarea'); t.value = el.textContent; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); }
-        var b = document.querySelector('.wwp-copy-btn');
-        if (b) { b.innerHTML = '<i class="fas fa-check"></i> تم النسخ!'; setTimeout(function() { b.innerHTML = '<i class="fas fa-copy"></i> نسخ الكود'; }, 2000); }
-    };
 
     function spawnConfetti(c) {
         if (!c) return; var cols = ['#C5A059','#FFD700','#fff','#d4af61','#103C2B'];
