@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="72" viewBox="0 0 480 72">
+  <defs>
+    <radialGradient id="redBall" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="45%" stop-color="#c81d25"/>
+      <stop offset="100%" stop-color="#7f0d13"/>
+    </radialGradient>
+    <radialGradient id="whiteBall" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f5f3ef"/>
+      <stop offset="100%" stop-color="#d8d4cd"/>
+    </radialGradient>
+    <linearGradient id="goldCap" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a88032"/>
+      <stop offset="50%" stop-color="#f2d68a"/>
+      <stop offset="100%" stop-color="#9e762a"/>
+    </linearGradient>
+    <linearGradient id="bowRed" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e0242d"/>
+      <stop offset="100%" stop-color="#931016"/>
+    </linearGradient>
+
+    <filter id="baubleShadow" x="-20%" y="-15%" width="140%" height="145%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+
+    <clipPath id="clipB1"><circle cx="60" cy="48" r="14"/></clipPath>
+    <clipPath id="clipB2"><circle cx="180" cy="39" r="12"/></clipPath>
+    <clipPath id="clipB3"><circle cx="300" cy="50" r="14"/></clipPath>
+    <clipPath id="clipB4"><circle cx="420" cy="40" r="13"/></clipPath>
+
+    <g id="capAndBow">
+      <circle cx="0" cy="-5.2" r="2.3" fill="none" stroke="url(#goldCap)" stroke-width="1.3"/>
+      <rect x="-3.8" y="-3" width="7.6" height="3.2" rx="1" fill="url(#goldCap)"/>
+      <path d="M0,-0.4 C-4.5,-5.2 -10,-3.8 -9.2,0.5 C-8.4,3.8 -3.6,2.2 0,0.4 Z" fill="url(#bowRed)" stroke="#7a0b10" stroke-width="0.4"/>
+      <path d="M0,-0.4 C4.5,-5.2 10,-3.8 9.2,0.5 C8.4,3.8 3.6,2.2 0,0.4 Z" fill="url(#bowRed)" stroke="#7a0b10" stroke-width="0.4"/>
+      <path d="M-1,1 L-4.8,5.2 L-2.6,5.5 L0,1.5 Z" fill="#b3161d"/>
+      <path d="M1,1 L4.8,5.2 L2.6,5.5 L0,1.5 Z" fill="#b3161d"/>
+      <circle cx="0" cy="0.3" r="1.9" fill="#d92028" stroke="#7a0b10" stroke-width="0.4"/>
+    </g>
+  </defs>
+
+  <!-- Subtle top champagne string -->
+  <path d="M0,1 Q120,7 240,1 T480,1" fill="none" stroke="#C5A059" stroke-width="1" stroke-opacity="0.55"/>
+
+  <!-- Bauble 1: Festive Red + Crisp Snowflake -->
+  <line x1="60" y1="2" x2="60" y2="28" stroke="#C5A059" stroke-width="1.15" stroke-opacity="0.88"/>
+  <g filter="url(#baubleShadow)">
+    <circle cx="60" cy="48" r="14" fill="url(#redBall)"/>
+    <g clip-path="url(#clipB1)" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-linecap="round">
+      <g stroke-width="1.1">
+        <line x1="60" y1="40" x2="60" y2="56"/>
+        <line x1="53.1" y1="44" x2="66.9" y2="52"/>
+        <line x1="66.9" y1="44" x2="53.1" y2="52"/>
+      </g>
+      <g stroke-width="0.85">
+        <polyline points="58.2,42 60,43.5 61.8,42"/>
+        <polyline points="58.2,54 60,52.5 61.8,54"/>
+        <polyline points="54.2,46.6 56,45.8 55.6,43.8"/>
+        <polyline points="64.4,52.2 64,50.2 65.8,49.4"/>
+        <polyline points="64.4,43.8 64,45.8 65.8,46.6"/>
+        <polyline points="54.2,49.4 56,50.2 55.6,52.2"/>
+      </g>
+      <circle cx="51" cy="40" r="0.9" fill="#ffffff" stroke="none"/>
+      <circle cx="69" cy="41" r="0.8" fill="#ffffff" stroke="none"/>
+      <circle cx="52" cy="56" r="0.8" fill="#ffffff" stroke="none"/>
+      <circle cx="68" cy="55" r="0.9" fill="#ffffff" stroke="none"/>
+    </g>
+    <ellipse cx="55.2" cy="42.5" rx="3.2" ry="1.8" transform="rotate(-28 55.2 42.5)" fill="#ffffff" fill-opacity="0.24"/>
+    <use href="#capAndBow" x="60" y="34"/>
+  </g>
+
+  <!-- Bauble 2: Pearl White + Red Ribbon Swirls & Stars -->
+  <line x1="180" y1="2" x2="180" y2="21" stroke="#C5A059" stroke-width="1.15" stroke-opacity="0.88"/>
+  <g filter="url(#baubleShadow)">
+    <circle cx="180" cy="39" r="12" fill="url(#whiteBall)" stroke="#d9d4cb" stroke-width="0.4"/>
+    <g clip-path="url(#clipB2)">
+      <path d="M167,37 Q179,32 193,38" fill="none" stroke="#c81d25" stroke-width="0.9" stroke-opacity="0.85"/>
+      <path d="M167,42 Q180,37 193,43" fill="none" stroke="#c81d25" stroke-width="0.9" stroke-opacity="0.85"/>
+      <path d="M174,34 L174.9,36.2 L177.2,36.4 L175.4,37.8 L176,40 L174,38.7 L172,40 L172.6,37.8 L170.8,36.4 L173.1,36.2 Z" fill="#b9161e"/>
+      <path d="M185,41 L185.6,42.5 L187.2,42.7 L186,43.7 L186.4,45.2 L185,44.3 L183.6,45.2 L184,43.7 L182.8,42.7 L184.4,42.5 Z" fill="#C5A059"/>
+      <circle cx="184" cy="33" r="0.9" fill="#c81d25"/>
+      <circle cx="176" cy="45" r="0.9" fill="#c81d25"/>
+    </g>
+    <ellipse cx="175.8" cy="34.2" rx="2.7" ry="1.5" transform="rotate(-25 175.8 34.2)" fill="#ffffff" fill-opacity="0.75"/>
+    <use href="#capAndBow" x="180" y="27"/>
+  </g>
+
+  <!-- Bauble 3: Crimson Red + Diagonal Candy-Cane Stripes -->
+  <line x1="300" y1="2" x2="300" y2="30" stroke="#C5A059" stroke-width="1.15" stroke-opacity="0.88"/>
+  <g filter="url(#baubleShadow)">
+    <circle cx="300" cy="50" r="14" fill="url(#redBall)"/>
+    <g clip-path="url(#clipB3)" stroke="#ffffff" stroke-width="2.1" stroke-opacity="0.9">
+      <line x1="282" y1="54" x2="306" y2="30"/>
+      <line x1="284" y1="62" x2="314" y2="32"/>
+      <line x1="288" y1="68" x2="318" y2="38"/>
+      <line x1="296" y1="70" x2="322" y2="44"/>
+    </g>
+    <ellipse cx="295" cy="44" rx="3.2" ry="1.8" transform="rotate(-28 295 44)" fill="#ffffff" fill-opacity="0.26"/>
+    <use href="#capAndBow" x="300" y="36"/>
+  </g>
+
+  <!-- Bauble 4: Crimson Red + Wavy Band & Stars -->
+  <line x1="420" y1="2" x2="420" y2="21" stroke="#C5A059" stroke-width="1.15" stroke-opacity="0.88"/>
+  <g filter="url(#baubleShadow)">
+    <circle cx="420" cy="40" r="13" fill="url(#redBall)"/>
+    <g clip-path="url(#clipB4)">
+      <path d="M406,38 Q413,35 420,38 T434,38" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.9"/>
+      <path d="M406,43 Q413,40 420,43 T434,43" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.9"/>
+      <circle cx="413" cy="40.5" r="1.2" fill="#f7e2a8"/>
+      <circle cx="420" cy="40.5" r="1.4" fill="#ffffff"/>
+      <circle cx="427" cy="40.5" r="1.2" fill="#f7e2a8"/>
+      <path d="M420,31.5 L420.7,33.3 L422.5,34 L420.7,34.7 L420,36.5 L419.3,34.7 L417.5,34 L419.3,33.3 Z" fill="#ffffff" fill-opacity="0.9"/>
+      <path d="M420,45 L420.7,46.8 L422.5,47.5 L420.7,48.2 L420,50 L419.3,48.2 L417.5,47.5 L419.3,46.8 Z" fill="#ffffff" fill-opacity="0.9"/>
+    </g>
+    <ellipse cx="415.5" cy="34.8" rx="2.9" ry="1.6" transform="rotate(-28 415.5 34.8)" fill="#ffffff" fill-opacity="0.24"/>
+    <use href="#capAndBow" x="420" y="27"/>
+  </g>
+</svg>
