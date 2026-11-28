@@ -1809,16 +1809,20 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     .theme-yearend .offers-hero {
         padding-bottom: 56px !important;
     }
-    .theme-yearend .offers-hero::after {
+    .theme-yearend .offers-hero::after,
+    .theme-yearend #bottom-premium-footer::before {
         height: 60px;
         background-size: 500px 60px;
+    }
+    .theme-yearend #bottom-premium-footer {
+        margin-top: 72px;
     }
     .theme-yearend .offers-hero .slick-dots {
         bottom: 62px !important;
     }
 }
 
-/* Cozy calm snow drifts, gifts, pines & snowman along the bottom floor of Hero Slider */
+/* Cozy calm snow drifts, gifts, pines & snowman along Hero bottom AND Footer bottom */
 .theme-yearend .offers-hero {
     position: relative;
     padding-bottom: 72px !important;
@@ -1830,10 +1834,10 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     z-index: 15;
 }
 
-.theme-yearend .offers-hero::after {
+.theme-yearend .offers-hero::after,
+.theme-yearend #bottom-premium-footer::before {
     content: '';
     position: absolute;
-    bottom: 0;
     left: 0;
     right: 0;
     height: 84px;
@@ -1843,6 +1847,10 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     background-repeat: repeat-x;
     background-position: bottom center;
     background-size: 720px 84px;
+}
+
+.theme-yearend .offers-hero::after {
+    bottom: 0;
 }
 
 /* Cheerful minimalist Christmas & Year-End look for the Footer */
@@ -1866,30 +1874,13 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 
 .theme-yearend #bottom-premium-footer {
     background-color: #06100c;
-    margin-top: 64px;
+    margin-top: 96px;
     position: relative;
-    border-top: 1px solid rgba(232, 242, 252, 0.25);
-}
-
-@keyframes kaelFooterLightsGlow {
-    0%, 100% { opacity: 0.85; }
-    50% { opacity: 1; }
+    border-top: 3px solid #dce6f0;
 }
 
 .theme-yearend #bottom-premium-footer::before {
-    content: '';
-    position: absolute;
     bottom: 100%;
-    left: 0;
-    right: 0;
-    height: 36px;
-    pointer-events: none;
-    z-index: 6;
-    background-image: url('../img/yearend-footer-lights.svg');
-    background-repeat: repeat-x;
-    background-position: bottom center;
-    background-size: 360px 36px;
-    animation: kaelFooterLightsGlow 5s ease-in-out infinite;
 }
 
 .theme-yearend #bottom-premium-footer .copyright::after {
@@ -1905,8 +1896,7 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 @media (prefers-reduced-motion: reduce) {
     #kael-yearend-ribbon::before,
     .kael-yearend-star,
-    .theme-yearend #navigation::after,
-    .theme-yearend #bottom-premium-footer::before {
+    .theme-yearend #navigation::after {
         animation: none !important;
     }
 }
