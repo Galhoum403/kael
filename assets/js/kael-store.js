@@ -288,6 +288,7 @@
             cart[idx].colorHex = chosenColorHex || (colorObj && colorObj.hex) || '';
             cart[idx].size = chosenSize;
             cart[idx].variantKey = variantKey;
+            if (variantOpts && variantOpts.wheelDeal) cart[idx].wheelDeal = true;
         } else {
             cart.push({
                 id: String(product.id),
@@ -298,7 +299,8 @@
                 color: chosenColor,
                 colorHex: chosenColorHex || (colorObj && colorObj.hex) || '',
                 size: chosenSize,
-                qty: addQty
+                qty: addQty,
+                ...(variantOpts && variantOpts.wheelDeal ? { wheelDeal: true } : {})
             });
         }
         saveCart(cart);
@@ -1259,10 +1261,14 @@
             const lineKey = item.variantKey || item.id;
             const r = document.createElement('div');
             r.className = 'kael-cart-table-row';
+            const wheelBadge = item.wheelDeal
+                ? `<span class="badge ms-1 px-2 py-1" style="background:linear-gradient(135deg,#C5A059,#d4af61);color:#fff;font-size:0.72rem;border-radius:20px;">🎰 سعر عجلة الحظ</span>`
+                : '';
             r.innerHTML = `
                 <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
                     <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
+                    ${wheelBadge}
                     ${formatVariantTagsHtml(item)}
                     <span class="fw-bold" style="color:#C5A059;">${formatPrice(item.price)}</span>
                 </div>

@@ -245,6 +245,16 @@
             if (product.link) { shopBtnEl.href = product.link; shopBtnEl.style.display = ''; }
             else { shopBtnEl.style.display = 'none'; }
         }
+
+        // Wire "Add to Cart at Wheel Price" button
+        var addBtn = el('.wwp-add-cart-btn');
+        if (addBtn) {
+            addBtn.onclick = function() {
+                wheelAddToCart(product, code);
+            };
+            addBtn.style.display = '';
+        }
+
         if(el('.wwp-whatsapp')) {
             var num = '201113119058';
             try {
@@ -261,6 +271,85 @@
         }
         ov.classList.add('active');
         spawnConfetti(ov.querySelector('.wheel-win-popup'));
+    }
+
+    function wheelAddToCart(product, promoCode) {
+        var wheelPrice = Number(product.wheelPrice) || Number(product.originalPrice) || 0;
+        var origPrice  = Number(product.originalPrice) || 0;
+        if (wheelPrice <= 0) {
+            // Prize with no price (e.g. coupon) — just notify
+            if (window.KaelStore && window.KaelStore.showToast) window.KaelStore.showToast('🎉 كودك: ' + (promoCode || ''), 'success');
+            return;
+        }
+
+        // Build a minimal product object compatible with KaelStore.addToCart
+        var cartProduct = {
+            id: product.linkedProductId || ('wheel-' + (product.name || 'prize').replace(/\s+/g, '-')),
+            name: product.name,
+            price: wheelPrice,
+            image: product.image || 'assets/img/logo.png',
+            inStock: true,
+            colors: [],
+            sizes: []
+        };
+
+        var added = false;
+        if (window.KaelStore && typeof window.KaelStore.addToCart === 'function') {
+            window.KaelStore.addToCart(cartProduct, 1, {
+                price: wheelPrice,
+                image: product.image || 'assets/img/logo.png',
+                wheelDeal: true
+            });
+            added = true;
+        } else {
+            // Fallback: write directly to localStorage cart
+            try {
+                var cart = JSON.parse(localStorage.getItem('kael_cart') || '[]');
+                var vKey = cartProduct.id + '::wheel::';
+                var idx = cart.findIndex(function(x) { return (x.variantKey || x.id) === vKey; });
+                var item = {
+                    id: cartProduct.id,
+                    variantKey: vKey,
+                    name: product.name,
+                    price: wheelPrice,
+                    image: product.image || 'assets/img/logo.png',
+                    color: '', colorHex: '', size: '',
+                    qty: 1,
+                    wheelDeal: true
+                };
+                if (idx >= 0) { cart[idx].qty = (cart[idx].qty || 1) + 1; }
+                else { cart.push(item); }
+                localStorage.setItem('kael_cart', JSON.stringify(cart));
+                added = true;
+            } catch(e) {}
+        }
+
+        // Store wheel deal badge in localStorage so cart page can show it
+        if (added) {
+            try {
+                localStorage.setItem('kael_wheel_deal', JSON.stringify({
+                    productId: cartProduct.id,
+                    name: product.name,
+                    wheelPrice: wheelPrice,
+                    origPrice: origPrice,
+                    promoCode: promoCode || '',
+                    image: product.image || ''
+                }));
+            } catch(e) {}
+
+            // Animate button
+            var addBtn = document.querySelector('.wwp-add-cart-btn');
+            if (addBtn) {
+                addBtn.innerHTML = '<i class="fas fa-check"></i> تمت الإضافة!';
+                addBtn.style.background = 'linear-gradient(135deg,#25D366,#128C7E)';
+                addBtn.disabled = true;
+                setTimeout(function() {
+                    addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة';
+                    addBtn.style.background = '';
+                    addBtn.disabled = false;
+                }, 2500);
+            }
+        }
     }
 
     function closeWinPopup() { var ov = document.getElementById('wheel-win-overlay'); if (ov) ov.classList.remove('active'); }
