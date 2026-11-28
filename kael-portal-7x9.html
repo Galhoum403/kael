@@ -162,6 +162,69 @@
             margin-bottom: 16px;
             background: #fafbfc;
         }
+        .shopify-picker-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #fff;
+            border: 1.5px solid #e7dec8;
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+        .shopify-picker-thumb {
+            width: 58px;
+            height: 58px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e5e5e5;
+            background: #f8f9fa;
+            flex-shrink: 0;
+        }
+        .spicker-cat-pill {
+            border: 1.5px solid #dee2e6;
+            background: #fff;
+            color: #333;
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+        .spicker-cat-pill:hover {
+            border-color: var(--admin-gold);
+            color: var(--admin-green);
+        }
+        .spicker-cat-pill.active {
+            background: var(--admin-green);
+            color: #fff;
+            border-color: var(--admin-green);
+        }
+        .spicker-prod-card {
+            background: #fff;
+            border: 1.5px solid #e9ecef;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.18s;
+            height: 100%;
+            text-align: right;
+        }
+        .spicker-prod-card:hover {
+            border-color: var(--admin-gold);
+            box-shadow: 0 4px 14px rgba(197, 160, 89, 0.18);
+            transform: translateY(-1px);
+        }
+        .spicker-prod-card.selected {
+            border-color: var(--admin-green);
+            background: #f2f9f5;
+            box-shadow: 0 0 0 2px rgba(16, 60, 43, 0.15);
+        }
         .section-panel {
             display: none;
         }
@@ -881,6 +944,43 @@
         </div>
     </div>
 
+    <!-- Modal: Shopify-Style Visual Product Picker (Grouped by Category) -->
+    <div class="modal fade" id="shopifyProductPickerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #103C2B; color: #fff;">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0"><i class="fas fa-store text-warning ms-2"></i> قائمة اختيار المنتجات بالأقسام</h5>
+                        <small class="text-white-50" id="spicker-subtitle">اختر منتجاً لإضافته مباشرة بصورته وسعره ورابطه</small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                <input type="text" id="spicker-search" class="form-control" placeholder="ابحث باسم المنتج أو الكود SKU...">
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-start">
+                            <span class="small text-muted fw-bold" id="spicker-count-label">0 منتج</span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="small fw-bold text-muted mb-2"><i class="fas fa-tags text-warning ms-1"></i> أقسام المنتجات:</div>
+                        <div id="spicker-categories" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+                    <div id="spicker-grid" class="row g-3"></div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <small class="text-muted">اضغط على أي منتج لاختياره وتعبئة البيانات والصورة والرابط تلقائياً.</small>
+                    <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
@@ -1166,6 +1266,7 @@
         function attachFirebaseListeners() {
             productsLoaded = false;
             ordersLoaded = false;
+            let initialProductsSynced = false;
 
             onValue(ref(db, 'products'), (snap) => {
                 const val = snap.val();
@@ -1182,6 +1283,13 @@
                 syncRealSalesCounts();
                 allProducts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
                 renderProductsTable();
+
+                // Populate slider & wheel product pickers once products arrive (avoiding overwriting active unsaved typing later)
+                const sliderActive = document.getElementById('slider-section')?.classList.contains('active');
+                const wheelActive = document.getElementById('wheel-section')?.classList.contains('active');
+                if ((!initialProductsSynced || !sliderActive) && sliderData.length) renderSlides();
+                if ((!initialProductsSynced || !wheelActive) && wheelData.length) renderWheelProducts();
+                initialProductsSynced = true;
             });
 
             onValue(ref(db, 'orders'), (snap) => {
@@ -1212,7 +1320,7 @@
                 sliderData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 if (!sliderData.length) {
                     sliderData = [
-                        { title: 'عروض نهاية العام الفاخرة', desc: 'خصومات حصرية وتغليف مجاني لفترة محدودة.', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png' }
+                        { title: 'عروض نهاية العام الفاخرة', desc: 'خصومات حصرية وتغليف مجاني لفترة محدودة.', endDate: '2026-12-31T23:59:59', img: 'assets/img/product01.png' }
                     ];
                 }
                 renderSlides();
@@ -2046,42 +2154,270 @@
             }
         });
 
-        // ====== SLIDER EDITOR ======
+        // ====== SHOPIFY-STYLE VISUAL PRODUCT PICKER & GROUPED DROPDOWN ======
+        const shopifyPickerModal = new bootstrap.Modal(document.getElementById('shopifyProductPickerModal'));
+        let spickerState = { mode: 'slider', index: 0, selectedId: '', activeCat: 'all', query: '' };
+
+        function getProductBaseOriginalPrice(prod) {
+            if (!prod) return 0;
+            const p = Number(prod.price) || 0;
+            const c = Number(prod.compareAtPrice) || 0;
+            return c > p ? c : p;
+        }
+
         function buildProductPickerOptions(selectedId) {
-            const opts = [`<option value="">— اختر منتجاً —</option>`];
-            allProducts.forEach(p => {
-                const sel = p.id === selectedId ? ' selected' : '';
-                opts.push(`<option value="${escapeHtml(p.id)}"${sel}>${escapeHtml(p.name)} — ${Number(p.price || 0).toLocaleString('ar-EG')} ج.م</option>`);
+            const opts = [`<option value="">— اختر من القائمة السريعة أو اضغط "قائمة شوبيفاي" —</option>`];
+            const visibleProds = allProducts.filter(p => !p.isHidden);
+            const usedIds = new Set();
+
+            Object.entries(CATEGORY_NAMES).forEach(([catId, catLabel]) => {
+                const prodsInCat = visibleProds.filter(p => Array.isArray(p.categories) && p.categories.includes(catId));
+                if (!prodsInCat.length) return;
+                const inner = prodsInCat.map(p => {
+                    usedIds.add(p.id);
+                    const sel = p.id === selectedId ? ' selected' : '';
+                    return `<option value="${escapeHtml(p.id)}"${sel}>${escapeHtml(p.name)} — ${Number(p.price || 0).toLocaleString('ar-EG')} ج.م</option>`;
+                }).join('');
+                opts.push(`<optgroup label="📂 ${escapeHtml(catLabel)} (${prodsInCat.length})">${inner}</optgroup>`);
             });
+
+            const uncategorized = visibleProds.filter(p => !usedIds.has(p.id));
+            if (uncategorized.length) {
+                const inner = uncategorized.map(p => {
+                    const sel = p.id === selectedId ? ' selected' : '';
+                    return `<option value="${escapeHtml(p.id)}"${sel}>${escapeHtml(p.name)} — ${Number(p.price || 0).toLocaleString('ar-EG')} ج.م</option>`;
+                }).join('');
+                opts.push(`<optgroup label="📦 منتجات أخرى (${uncategorized.length})">${inner}</optgroup>`);
+            }
             return opts.join('');
+        }
+
+        function renderShopifyPickerCategories() {
+            const catBox = document.getElementById('spicker-categories');
+            if (!catBox) return;
+            const visibleProds = allProducts.filter(p => !p.isHidden);
+            const buttons = [
+                `<button type="button" class="spicker-cat-pill ${spickerState.activeCat === 'all' ? 'active' : ''}" data-spicker-cat="all">الكل (${visibleProds.length})</button>`
+            ];
+            Object.entries(CATEGORY_NAMES).forEach(([catId, catLabel]) => {
+                const cnt = visibleProds.filter(p => Array.isArray(p.categories) && p.categories.includes(catId)).length;
+                if (cnt > 0) {
+                    buttons.push(`<button type="button" class="spicker-cat-pill ${spickerState.activeCat === catId ? 'active' : ''}" data-spicker-cat="${escapeHtml(catId)}">${escapeHtml(catLabel)} (${cnt})</button>`);
+                }
+            });
+            catBox.innerHTML = buttons.join('');
+        }
+
+        function renderShopifyPickerGrid() {
+            const grid = document.getElementById('spicker-grid');
+            const countEl = document.getElementById('spicker-count-label');
+            if (!grid) return;
+            const q = (spickerState.query || '').trim().toLowerCase();
+            const cat = spickerState.activeCat || 'all';
+            const filtered = allProducts.filter(p => {
+                if (p.isHidden) return false;
+                if (cat !== 'all' && !(Array.isArray(p.categories) && p.categories.includes(cat))) return false;
+                if (q && !(String(p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q))) return false;
+                return true;
+            });
+            if (countEl) countEl.textContent = `${filtered.length} منتج متاح للاختيار`;
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="col-12 text-center py-5 text-muted">لا توجد منتجات مطابقة في هذا القسم أو البحث حالياً.</div>`;
+                return;
+            }
+            grid.innerHTML = filtered.map(p => {
+                const isSelected = p.id === spickerState.selectedId;
+                const hasDisc = Number(p.compareAtPrice) > Number(p.price);
+                const img = p.image || 'assets/img/logo.png';
+                const catBadges = Array.isArray(p.categories)
+                    ? p.categories.slice(0, 2).map(c => `<span class="badge bg-light text-dark border ms-1" style="font-size:0.7rem;">${escapeHtml(CATEGORY_NAMES[c] || c)}</span>`).join('')
+                    : '';
+                return `
+                    <div class="col-md-6 col-lg-4">
+                        <button type="button" class="w-100 spicker-prod-card ${isSelected ? 'selected' : ''}" data-spicker-pick="${escapeHtml(p.id)}">
+                            <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #eee;flex-shrink:0;" onerror="this.src='assets/img/logo.png'">
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <div class="fw-bold text-dark text-truncate" style="font-size:0.93rem;">${escapeHtml(p.name)}</div>
+                                <div class="my-1">${catBadges}</div>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+                                    <div>
+                                        ${hasDisc ? `<span class="text-muted text-decoration-line-through small ms-1">${Number(p.compareAtPrice).toLocaleString('ar-EG')}</span>` : ''}
+                                        <span class="fw-bold" style="color:#103C2B;">${Number(p.price || 0).toLocaleString('ar-EG')} ج.م</span>
+                                    </div>
+                                    <span class="badge ${p.inStock === false ? 'bg-danger' : 'bg-success-subtle text-success border'}" style="font-size:0.7rem;">${p.inStock === false ? 'نفذ' : 'متاح'}</span>
+                                </div>
+                            </div>
+                        </button>
+                    </div>`;
+            }).join('');
+        }
+
+        function openShopifyProductPicker(mode, index, selectedId) {
+            spickerState = {
+                mode,
+                index: Number(index) || 0,
+                selectedId: selectedId || '',
+                activeCat: 'all',
+                query: ''
+            };
+            const searchInp = document.getElementById('spicker-search');
+            if (searchInp) searchInp.value = '';
+            const sub = document.getElementById('spicker-subtitle');
+            if (sub) {
+                sub.textContent = mode === 'wheel'
+                    ? 'اختر منتجاً لإضافته في عجلة الحظ بصورته وسعره ورابطه'
+                    : 'اختر منتجاً لإضافته في سلايدر العروض وتطبيق الخصم عليه';
+            }
+            renderShopifyPickerCategories();
+            renderShopifyPickerGrid();
+            shopifyPickerModal.show();
+        }
+
+        document.getElementById('spicker-search').addEventListener('input', (e) => {
+            spickerState.query = e.target.value;
+            renderShopifyPickerGrid();
+        });
+        document.getElementById('spicker-categories').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-spicker-cat]');
+            if (!btn) return;
+            spickerState.activeCat = btn.dataset.spickerCat;
+            renderShopifyPickerCategories();
+            renderShopifyPickerGrid();
+        });
+        document.getElementById('spicker-grid').addEventListener('click', (e) => {
+            const card = e.target.closest('[data-spicker-pick]');
+            if (!card) return;
+            const prod = allProducts.find(p => p.id === card.dataset.spickerPick);
+            if (!prod) return;
+            if (spickerState.mode === 'wheel') {
+                const itemEl = document.querySelector(`#wheel-products-container .slide-item[data-wheel-idx="${spickerState.index}"]`);
+                if (itemEl) applyProductToWheelItem(itemEl, prod);
+            } else {
+                const itemEl = document.querySelector(`#slides-container .slide-item[data-slide-idx="${spickerState.index}"]`);
+                if (itemEl) applyProductToSlideItem(itemEl, prod);
+            }
+            shopifyPickerModal.hide();
+        });
+
+        // ====== SLIDER EDITOR ======
+        function applyProductToSlideItem(item, prod) {
+            if (!item || !prod) return;
+            const origPrice = getProductBaseOriginalPrice(prod);
+            const currentProdDisc = Number(prod.compareAtPrice) > Number(prod.price)
+                ? Math.round((1 - Number(prod.price) / Number(prod.compareAtPrice)) * 100)
+                : 0;
+            const picker = item.querySelector('.s-product-picker');
+            if (picker) picker.value = prod.id;
+            item.dataset.origPrice = origPrice;
+            item.dataset.linkedProdId = prod.id;
+            item.querySelector('.s-title').value = prod.name || '';
+            item.querySelector('.s-desc').value = prod.excerpt || prod.description || '';
+            item.querySelector('.s-img').value = prod.image || 'assets/img/product01.png';
+            item.querySelector('.s-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
+            const discInput = item.querySelector('.s-disc');
+            if (discInput) discInput.value = currentProdDisc;
+            const applyCb = item.querySelector('.s-apply-product');
+            if (applyCb) applyCb.checked = true;
+            updateSlidePreviewUI(item, prod);
+        }
+
+        function updateSlidePreviewUI(item, explicitProd) {
+            const pid = item.querySelector('.s-product-picker')?.value || item.dataset.linkedProdId || '';
+            const prod = explicitProd || allProducts.find(p => p.id === pid);
+            const origPrice = prod ? getProductBaseOriginalPrice(prod) : (Number(item.dataset.origPrice) || 0);
+            item.dataset.origPrice = origPrice;
+            const discPct = Math.max(0, Math.min(99, Number(item.querySelector('.s-disc')?.value) || 0));
+            const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+
+            const finalPreviewEl = item.querySelector('.s-final-price');
+            if (finalPreviewEl) {
+                finalPreviewEl.value = finalPrice > 0 ? `${finalPrice.toLocaleString('ar-EG')} ج.م` : '—';
+            }
+
+            const thumbEl = item.querySelector('.s-preview-thumb');
+            const nameEl = item.querySelector('.s-preview-name');
+            const priceBox = item.querySelector('.s-preview-prices');
+            if (thumbEl) thumbEl.src = item.querySelector('.s-img')?.value || (prod && prod.image) || 'assets/img/product01.png';
+            if (nameEl) nameEl.textContent = prod ? prod.name : (pid ? 'منتج مرتبط' : 'عرض يدوي مخصص (لم يتم ربط منتج بعد)');
+            if (priceBox) {
+                if (origPrice > 0 && discPct > 0) {
+                    priceBox.innerHTML = `<span class="text-muted text-decoration-line-through small ms-2">${origPrice.toLocaleString('ar-EG')} ج.م</span><span class="fw-bold text-success">${finalPrice.toLocaleString('ar-EG')} ج.م</span><span class="badge bg-danger me-2">خصم ${discPct}%</span>`;
+                } else if (origPrice > 0) {
+                    priceBox.innerHTML = `<span class="fw-bold" style="color:#103C2B;">السعر الحالي: ${origPrice.toLocaleString('ar-EG')} ج.م</span>`;
+                } else {
+                    priceBox.innerHTML = `<span class="text-muted small">اختر منتجاً ليظهر سعره وتطبق الخصم عليه</span>`;
+                }
+            }
+        }
+
+        function collectSlidesFromDOM() {
+            return Array.from(document.querySelectorAll('#slides-container .slide-item')).map(el => {
+                const pickerId = el.querySelector('.s-product-picker')?.value || el.dataset.linkedProdId || '';
+                const prod = allProducts.find(p => p.id === pickerId);
+                const discPct = Math.max(0, Math.min(99, parseInt(el.querySelector('.s-disc')?.value, 10) || 0));
+                const origPrice = prod ? getProductBaseOriginalPrice(prod) : (Number(el.dataset.origPrice) || 0);
+                const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+                return {
+                    title: el.querySelector('.s-title').value.trim(),
+                    desc: el.querySelector('.s-desc').value.trim(),
+                    endDate: el.querySelector('.s-end').value.trim(),
+                    img: el.querySelector('.s-img').value.trim() || 'assets/img/product01.png',
+                    link: el.querySelector('.s-link').value.trim(),
+                    linkedProductId: pickerId || '',
+                    discountPct: discPct,
+                    originalPrice: origPrice,
+                    finalPrice: finalPrice,
+                    applyToProduct: Boolean(el.querySelector('.s-apply-product')?.checked)
+                };
+            });
         }
 
         function renderSlides() {
             const container = document.getElementById('slides-container');
             container.innerHTML = sliderData.map((s, i) => {
+                const prod = s.linkedProductId ? allProducts.find(p => p.id === s.linkedProductId) : null;
+                const origPrice = prod ? getProductBaseOriginalPrice(prod) : (Number(s.originalPrice) || 0);
                 const discPct = Number(s.discountPct || 0);
-                const origPrice = Number(s.originalPrice || 0);
                 const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+                const imgSrc = s.img || (prod && prod.image) || 'assets/img/product01.png';
+                const applyChecked = s.applyToProduct !== false ? 'checked' : '';
                 return `
-                <div class="slide-item" data-slide-idx="${i}">
+                <div class="slide-item" data-slide-idx="${i}" data-orig-price="${origPrice}" data-linked-prod-id="${escapeHtml(s.linkedProductId || '')}">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold mb-0">شريحة رقم ${i + 1}</h6>
+                        <h6 class="fw-bold mb-0"><i class="fas fa-images text-warning ms-1"></i> شريحة رقم ${i + 1}</h6>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-slide="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
+
+                    <!-- Visual Shopify Product Picker Preview -->
+                    <div class="shopify-picker-preview mb-3">
+                        <div class="d-flex align-items-center gap-3" style="min-width:0;">
+                            <img src="${escapeHtml(imgSrc)}" alt="Product" class="shopify-picker-thumb s-preview-thumb" onerror="this.src='assets/img/logo.png'">
+                            <div style="min-width:0;">
+                                <div class="fw-bold text-dark s-preview-name">${escapeHtml(prod ? prod.name : (s.linkedProductId ? s.title : 'عرض مخصص (يمكنك ربط منتج مباشرة)'))}</div>
+                                <div class="s-preview-prices mt-1">
+                                    ${origPrice > 0 && discPct > 0
+                                        ? `<span class="text-muted text-decoration-line-through small ms-2">${origPrice.toLocaleString('ar-EG')} ج.م</span><span class="fw-bold text-success">${finalPrice.toLocaleString('ar-EG')} ج.م</span><span class="badge bg-danger me-2">خصم ${discPct}%</span>`
+                                        : (origPrice > 0 ? `<span class="fw-bold" style="color:#103C2B;">السعر الحالي: ${origPrice.toLocaleString('ar-EG')} ج.م</span>` : `<span class="text-muted small">اختر منتجاً ليظهر سعره وتطبق الخصم عليه</span>`)}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm fw-bold text-white s-open-spicker" style="background:#103C2B;" data-slide-idx="${i}">
+                                <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام (شوبيفاي)
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="row g-3 align-items-end">
                         <div class="col-md-12">
-                            <label class="form-label fw-bold small"><i class="fas fa-box-open text-warning ms-1"></i> اختر منتجاً من المتجر (أو اكتب يدوياً)</label>
-                            <select class="form-select s-product-picker mb-2">
+                            <label class="form-label fw-bold small text-muted">أو اختر سريعاً من القائمة المقسمة بالأقسام:</label>
+                            <select class="form-select form-select-sm s-product-picker">
                                 ${buildProductPickerOptions(s.linkedProductId || '')}
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small">عنوان العرض</label>
                             <input type="text" class="form-control s-title" value="${escapeHtml(s.title)}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold small">تاريخ انتهاء العداد (ISO)</label>
-                            <input type="text" class="form-control s-end text-start" dir="ltr" value="${escapeHtml(s.endDate || '2026-12-31T23:59:59')}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small">الوصف</label>
@@ -2093,106 +2429,254 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold small">السعر بعد الخصم</label>
-                            <input type="text" class="form-control s-final-price text-start bg-light" dir="ltr" readonly value="${finalPrice > 0 ? finalPrice + ' ج.م' : '—'}">
+                            <input type="text" class="form-control s-final-price text-start bg-light fw-bold text-success" dir="ltr" readonly value="${finalPrice > 0 ? finalPrice.toLocaleString('ar-EG') + ' ج.م' : '—'}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small">رابط الصورة (يتعبأ تلقائياً)</label>
-                            <input type="text" class="form-control s-img text-start" dir="ltr" value="${escapeHtml(s.img || 'assets/img/banner_img_01.png')}">
+                            <label class="form-label fw-bold small">انتهاء العداد (ISO)</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control s-end text-start" dir="ltr" value="${escapeHtml(s.endDate || '2026-12-31T23:59:59')}">
+                                <button type="button" class="btn btn-outline-secondary btn-sm s-quick-end" data-hours="72">+3 أيام</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm s-quick-end" data-hours="168">+7 أيام</button>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold small">رابط المنتج (يتعبأ تلقائياً)</label>
-                            <input type="text" class="form-control s-link text-start" dir="ltr" value="${escapeHtml(s.link || '')}">
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input s-apply-product" type="checkbox" id="s-apply-${i}" ${applyChecked}>
+                                <label class="form-check-label small fw-bold" for="s-apply-${i}">تطبيق نسبة الخصم تلقائياً على سعر المنتج نفسه داخل المتجر</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <details>
+                                <summary class="small text-muted fw-bold" style="cursor:pointer;">إعدادات متقدمة (رابط الصورة والوجهة — يتعبآن تلقائياً)</summary>
+                                <div class="row g-2 mt-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted">رابط الصورة</label>
+                                        <input type="text" class="form-control form-control-sm s-img text-start" dir="ltr" value="${escapeHtml(imgSrc)}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted">رابط الوجهة عند الضغط</label>
+                                        <input type="text" class="form-control form-control-sm s-link text-start" dir="ltr" value="${escapeHtml(s.link || '')}">
+                                    </div>
+                                </div>
+                            </details>
                         </div>
                     </div>
                 </div>`;
             }).join('');
 
-            // Product picker live logic
+            container.querySelectorAll('.s-open-spicker').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.slideIdx);
+                    const item = btn.closest('.slide-item');
+                    const curId = item?.querySelector('.s-product-picker')?.value || item?.dataset.linkedProdId || '';
+                    openShopifyProductPicker('slider', idx, curId);
+                });
+            });
+
             container.querySelectorAll('.s-product-picker').forEach(sel => {
                 sel.addEventListener('change', () => {
                     const item = sel.closest('.slide-item');
+                    if (!sel.value) {
+                        item.dataset.linkedProdId = '';
+                        item.dataset.origPrice = '0';
+                        item.querySelector('.s-link').value = '';
+                        updateSlidePreviewUI(item, null);
+                        return;
+                    }
                     const prod = allProducts.find(p => p.id === sel.value);
-                    if (!prod) return;
-                    item.querySelector('.s-title').value = prod.name;
-                    item.querySelector('.s-desc').value = prod.excerpt || prod.description || '';
-                    item.querySelector('.s-img').value = prod.image || '';
-                    item.querySelector('.s-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
-                    const discInput = item.querySelector('.s-disc');
-                    const disc = prod.compareAtPrice > prod.price ? Math.round((1 - prod.price / prod.compareAtPrice) * 100) : 0;
-                    discInput.value = disc;
-                    // store original price for recalc
-                    item.dataset.origPrice = prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price;
-                    updateSlideDiscountPreview(item);
+                    if (prod) applyProductToSlideItem(item, prod);
                 });
             });
 
             container.querySelectorAll('.s-disc').forEach(inp => {
-                inp.addEventListener('input', () => updateSlideDiscountPreview(inp.closest('.slide-item')));
+                inp.addEventListener('input', () => updateSlidePreviewUI(inp.closest('.slide-item')));
+            });
+
+            container.querySelectorAll('.s-img').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const thumb = inp.closest('.slide-item')?.querySelector('.s-preview-thumb');
+                    if (thumb && inp.value.trim()) thumb.src = inp.value.trim();
+                });
+            });
+
+            container.querySelectorAll('.s-quick-end').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const hours = Number(btn.dataset.hours) || 72;
+                    const endInp = btn.closest('.slide-item')?.querySelector('.s-end');
+                    if (endInp) endInp.value = new Date(Date.now() + hours * 3600000).toISOString();
+                });
             });
         }
 
-        function updateSlideDiscountPreview(item) {
-            const discPct = Number(item.querySelector('.s-disc').value) || 0;
-            const origPrice = Number(item.dataset.origPrice) || 0;
-            const finalPreviewEl = item.querySelector('.s-final-price');
-            if (finalPreviewEl) {
-                const fp = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
-                finalPreviewEl.value = fp > 0 ? fp + ' ج.م' : '—';
-            }
-        }
-
         document.getElementById('add-slide-btn').addEventListener('click', () => {
-            sliderData.push({ title: 'عرض جديد', desc: 'تفاصيل العرض الخاص', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png', link: '', discountPct: 0, originalPrice: 0, linkedProductId: '' });
+            sliderData = collectSlidesFromDOM();
+            sliderData.push({
+                title: 'عرض جديد',
+                desc: 'تفاصيل العرض الخاص',
+                endDate: new Date(Date.now() + 72 * 3600000).toISOString(),
+                img: 'assets/img/product01.png',
+                link: '',
+                discountPct: 0,
+                originalPrice: 0,
+                linkedProductId: '',
+                applyToProduct: true
+            });
             renderSlides();
         });
         document.getElementById('slides-container').addEventListener('click', (e) => {
             const btn = e.target.closest('[data-del-slide]');
             if (!btn) return;
+            sliderData = collectSlidesFromDOM();
             sliderData.splice(Number(btn.dataset.delSlide), 1);
             renderSlides();
         });
         document.getElementById('save-slider-btn').addEventListener('click', async () => {
-            const nextSlides = Array.from(document.querySelectorAll('#slides-container .slide-item')).map(el => {
-                const pickerId = el.querySelector('.s-product-picker').value;
-                const prod = allProducts.find(p => p.id === pickerId);
-                const discPct = parseInt(el.querySelector('.s-disc').value, 10) || 0;
-                const origPrice = prod ? (prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price) : Number(el.dataset.origPrice || 0);
-                const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
-                return {
-                    title: el.querySelector('.s-title').value.trim(),
-                    desc: el.querySelector('.s-desc').value.trim(),
-                    endDate: el.querySelector('.s-end').value.trim(),
-                    img: el.querySelector('.s-img').value.trim() || 'assets/img/banner_img_01.png',
-                    link: el.querySelector('.s-link').value.trim(),
-                    linkedProductId: pickerId || '',
-                    discountPct: discPct,
-                    originalPrice: origPrice,
-                    finalPrice: finalPrice
-                };
-            });
+            const nextSlides = collectSlidesFromDOM();
             sliderData = nextSlides;
             await set(ref(db, 'offers_slider'), sliderData);
-            toast('success', 'تم حفظ السلايدر بنجاح');
+
+            // Sync discount directly to linked products when checked
+            const productUpdates = {};
+            nextSlides.forEach(s => {
+                if (!s.linkedProductId || !s.applyToProduct) return;
+                const prod = allProducts.find(p => p.id === s.linkedProductId);
+                if (!prod) return;
+                const dbKey = prod._dbKey != null ? String(prod._dbKey) : String(prod.id);
+                const basePrice = getProductBaseOriginalPrice(prod);
+                if (s.discountPct > 0 && basePrice > 0) {
+                    const fp = Math.round(basePrice * (1 - s.discountPct / 100));
+                    productUpdates[`products/${dbKey}/price`] = fp;
+                    productUpdates[`products/${dbKey}/compareAtPrice`] = basePrice;
+                    productUpdates[`products/${dbKey}/onSale`] = true;
+                } else if (s.discountPct === 0 && basePrice > 0 && Number(prod.compareAtPrice) > Number(prod.price)) {
+                    productUpdates[`products/${dbKey}/price`] = basePrice;
+                    productUpdates[`products/${dbKey}/compareAtPrice`] = 0;
+                    productUpdates[`products/${dbKey}/onSale`] = false;
+                }
+            });
+
+            if (Object.keys(productUpdates).length > 0) {
+                await update(ref(db), productUpdates);
+                toast('success', 'تم حفظ السلايدر وتحديث أسعار المنتجات المخفضة في المتجر');
+            } else {
+                toast('success', 'تم حفظ السلايدر بنجاح');
+            }
         });
 
         // ====== LUCKY WHEEL EDITOR ======
+        function applyProductToWheelItem(item, prod) {
+            if (!item || !prod) return;
+            const origPrice = getProductBaseOriginalPrice(prod);
+            const disc = Number(prod.compareAtPrice) > Number(prod.price)
+                ? Math.round((1 - Number(prod.price) / Number(prod.compareAtPrice)) * 100)
+                : 0;
+            const picker = item.querySelector('.wp-product-picker');
+            if (picker) picker.value = prod.id;
+            item.dataset.linkedProdId = prod.id;
+            item.querySelector('.wp-name').value = prod.name || '';
+            item.querySelector('.wp-image').value = prod.image || 'assets/img/product01.png';
+            item.querySelector('.wp-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
+            item.querySelector('.wp-original').value = origPrice;
+            item.querySelector('.wp-disc').value = disc;
+            updateWheelPricePreview(item, 'disc', prod);
+        }
+
+        function updateWheelPricePreview(item, source, explicitProd) {
+            const orig = Number(item.querySelector('.wp-original')?.value) || 0;
+            const discEl = item.querySelector('.wp-disc');
+            const wheelEl = item.querySelector('.wp-wheel');
+            if (source === 'wheel') {
+                const wp = Number(wheelEl?.value) || 0;
+                if (discEl) {
+                    discEl.value = orig > 0 && wp > 0 && wp <= orig ? Math.round((1 - wp / orig) * 100) : 0;
+                }
+            } else {
+                const disc = Math.max(0, Math.min(99, Number(discEl?.value) || 0));
+                if (wheelEl) {
+                    wheelEl.value = orig > 0 && disc > 0 ? Math.round(orig * (1 - disc / 100)) : (orig || '');
+                }
+            }
+
+            const finalWp = Number(wheelEl?.value) || 0;
+            const discPct = Number(discEl?.value) || 0;
+            const pid = item.querySelector('.wp-product-picker')?.value || item.dataset.linkedProdId || '';
+            const prod = explicitProd || allProducts.find(p => p.id === pid);
+            const thumbEl = item.querySelector('.wp-preview-thumb');
+            const nameEl = item.querySelector('.wp-preview-name');
+            const priceBox = item.querySelector('.wp-preview-prices');
+            if (thumbEl) thumbEl.src = item.querySelector('.wp-image')?.value || (prod && prod.image) || 'assets/img/product01.png';
+            if (nameEl) nameEl.textContent = item.querySelector('.wp-name')?.value.trim() || (prod && prod.name) || 'جائزة جديدة';
+            if (priceBox) {
+                if (orig > 0 && finalWp > 0 && finalWp < orig) {
+                    priceBox.innerHTML = `<span class="text-muted text-decoration-line-through small ms-2">${orig.toLocaleString('ar-EG')} ج.م</span><span class="fw-bold text-success">${finalWp.toLocaleString('ar-EG')} ج.م</span><span class="badge bg-danger me-2">خصم العجلة ${discPct}%</span>`;
+                } else if (finalWp > 0) {
+                    priceBox.innerHTML = `<span class="fw-bold" style="color:#103C2B;">سعر العجلة: ${finalWp.toLocaleString('ar-EG')} ج.م</span>`;
+                } else {
+                    priceBox.innerHTML = `<span class="text-muted small">اختر منتجاً وحدد نسبة خصم العجلة ليظهر السعر المخفض</span>`;
+                }
+            }
+        }
+
+        function collectWheelFromDOM() {
+            return Array.from(document.querySelectorAll('#wheel-products-container .slide-item')).map(el => {
+                const orig = Number(el.querySelector('.wp-original').value) || 0;
+                const disc = Math.max(0, Math.min(99, Number(el.querySelector('.wp-disc').value) || 0));
+                const typedWp = Number(el.querySelector('.wp-wheel').value);
+                const wheelPriceVal = (orig > 0 && disc > 0 && !(typedWp > 0 && Math.round((1 - typedWp / orig) * 100) === disc))
+                    ? Math.round(orig * (1 - disc / 100))
+                    : (Number.isFinite(typedWp) && el.querySelector('.wp-wheel').value !== '' ? typedWp : (orig || ''));
+                return {
+                    name: el.querySelector('.wp-name').value.trim(),
+                    image: el.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
+                    originalPrice: orig || '',
+                    wheelPrice: wheelPriceVal,
+                    weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
+                    promoCode: el.querySelector('.wp-promo').value.trim(),
+                    link: el.querySelector('.wp-link').value.trim(),
+                    linkedProductId: el.querySelector('.wp-product-picker')?.value || el.dataset.linkedProdId || ''
+                };
+            });
+        }
+
         function renderWheelProducts() {
             const container = document.getElementById('wheel-products-container');
             container.innerHTML = wheelData.map((w, i) => {
+                const prod = w.linkedProductId ? allProducts.find(p => p.id === w.linkedProductId) : null;
                 const origPrice = Number(w.originalPrice || 0);
-                const discPct = origPrice > 0 && Number(w.wheelPrice || 0) > 0
-                    ? Math.round((1 - Number(w.wheelPrice) / origPrice) * 100)
+                const wpNum = Number(w.wheelPrice || 0);
+                const discPct = origPrice > 0 && wpNum > 0 && wpNum <= origPrice
+                    ? Math.round((1 - wpNum / origPrice) * 100)
                     : 0;
+                const imgSrc = w.image || (prod && prod.image) || 'assets/img/product01.png';
                 return `
-                <div class="slide-item" data-wheel-idx="${i}">
+                <div class="slide-item" data-wheel-idx="${i}" data-linked-prod-id="${escapeHtml(w.linkedProductId || '')}">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold mb-0">جائزة رقم ${i + 1}</h6>
+                        <h6 class="fw-bold mb-0"><i class="fas fa-dice text-warning ms-1"></i> جائزة رقم ${i + 1}</h6>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-wheel="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
+
+                    <!-- Visual Shopify Product Picker Preview -->
+                    <div class="shopify-picker-preview mb-3">
+                        <div class="d-flex align-items-center gap-3" style="min-width:0;">
+                            <img src="${escapeHtml(imgSrc)}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb" onerror="this.src='assets/img/product01.png'">
+                            <div style="min-width:0;">
+                                <div class="fw-bold text-dark wp-preview-name">${escapeHtml(w.name || (prod && prod.name) || 'جائزة جديدة')}</div>
+                                <div class="wp-preview-prices mt-1">
+                                    ${origPrice > 0 && wpNum > 0 && wpNum < origPrice
+                                        ? `<span class="text-muted text-decoration-line-through small ms-2">${origPrice.toLocaleString('ar-EG')} ج.م</span><span class="fw-bold text-success">${wpNum.toLocaleString('ar-EG')} ج.م</span><span class="badge bg-danger me-2">خصم العجلة ${discPct}%</span>`
+                                        : (wpNum > 0 ? `<span class="fw-bold" style="color:#103C2B;">سعر العجلة: ${wpNum.toLocaleString('ar-EG')} ج.م</span>` : `<span class="text-muted small">اختر منتجاً وحدد خصم العجلة الخاص به</span>`)}
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm fw-bold text-white wp-open-spicker" style="background:#103C2B;" data-wheel-idx="${i}">
+                            <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام (شوبيفاي)
+                        </button>
+                    </div>
+
                     <div class="row g-3 align-items-end">
                         <div class="col-md-12">
-                            <label class="form-label fw-bold small"><i class="fas fa-box-open text-warning ms-1"></i> اختر منتجاً من المتجر (أو اكتب يدوياً)</label>
-                            <select class="form-select wp-product-picker mb-2">
+                            <label class="form-label fw-bold small text-muted">أو اختر سريعاً من القائمة المقسمة بالأقسام:</label>
+                            <select class="form-select form-select-sm wp-product-picker">
                                 ${buildProductPickerOptions(w.linkedProductId || '')}
                             </select>
                         </div>
@@ -2208,89 +2692,85 @@
                             <label class="form-label fw-bold small">نسبة الظهور (%)</label>
                             <input type="number" class="form-control wp-weight" min="1" max="100" value="${escapeHtml(w.weight || 10)}">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold small">السعر الأصلي (ج.م)</label>
                             <input type="number" class="form-control wp-original" min="0" value="${escapeHtml(w.originalPrice || '')}">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold small">نسبة خصم العجلة %</label>
                             <input type="number" class="form-control wp-disc text-start" dir="ltr" min="0" max="99" value="${discPct}">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold small">سعر العجلة (بعد الخصم)</label>
-                            <input type="text" class="form-control wp-wheel bg-light" readonly value="${escapeHtml(w.wheelPrice || '')}">
+                            <input type="number" class="form-control wp-wheel fw-bold text-success" min="0" value="${escapeHtml(w.wheelPrice ?? '')}">
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold small">رابط المنتج (يتعبأ تلقائياً)</label>
-                            <input type="text" class="form-control wp-link text-start" dir="ltr" value="${escapeHtml(w.link || '')}">
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label fw-bold small">رابط الصورة (يتعبأ تلقائياً)</label>
-                            <input type="text" class="form-control wp-image text-start" dir="ltr" value="${escapeHtml(w.image || 'assets/img/product01.png')}">
+                        <div class="col-12">
+                            <details>
+                                <summary class="small text-muted fw-bold" style="cursor:pointer;">إعدادات متقدمة (رابط الصورة والوجهة — يتعبآن تلقائياً)</summary>
+                                <div class="row g-2 mt-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted">رابط الصورة</label>
+                                        <input type="text" class="form-control form-control-sm wp-image text-start" dir="ltr" value="${escapeHtml(imgSrc)}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted">رابط المنتج</label>
+                                        <input type="text" class="form-control form-control-sm wp-link text-start" dir="ltr" value="${escapeHtml(w.link || '')}">
+                                    </div>
+                                </div>
+                            </details>
                         </div>
                     </div>
                 </div>`;
             }).join('');
 
-            // Product picker for wheel
+            container.querySelectorAll('.wp-open-spicker').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.wheelIdx);
+                    const item = btn.closest('.slide-item');
+                    const curId = item?.querySelector('.wp-product-picker')?.value || item?.dataset.linkedProdId || '';
+                    openShopifyProductPicker('wheel', idx, curId);
+                });
+            });
+
             container.querySelectorAll('.wp-product-picker').forEach(sel => {
                 sel.addEventListener('change', () => {
                     const item = sel.closest('.slide-item');
+                    if (!sel.value) {
+                        item.dataset.linkedProdId = '';
+                        item.querySelector('.wp-link').value = '';
+                        updateWheelPricePreview(item, 'disc', null);
+                        return;
+                    }
                     const prod = allProducts.find(p => p.id === sel.value);
-                    if (!prod) return;
-                    item.querySelector('.wp-name').value = prod.name;
-                    item.querySelector('.wp-image').value = prod.image || '';
-                    item.querySelector('.wp-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
-                    const origPrice = prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price;
-                    item.querySelector('.wp-original').value = origPrice;
-                    // auto compute discount if product has compareAtPrice
-                    const disc = prod.compareAtPrice > prod.price ? Math.round((1 - prod.price / prod.compareAtPrice) * 100) : 0;
-                    item.querySelector('.wp-disc').value = disc;
-                    updateWheelPricePreview(item);
+                    if (prod) applyProductToWheelItem(item, prod);
                 });
             });
 
             container.querySelectorAll('.wp-disc, .wp-original').forEach(inp => {
-                inp.addEventListener('input', () => updateWheelPricePreview(inp.closest('.slide-item')));
+                inp.addEventListener('input', () => updateWheelPricePreview(inp.closest('.slide-item'), 'disc'));
+            });
+            container.querySelectorAll('.wp-wheel').forEach(inp => {
+                inp.addEventListener('input', () => updateWheelPricePreview(inp.closest('.slide-item'), 'wheel'));
+            });
+            container.querySelectorAll('.wp-name, .wp-image').forEach(inp => {
+                inp.addEventListener('input', () => updateWheelPricePreview(inp.closest('.slide-item'), 'disc'));
             });
         }
 
-        function updateWheelPricePreview(item) {
-            const orig = Number(item.querySelector('.wp-original').value) || 0;
-            const disc = Number(item.querySelector('.wp-disc').value) || 0;
-            const wp = item.querySelector('.wp-wheel');
-            if (wp) {
-                wp.value = orig > 0 && disc > 0 ? Math.round(orig * (1 - disc / 100)) : (orig || '');
-            }
-        }
-
         document.getElementById('add-wheel-btn').addEventListener('click', () => {
+            wheelData = collectWheelFromDOM();
             wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '', link: '', linkedProductId: '' });
             renderWheelProducts();
         });
         document.getElementById('wheel-products-container').addEventListener('click', (e) => {
             const btn = e.target.closest('[data-del-wheel]');
             if (!btn) return;
+            wheelData = collectWheelFromDOM();
             wheelData.splice(Number(btn.dataset.delWheel), 1);
             renderWheelProducts();
         });
         document.getElementById('save-wheel-btn').addEventListener('click', async () => {
-            const nextWheel = Array.from(document.querySelectorAll('#wheel-products-container .slide-item')).map(el => {
-                const orig = Number(el.querySelector('.wp-original').value) || 0;
-                const disc = Number(el.querySelector('.wp-disc').value) || 0;
-                const wheelPriceVal = orig > 0 && disc > 0 ? Math.round(orig * (1 - disc / 100)) : Number(el.querySelector('.wp-wheel').value) || '';
-                return {
-                    name: el.querySelector('.wp-name').value.trim(),
-                    image: el.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
-                    originalPrice: orig || '',
-                    wheelPrice: wheelPriceVal,
-                    weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
-                    promoCode: el.querySelector('.wp-promo').value.trim(),
-                    link: el.querySelector('.wp-link').value.trim(),
-                    linkedProductId: el.querySelector('.wp-product-picker').value || ''
-                };
-            });
-            wheelData = nextWheel;
+            wheelData = collectWheelFromDOM();
             await set(ref(db, 'lucky_wheel'), wheelData);
             toast('success', 'تم حفظ عجلة الحظ بنجاح');
         });

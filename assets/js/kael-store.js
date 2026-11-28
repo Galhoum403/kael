@@ -275,7 +275,9 @@
             ? Number(variantOpts.price)
             : ((sizeObj && sizeObj.price > 0) ? sizeObj.price : ((colorObj && colorObj.price > 0) ? colorObj.price : product.price));
         const effectiveImage = (variantOpts && variantOpts.image) || (colorObj && colorObj.image) || product.image;
-        const variantKey = buildVariantKey(product.id, chosenColor, chosenSize);
+        const isWheelDeal = Boolean(variantOpts && variantOpts.wheelDeal);
+        const wheelOrigPrice = isWheelDeal ? (Number(variantOpts.wheelOrigPrice) || 0) : 0;
+        const variantKey = buildVariantKey(product.id, chosenColor, chosenSize) + (isWheelDeal ? '::wheel' : '');
 
         const cart = getCart();
         const idx = cart.findIndex(x => (x.variantKey || buildVariantKey(x.id, x.color, x.size)) === variantKey);
@@ -288,7 +290,10 @@
             cart[idx].colorHex = chosenColorHex || (colorObj && colorObj.hex) || '';
             cart[idx].size = chosenSize;
             cart[idx].variantKey = variantKey;
-            if (variantOpts && variantOpts.wheelDeal) cart[idx].wheelDeal = true;
+            if (isWheelDeal) {
+                cart[idx].wheelDeal = true;
+                if (wheelOrigPrice > 0) cart[idx].wheelOrigPrice = wheelOrigPrice;
+            }
         } else {
             cart.push({
                 id: String(product.id),
@@ -300,7 +305,7 @@
                 colorHex: chosenColorHex || (colorObj && colorObj.hex) || '',
                 size: chosenSize,
                 qty: addQty,
-                ...(variantOpts && variantOpts.wheelDeal ? { wheelDeal: true } : {})
+                ...(isWheelDeal ? { wheelDeal: true, wheelOrigPrice: wheelOrigPrice } : {})
             });
         }
         saveCart(cart);
@@ -1264,13 +1269,16 @@
             const wheelBadge = item.wheelDeal
                 ? `<span class="badge ms-1 px-2 py-1" style="background:linear-gradient(135deg,#C5A059,#d4af61);color:#fff;font-size:0.72rem;border-radius:20px;">🎰 سعر عجلة الحظ</span>`
                 : '';
+            const wheelOldPriceHtml = (item.wheelDeal && Number(item.wheelOrigPrice) > Number(item.price))
+                ? `<span class="text-muted text-decoration-line-through small ms-2">${formatPrice(item.wheelOrigPrice)}</span>`
+                : '';
             r.innerHTML = `
                 <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
                     <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
                     ${wheelBadge}
                     ${formatVariantTagsHtml(item)}
-                    <span class="fw-bold" style="color:#C5A059;">${formatPrice(item.price)}</span>
+                    <div class="mt-1">${wheelOldPriceHtml}<span class="fw-bold" style="color:#C5A059;">${formatPrice(item.price)}</span></div>
                 </div>
                 <div class="kael-qty-box">
                     <button type="button" class="q-minus">-</button>
@@ -1486,6 +1494,7 @@
         addToCart,
         updateCartQty,
         removeFromCart,
+        showToast,
         refreshCartPage: renderCartPage,
         getProducts: () => state.products
     };

@@ -207,7 +207,7 @@
             <div class="container">
                 <ul class="justify-content-center justify-content-md-start header-links">
                     <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
-                    <li><i class="fa fa-envelope-o"></i><a href="mailto:info@kael.com"> info@kael.com</a></li>
+                    <li><i class="fa fa-envelope-o"></i><a href="mailto:kael.customer@gmail.com"> kael.customer@gmail.com</a></li>
                     <li><i class="fas fa-map-marker"></i><a href="contact.html"> مصر</a></li>
                 </ul>
             </div>
@@ -434,15 +434,18 @@
                     <i class="fas fa-copy"></i> نسخ الكود
                 </button>
             </div>
-            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                <a class="wwp-cta wwp-whatsapp" href="https://wa.me/201113119058" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #25D366, #128C7E); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700;">
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; align-items:center;">
+                <a class="wwp-cta wwp-whatsapp" href="https://wa.me/201113119058" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #25D366, #128C7E); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 22px; border-radius:30px; color:#fff; font-weight:700;">
                     <i class="fab fa-whatsapp"></i> اطلب عبر واتساب
                 </a>
-                <button type="button" class="wwp-add-cart-btn" style="background: linear-gradient(135deg, #C5A059, #d4af61); font-family:'Tajawal',sans-serif; border:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700; cursor:pointer; font-size:1rem; transition: all 0.3s;">
+                <button type="button" class="wwp-add-cart-btn" style="background: linear-gradient(135deg, #C5A059, #d4af61); font-family:'Tajawal',sans-serif; border:none; padding:12px 22px; border-radius:30px; color:#fff; font-weight:700; cursor:pointer; font-size:0.95rem; transition: all 0.3s;">
                     <i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة
                 </button>
-                <a class="wwp-cta wwp-shop-btn" href="shop.html" style="background: linear-gradient(135deg, #103C2B, #1b5e43); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700;">
-                    <i class="fas fa-shopping-bag"></i> تصفح المتجر
+                <a class="wwp-cta wwp-go-cart-btn" href="cart.html" style="display:none; background: linear-gradient(135deg, #25D366, #103C2B); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 22px; border-radius:30px; color:#fff; font-weight:700; align-items:center; gap:6px;">
+                    <i class="fas fa-shopping-cart"></i> الذهاب للسلة لإتمام الطلب
+                </a>
+                <a class="wwp-cta wwp-shop-btn" href="shop.html" style="background: linear-gradient(135deg, #103C2B, #1b5e43); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 22px; border-radius:30px; color:#fff; font-weight:700;">
+                    <i class="fas fa-shopping-bag"></i> عرض المنتج
                 </a>
             </div>
         </div>
@@ -509,7 +512,7 @@
                     <ul class="list-unstyled footer-links mt-4">
                         <li><i class="fas fa-map-marker-alt"></i><span>القاهرة، مصر</span></li>
                         <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
-                        <li><i class="fas fa-envelope"></i><span>info@kael.com</span></li>
+                        <li><i class="fas fa-envelope"></i><span>kael.customer@gmail.com</span></li>
                     </ul>
                     <div class="kael-footer-social-wrap">
                         <div class="kael-footer-social-title">تابعنا على السوشيال ميديا</div>
@@ -648,37 +651,55 @@
                 $('#dynamic-slider').slick('unslick');
             }
 
+            const escSlide = (s) => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
             // Inject slides
             let html = '';
             sliderData.forEach(function(slide) {
-                const hasDisc = slide.discountPct > 0 && slide.originalPrice > 0;
-                const priceHtml = hasDisc
-                    ? `<div class="mt-2 d-flex gap-3 align-items-center justify-content-center justify-content-lg-start">
-                           <span class="badge bg-danger fs-6 px-3 py-2">خصم ${slide.discountPct}%</span>
-                           <span style="text-decoration:line-through;color:rgba(255,255,255,0.55);font-size:0.95rem;">${Number(slide.originalPrice).toLocaleString('ar-EG')} ج.م</span>
-                           <span style="color:#FFD700;font-weight:800;font-size:1.2rem;">${Number(slide.finalPrice).toLocaleString('ar-EG')} ج.م</span>
-                       </div>`
-                    : '';
-                const ctaHref = slide.link ? slide.link : 'offers.html';
+                if (!slide) return;
+                const origPrice = Number(slide.originalPrice) || 0;
+                const discPct = Number(slide.discountPct) || 0;
+                const finalPrice = Number(slide.finalPrice) || (origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice);
+                const hasDisc = discPct > 0 && origPrice > 0 && finalPrice < origPrice;
+                let priceHtml = '';
+                if (hasDisc) {
+                    priceHtml = `<div class="mt-2 d-flex gap-3 align-items-center justify-content-center justify-content-lg-start flex-wrap">
+                           <span class="badge bg-danger fs-6 px-3 py-2">خصم ${discPct}%</span>
+                           <span style="text-decoration:line-through;color:rgba(255,255,255,0.6);font-size:1rem;">${origPrice.toLocaleString('ar-EG')} ج.م</span>
+                           <span style="color:#FFD700;font-weight:800;font-size:1.35rem;">${finalPrice.toLocaleString('ar-EG')} ج.م</span>
+                       </div>`;
+                } else if (finalPrice > 0) {
+                    priceHtml = `<div class="mt-2 d-flex gap-2 align-items-center justify-content-center justify-content-lg-start">
+                           <span style="color:#FFD700;font-weight:800;font-size:1.3rem;">${finalPrice.toLocaleString('ar-EG')} ج.م</span>
+                       </div>`;
+                }
+                const ctaHref = slide.link || (slide.linkedProductId ? ('product.html?id=' + encodeURIComponent(slide.linkedProductId)) : 'offers.html');
+                const ctaLabel = (slide.link || slide.linkedProductId) ? 'اشتري المنتج الآن 🛍️' : 'تسوق العروض 🛍️';
+                const safeTitle = escSlide(slide.title || '');
+                const safeDesc = escSlide(slide.desc || '');
+                const safeImg = escSlide(slide.img || 'assets/img/product01.png');
+                const safeHref = escSlide(ctaHref);
+                const safeEnd = escSlide(slide.endDate || '');
                 html += `
                 <div class="hero-slide-item">
                     <div class="container position-relative" style="z-index: 2;">
                         <div class="row align-items-center" style="min-height: 450px;">
                             <div class="col-lg-6 mb-4 mb-lg-0 text-lg-end text-center">
-                                <h1 class="slide-title">${slide.title}</h1>
-                                <p class="slide-desc">${slide.desc}</p>
+                                <h1 class="slide-title"><a href="${safeHref}" class="text-white text-decoration-none">${safeTitle}</a></h1>
+                                <p class="slide-desc">${safeDesc}</p>
                                 ${priceHtml}
-                                <div class="offers-countdown justify-content-center justify-content-lg-start mt-3" data-end="${slide.endDate}">
+                                <div class="offers-countdown justify-content-center justify-content-lg-start mt-3" data-end="${safeEnd}">
                                     <div class="time-box"><span class="c-days">00</span><small>أيام</small></div>
                                     <div class="time-box"><span class="c-hours">00</span><small>ساعات</small></div>
                                     <div class="time-box"><span class="c-minutes">00</span><small>دقيقة</small></div>
                                     <div class="time-box"><span class="c-seconds">00</span><small>ثانية</small></div>
                                 </div>
-                                <a href="${ctaHref}" class="btn btn-gold-kael mt-3 fw-bold px-4" style="border-radius:25px;">تسوق الآن 🛍️</a>
+                                <a href="${safeHref}" class="btn btn-gold-kael mt-3 fw-bold px-4" style="border-radius:25px;">${ctaLabel}</a>
                             </div>
                             <div class="col-lg-6 text-center">
-                                <a href="${ctaHref}">
-                                    <img src="${slide.img}" alt="${slide.title}" class="offers-banner-img img-fluid" style="max-height: 350px; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+                                <a href="${safeHref}" title="${safeTitle}">
+                                    <img src="${safeImg}" alt="${safeTitle}" class="offers-banner-img img-fluid" style="max-height: 350px; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
                                 </a>
                             </div>
                         </div>
@@ -725,8 +746,9 @@
             // Then listen to Firebase for real data
             onValue(sliderRef, function(snapshot) {
                 var data = snapshot.val();
-                if (data && data.length > 0) {
-                    buildSlider(data);
+                var list = Array.isArray(data) ? data.filter(Boolean) : (data ? Object.values(data).filter(Boolean) : []);
+                if (list.length > 0) {
+                    buildSlider(list);
                 }
             });
         });

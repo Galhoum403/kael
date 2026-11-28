@@ -246,9 +246,19 @@
             else { shopBtnEl.style.display = 'none'; }
         }
 
+        // Reset Go-To-Cart CTA on fresh win popup open
+        var goCartEl = el('.wwp-go-cart-btn');
+        if (goCartEl) goCartEl.style.display = 'none';
+
         // Wire "Add to Cart at Wheel Price" button
         var addBtn = el('.wwp-add-cart-btn');
         if (addBtn) {
+            var wpNum = Number(product.wheelPrice) || 0;
+            addBtn.disabled = false;
+            addBtn.style.background = '';
+            addBtn.innerHTML = wpNum > 0
+                ? '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة (' + wpNum + ' ' + CURRENCY + ')'
+                : '<i class="fas fa-ticket-alt"></i> نسخ الكود وتصفح المتجر';
             addBtn.onclick = function() {
                 wheelAddToCart(product, code);
             };
@@ -274,11 +284,16 @@
     }
 
     function wheelAddToCart(product, promoCode) {
-        var wheelPrice = Number(product.wheelPrice) || Number(product.originalPrice) || 0;
+        var hasWheelPrice = product.wheelPrice !== undefined && product.wheelPrice !== '' && !isNaN(Number(product.wheelPrice));
+        var wheelPrice = hasWheelPrice ? Number(product.wheelPrice) : (Number(product.originalPrice) || 0);
         var origPrice  = Number(product.originalPrice) || 0;
         if (wheelPrice <= 0) {
-            // Prize with no price (e.g. coupon) — just notify
-            if (window.KaelStore && window.KaelStore.showToast) window.KaelStore.showToast('🎉 كودك: ' + (promoCode || ''), 'success');
+            // Prize is a free coupon/reward — copy promo code and notify user
+            if (typeof window.copyDealCode === 'function') window.copyDealCode();
+            if (window.KaelStore && typeof window.KaelStore.showToast === 'function') {
+                window.KaelStore.showToast('🎉 تم نسخ كود الخصم: ' + (promoCode || '') + ' — استخدمه في السلة!');
+            }
+            setTimeout(function() { window.location.href = 'shop.html'; }, 700);
             return;
         }
 
@@ -297,6 +312,7 @@
         if (window.KaelStore && typeof window.KaelStore.addToCart === 'function') {
             window.KaelStore.addToCart(cartProduct, 1, {
                 price: wheelPrice,
+                wheelOrigPrice: origPrice,
                 image: product.image || 'assets/img/logo.png',
                 wheelDeal: true
             });
@@ -305,19 +321,20 @@
             // Fallback: write directly to localStorage cart
             try {
                 var cart = JSON.parse(localStorage.getItem('kael_cart') || '[]');
-                var vKey = cartProduct.id + '::wheel::';
+                var vKey = cartProduct.id + '::::wheel';
                 var idx = cart.findIndex(function(x) { return (x.variantKey || x.id) === vKey; });
                 var item = {
                     id: cartProduct.id,
                     variantKey: vKey,
                     name: product.name,
                     price: wheelPrice,
+                    wheelOrigPrice: origPrice,
                     image: product.image || 'assets/img/logo.png',
                     color: '', colorHex: '', size: '',
                     qty: 1,
                     wheelDeal: true
                 };
-                if (idx >= 0) { cart[idx].qty = (cart[idx].qty || 1) + 1; }
+                if (idx >= 0) { cart[idx].qty = (cart[idx].qty || 1) + 1; cart[idx].price = wheelPrice; cart[idx].wheelOrigPrice = origPrice; }
                 else { cart.push(item); }
                 localStorage.setItem('kael_cart', JSON.stringify(cart));
                 added = true;
@@ -337,17 +354,16 @@
                 }));
             } catch(e) {}
 
-            // Animate button
+            // Animate button + reveal direct Go to Cart CTA
             var addBtn = document.querySelector('.wwp-add-cart-btn');
             if (addBtn) {
-                addBtn.innerHTML = '<i class="fas fa-check"></i> تمت الإضافة!';
+                addBtn.innerHTML = '<i class="fas fa-check-circle"></i> تمت الإضافة بالسعر المخفض!';
                 addBtn.style.background = 'linear-gradient(135deg,#25D366,#128C7E)';
                 addBtn.disabled = true;
-                setTimeout(function() {
-                    addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة';
-                    addBtn.style.background = '';
-                    addBtn.disabled = false;
-                }, 2500);
+            }
+            var goCartEl = document.querySelector('.wwp-go-cart-btn');
+            if (goCartEl) {
+                goCartEl.style.display = 'inline-flex';
             }
         }
     }

@@ -35,7 +35,16 @@ document.addEventListener('DOMContentLoaded', async function() {
         else el.textContent = LylixConfig[key];
     });
 
-    // Clean top-header placeholder links (#)
+    // Clean top-header placeholder links (#) & sync config email across header/footer
+    if (LylixConfig.email) {
+        document.querySelectorAll('a[href^="mailto:"]').forEach(link => {
+            link.href = 'mailto:' + LylixConfig.email;
+            if (link.textContent.includes('@')) link.textContent = ' ' + LylixConfig.email;
+        });
+        document.querySelectorAll('#bottom-premium-footer li span, #premium-footer li span').forEach(sp => {
+            if (sp.textContent.includes('@')) sp.textContent = LylixConfig.email;
+        });
+    }
     document.querySelectorAll('#top-header .header-links a[href="#"]').forEach(link => {
         const txt = link.textContent.trim();
         if (txt.includes('@')) link.href = 'mailto:' + (LylixConfig.email || txt);
