@@ -7,6 +7,7 @@
 const LylixConfig = {
     // 1. General Settings
     storeName: "Kael",
+    siteUrl: "https://kael-egy.com",
     storeDescription: "متجر Kael وجهتك الأولى للهدايا الفاخرة، الساعات، والإكسسوارات. تسوق الآن لأفضل الهدايا لجميع المناسبات.",
     
     // 2. Contact Information

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /kael-portal-7x9
+Disallow: /kael-packaging-7x9
+Disallow: /kael-setup
+Disallow: /404
+
+Sitemap: https://kael-egy.com/sitemap.xml
