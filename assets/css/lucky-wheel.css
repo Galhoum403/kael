@@ -246,12 +246,28 @@
     background: linear-gradient(145deg, #1a2f24, #0d1f17);
     border: 2px solid var(--wheel-gold);
     border-radius: 20px;
-    padding: 40px;
-    max-width: 420px;
-    width: 90%;
+    padding: 36px 28px;
+    max-width: 440px;
+    width: 92%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wheel-gold) rgba(255,255,255,0.1);
     text-align: center;
     position: relative;
     animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.wheel-win-popup::-webkit-scrollbar {
+    width: 7px;
+}
+.wheel-win-popup::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+}
+.wheel-win-popup::-webkit-scrollbar-thumb {
+    background: var(--wheel-gold);
+    border-radius: 999px;
 }
 @keyframes popIn {
     from { transform: scale(0.5); opacity: 0; }
@@ -367,7 +383,8 @@
         font-size: 1rem;
     }
     .wheel-win-popup {
-        padding: 25px;
+        padding: 24px 18px;
+        max-height: 92dvh;
     }
     .wheel-win-popup img {
         width: 100px;

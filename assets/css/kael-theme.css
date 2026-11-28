@@ -2041,8 +2041,11 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 }
 
 .kael-cart-dd-items {
-    max-height: 260px;
+    max-height: min(320px, 55dvh);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #C5A059 #f1ede4;
     padding: 10px 14px;
 }
 
@@ -2075,8 +2078,9 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 
 @media (max-width: 575px) {
     .kael-cart-dropdown {
-        width: 280px;
-        left: -40px;
+        width: min(300px, calc(100vw - 24px));
+        left: 0;
+        right: auto;
     }
 }
 
@@ -2679,6 +2683,132 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     border: 1px solid rgba(0, 0, 0, 0.22);
     display: inline-block;
     flex-shrink: 0;
+}
+
+/* =========================================
+   GLOBAL MODALS SCROLLBAR, RTL HEADER & RESPONSIVENESS
+   ========================================= */
+
+[dir="rtl"] .modal-header,
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+[dir="rtl"] .modal-header .modal-title,
+.modal-header .modal-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[dir="rtl"] .modal-header .btn-close {
+    margin: 0 !important;
+    flex-shrink: 0;
+}
+
+.modal-dialog-scrollable {
+    max-height: calc(100dvh - 1.5rem);
+}
+
+.modal-dialog-scrollable .modal-content {
+    max-height: calc(100dvh - 1.5rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal-dialog-scrollable .modal-content > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal-dialog-scrollable .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto !important;
+    max-height: calc(100dvh - 150px);
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #C5A059 #f1ede4;
+}
+
+.modal-body::-webkit-scrollbar,
+.kael-cart-dd-items::-webkit-scrollbar,
+.offcanvas-body::-webkit-scrollbar,
+.table-responsive::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.modal-body::-webkit-scrollbar-track,
+.kael-cart-dd-items::-webkit-scrollbar-track,
+.offcanvas-body::-webkit-scrollbar-track,
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1ede4;
+    border-radius: 999px;
+}
+
+.modal-body::-webkit-scrollbar-thumb,
+.kael-cart-dd-items::-webkit-scrollbar-thumb,
+.offcanvas-body::-webkit-scrollbar-thumb,
+.table-responsive::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #C5A059, #103C2B);
+    border-radius: 999px;
+    border: 1.5px solid #f1ede4;
+}
+
+.offcanvas-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #C5A059 #f1ede4;
+}
+
+@media (max-width: 767.98px) {
+    .kael-shop-filter-bar {
+        padding: 12px;
+        gap: 10px;
+    }
+    .kael-shop-filter-bar > * {
+        max-width: 100%;
+    }
+    .kael-checkout-card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .kael-cart-table-row {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .kael-cart-table-row img {
+        width: 60px;
+        height: 60px;
+    }
+    .kael-wishlist-item {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .kael-wishlist-item-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+    .modal-dialog-scrollable,
+    .modal-dialog-scrollable .modal-content {
+        max-height: 100dvh;
+    }
+    .modal-dialog-scrollable .modal-body {
+        max-height: calc(100dvh - 125px);
+        padding: 14px;
+    }
 }
 
 

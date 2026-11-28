@@ -152,6 +152,29 @@
             .mobile-tabs { display: flex; }
             .main-content { margin-right: 0; padding: 16px 14px 50px; }
         }
+        .login-box {
+            max-height: calc(100dvh - 30px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #C5A059 #f1ede4;
+        }
+        .table-responsive, .sidebar-nav, .mobile-tabs {
+            scrollbar-width: thin;
+            scrollbar-color: #C5A059 rgba(0, 0, 0, 0.08);
+        }
+        .table-responsive::-webkit-scrollbar,
+        .login-box::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .table-responsive::-webkit-scrollbar-thumb,
+        .login-box::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #C5A059, #103C2B);
+            border-radius: 999px;
+        }
+        @media (max-width: 575.98px) {
+            .admin-card { padding: 14px; border-radius: 12px; }
+        }
     </style>
 </head>
 
