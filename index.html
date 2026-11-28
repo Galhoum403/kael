@@ -208,8 +208,8 @@
             <div class="container">
                 <ul class="justify-content-center justify-content-md-start header-links">
                     <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
-                    <li><i class="fa fa-envelope-o"></i><a href="#"> info@kael.com</a></li>
-                    <li><i class="fas fa-map-marker"></i><a href="#"> مصر</a></li>
+                    <li><i class="fa fa-envelope-o"></i><a href="mailto:info@kael.com"> info@kael.com</a></li>
+                    <li><i class="fas fa-map-marker"></i><a href="contact.html"> مصر</a></li>
                 </ul>
             </div>
         </div>
@@ -310,6 +310,12 @@
             </ul>
         </div>
     </div>
+
+    <!-- Hero Slider (Managed from Admin Portal) -->
+    <div class="offers-hero position-relative p-0" id="hero-slider-container">
+        <div class="offers-slider" dir="rtl" id="dynamic-slider"></div>
+    </div>
+
     <div class="section" data-aos="fade-up">
         <div class="container">
             <div class="row">
@@ -317,27 +323,27 @@
                     <div class="shop">
                         <div class="shop-img"><img src="assets/img/product01.png" alt="تشكيلة الهدايا" loading="lazy"></div>
                         <div class="shop-body">
-                            <h3>تشكيلة<br>الهدايا</h3><a href="#" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
+                            <h3>تشكيلة<br>الهدايا</h3><a href="shop.html?category=979852273" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
                         </div>
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
                     <div class="shop">
-                        <div class="shop-img"><img src="assets/img/product02.png" alt="الساعات الفاخرة" loading="lazy"></div>
+                        <div class="shop-img"><img src="assets/img/product02.png" alt="أرقى الإكسسوارات" loading="lazy"></div>
                         <div class="shop-body">
-                            <h3>أرقى<br>الإكسسوارات</h3><a href="#" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
+                            <h3>أرقى<br>الإكسسوارات</h3><a href="shop.html?category=1501892014" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
                         </div>
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
                     <div class="shop">
-                        <div class="shop-img"><img src="assets/img/product03.png" alt="الإكسسوارات" loading="lazy"></div>
+                        <div class="shop-img"><img src="assets/img/product03.png" alt="أفخم الساعات" loading="lazy"></div>
                         <div class="shop-body">
-                            <h3>أفخم<br>الساعات</h3><a href="#" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
+                            <h3>أفخم<br>الساعات</h3><a href="shop.html?category=1152034393" class="cta-btn">تسوق الآن <i class="fas fa-arrow-circle-left"></i></a>
                         </div>
                     </div>
                 </div>
-                </div>
+            </div>
             </div>
             
             <!-- Trust Badges -->
@@ -480,7 +486,7 @@
                 </button>
             </div>
             <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                <a class="wwp-cta wwp-whatsapp" href="#" target="_blank" style="background: linear-gradient(135deg, #25D366, #128C7E); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700;">
+                <a class="wwp-cta wwp-whatsapp" href="https://wa.me/201113119058" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #25D366, #128C7E); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700;">
                     <i class="fab fa-whatsapp"></i> اطلب عبر واتساب
                 </a>
                 <a class="wwp-cta" href="shop" style="background: linear-gradient(135deg, #C5A059, #d4af61); font-family:'Tajawal',sans-serif; text-decoration:none; padding:12px 25px; border-radius:30px; color:#fff; font-weight:700;">
@@ -502,17 +508,6 @@
             <div class="col-md-12">
                 <div class="products-tabs">
                     <div id="tab2" class="tab-pane active">
-                        <div class="header-ctn justify-content-end">
-                        <div>
-                            <a href="partners.html" style="color: var(--kael-gold);">
-                                <i class="fas fa-handshake"></i>
-                                <span>كن شريكاً</span>
-                            </a>
-                        </div>
-                        <div>
-                            <a href="cart.html"></a>
-                        </div>
-                        </div>
                         <div class="kael-original-slick" data-nav="#slick-nav-2">
                             
                         </div>
@@ -523,7 +518,10 @@
         </div>
     </div>
 </div>
-    <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="10" data-reflow-order="date_desc" data-reflow-category="52135929" data-reflow-show="image,name,excerpt,price,add-to-cart"></div><script>
+    <div class="container">
+        <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="10" data-reflow-order="date_desc" data-reflow-category="52135929" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
+    </div>
+<script>
   $(document).ready(function(){
       $('.kael-widget-slick').each(function() {
           var $this = $(this),
@@ -542,67 +540,6 @@
           });
       });
   });
-</script>
-<script>
-$(document).ready(function() {
-    // 1. استدعاء المنتجات + (تنضيف الذاكرة من أي داتا بايظة من التجارب اللي فاتت)
-    let kaelWishlist = JSON.parse(localStorage.getItem('kael_wishlist')) || [];
-    kaelWishlist = kaelWishlist.filter(item => item && item !== '#' && item.length > 2);
-    localStorage.setItem('kael_wishlist', JSON.stringify(kaelWishlist)); // حفظ النضافة
-
-    // 2. تحديث العداد اللي في الهيدر
-    function updateWishlistBadge() {
-        $('.header-ctn a:contains("المفضلة") .qty span').text(kaelWishlist.length);
-    }
-    updateWishlistBadge();
-
-    // 3. مراقب قوي بيزرع القلوب (بيعتمد على اسم المنتج مش الرابط)
-    setInterval(function() {
-        $('.ref-product').each(function() {
-            let $product = $(this);
-            
-            // لو مفيش قلب، نركب واحد
-            if ($product.find('.kael-wishlist-btn').length === 0) {
-                
-                // هنجيب اسم المنتج عشان ده أدق حاجة مستحيل تتكرر
-                let productName = $product.find('.ref-name').text().trim();
-                
-                // لو لسه الاسم مظهرش، استنى متركبش القلب دلوقتي
-                if (!productName) return; 
-
-                // نحدد هو فاضي ولا مليان (باستخدام كلاسات FontAwesome 5 الأصلية)
-                let isFav = kaelWishlist.includes(productName) ? 'fas fa-heart active-heart' : 'far fa-heart';
-
-                let btnHtml = `<button class="kael-wishlist-btn" data-id="${productName}" style="z-index: 99 !important;"><i class="${isFav}"></i></button>`;
-                
-                $product.find('.ref-media').append(btnHtml);
-            }
-        });
-    }, 1000);
-
-    // 4. الأكشن عند الضغط
-    $(document).on('click', '.kael-wishlist-btn', function(e) {
-        e.preventDefault(); 
-        e.stopPropagation();
-
-        let productId = $(this).data('id');
-        let $icon = $(this).find('i');
-
-        if (kaelWishlist.includes(productId)) {
-            // إزالة
-            kaelWishlist = kaelWishlist.filter(item => item !== productId);
-            $icon.removeClass('fas fa-heart active-heart').addClass('far fa-heart');
-        } else {
-            // إضافة
-            kaelWishlist.push(productId);
-            $icon.removeClass('far fa-heart').addClass('fas fa-heart active-heart');
-        }
-
-        // حفظ وتحديث
-        localStorage.setItem('kael_wishlist', JSON.stringify(kaelWishlist));
-        updateWishlistBadge();
-    });
-});
 </script>
 
     <!-- Premium Footer -->
@@ -674,7 +611,7 @@ $(document).ready(function() {
                 <div class="col-sm-12 col-md-4 mb-4">
                     <h3 class="footer-title">خدمة العملاء</h3>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="#">حسابي الشخصي</a></li>
+                        <li><a href="#kaelWishlistModal" data-open-wishlist>قائمة المفضلة</a></li>
                         <li><a href="cart">عربة التسوق</a></li>
                         <li><a href="return-policy">سياسة الاسترجاع والاستبدال</a></li>
                         <li><a href="terms">الشروط والأحكام</a></li>
@@ -686,7 +623,7 @@ $(document).ready(function() {
         <div id="bottom-premium-footer">
             <div class="container">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
-                    <p class="copyright mb-3 mb-md-0">© 2026 <span data-lylix="storeName">Lylix Store</span>. جميع الحقوق محفوظة.</p>
+                    <p class="copyright mb-3 mb-md-0">© 2026 <span data-lylix="storeName">Kael</span>. جميع الحقوق محفوظة.</p>
                     <ul class="list-unstyled footer-payments m-0">
                         <li><i class="fa fa-cc-visa"></i></li>
                         <li><i class="fa fa-cc-mastercard"></i></li>
@@ -846,32 +783,9 @@ $(document).ready(function() {
     </script>
 
     <!-- Floating WhatsApp -->
-    <a href="https://wa.me/201113119058" class="floating-whatsapp" target="_blank" aria-label="Chat on WhatsApp">
+    <a href="https://wa.me/201113119058" class="floating-whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
-
-    <!-- Theme Config Script -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        
-        const firebaseConfig = {
-            apiKey: "AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE",
-            databaseURL: "https://kael-85f70-default-rtdb.firebaseio.com",
-            projectId: "kael-85f70"
-        };
-        const app = initializeApp(firebaseConfig, 'themeApp');
-        const db = getDatabase(app);
-        
-        onValue(ref(db, 'kael_config/seasonal_theme'), (snapshot) => {
-            const val = snapshot.val();
-            if (val === true) {
-                document.body.classList.add('theme-wc2026');
-            } else {
-                document.body.classList.remove('theme-wc2026');
-            }
-        });
-    </script>
 
     <!-- Lylix Script Libraries & Logic -->
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>

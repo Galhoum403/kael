@@ -56,8 +56,8 @@
             <div class="container">
                 <ul class="justify-content-center justify-content-md-start header-links">
                     <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
-                    <li><i class="fa fa-envelope-o"></i><a href="#"> info@kael.com</a></li>
-                    <li><i class="fas fa-map-marker"></i><a href="#"> مصر</a></li>
+                    <li><i class="fa fa-envelope-o"></i><a href="mailto:info@kael.com"> info@kael.com</a></li>
+                    <li><i class="fas fa-map-marker"></i><a href="contact.html"> مصر</a></li>
                 </ul>
             </div>
         </div>
@@ -175,7 +175,16 @@
     <!-- Products Section (Full Width) -->
     <div class="section" dir="rtl" style="padding: 50px 0;" data-aos="fade-up">
         <div class="container">
-            <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="12" data-reflow-order="date_desc" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
+            <div class="kael-shop-filter-bar">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label for="lylix-category-select" class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-filter ms-1" style="color: var(--kael-gold, #C5A059);"></i> تصفية حسب القسم:</label>
+                    <select id="lylix-category-select" class="form-select" style="width: auto; min-width: 220px; border-color: var(--kael-gold, #C5A059);">
+                        <option value="">جميع المنتجات</option>
+                    </select>
+                </div>
+                <a href="shop.html" class="btn btn-sm btn-outline-secondary" style="border-radius: 20px;">إعادة ضبط الفلتر</a>
+            </div>
+            <div id="kael-main-product-list" data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="12" data-reflow-order="date_desc" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
         </div>
     </div>
 
@@ -259,7 +268,7 @@
                 <div class="col-sm-12 col-md-4 mb-4">
                     <h3 class="footer-title">خدمة العملاء</h3>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="#">حسابي الشخصي</a></li>
+                        <li><a href="#kaelWishlistModal" data-open-wishlist>قائمة المفضلة</a></li>
                         <li><a href="cart">عربة التسوق</a></li>
                         <li><a href="return-policy">سياسة الاسترجاع والاستبدال</a></li>
                         <li><a href="terms">الشروط والأحكام</a></li>
@@ -271,7 +280,7 @@
         <div id="bottom-premium-footer">
             <div class="container">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
-                    <p class="copyright mb-3 mb-md-0">© 2026 <span data-lylix="storeName">Lylix Store</span>. جميع الحقوق محفوظة.</p>
+                    <p class="copyright mb-3 mb-md-0">© 2026 <span data-lylix="storeName">Kael</span>. جميع الحقوق محفوظة.</p>
                     <ul class="list-unstyled footer-payments m-0">
                         <li><i class="fa fa-cc-visa"></i></li>
                         <li><i class="fa fa-cc-mastercard"></i></li>

@@ -240,7 +240,11 @@
         if(el('.wwp-code-hint')) el('.wwp-code-hint').textContent = (product.promoCode && product.promoCode.trim()) ? 'استخدم هذا الكود عند إتمام الشراء للحصول على الخصم!' : 'أرسل هذا الكود عبر واتساب لتفعيل العرض';
         if(el('.wwp-whatsapp')) {
             var num = '201113119058';
-            try { if (window.LylixConfig && window.LylixConfig.whatsapp) num = window.LylixConfig.whatsapp.replace(/[^0-9]/g,''); } catch(e){}
+            try {
+                if (typeof LylixConfig !== 'undefined' && (LylixConfig.whatsappNumber || LylixConfig.whatsapp)) {
+                    num = String(LylixConfig.whatsappNumber || LylixConfig.whatsapp).replace(/[^0-9]/g, '');
+                }
+            } catch(e){}
             el('.wwp-whatsapp').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(
                 '🎰 مرحباً! ربحت عرض عجلة الحظ!\n\n📦 المنتج: ' + product.name +
                 '\n💰 السعر الأصلي: ' + product.originalPrice + ' ' + CURRENCY +

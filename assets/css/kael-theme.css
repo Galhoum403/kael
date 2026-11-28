@@ -1175,25 +1175,47 @@ a:hover, .header-links li a:hover, .main-nav > li > a:hover, .main-nav > li.acti
   gap: 4px !important;
 }
 
-/* 3. الأيقونة (فوق الكلمة) */
+/* 3. أيقونة عربة الهدايا الطائرة (سانتا سلاي فاخرة بنفس حجم الهيدر) */
 
 .reflow-cart-toggler > span:first-child::before {
-  content: "\f07a" !important;
-  font-family: "FontAwesome" !important;
-  font-size: 22px !important;
-  color: var(--kael-green-dark, #103C2B) !important;
-  line-height: 1 !important;
-  transition: 0.3s !important;
+  content: "" !important;
+  display: inline-block !important;
+  width: 34px !important;
+  height: 24px !important;
+  background-color: var(--kael-green-dark, #103C2B) !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' fill='none'%3E%3Cpath d='M1 12H5.5M0.5 15.5H4.5M2 19H5.5' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 23.5H29C33.2 23.5 36.2 21 36.2 17.4C36.2 15.6 34.7 14.5 33.2 15.2' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M13 23V18.5M24.5 23V18.5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M9.5 18.8L7.8 11.2C7.5 10 8.5 9 9.7 9.4C12.2 10.2 14.6 12.8 19.8 12.8C23.5 12.8 26.2 11.3 28.5 10.1C29.7 9.4 31.2 10.4 30.9 11.8C30.4 15.3 28.2 18.8 24.8 18.8H9.5Z' fill='%23000'/%3E%3Crect x='11.5' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='11.5' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Cpath d='M14.7 5.4C13.3 4.2 12.6 2.8 13.7 2.4C14.5 2.1 14.7 3.8 14.7 5.4ZM14.7 5.4C16.1 4.2 16.8 2.8 15.7 2.4C14.9 2.1 14.7 3.8 14.7 5.4Z' fill='%23000'/%3E%3Crect x='19.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='19.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Cpath d='M34.5 3L35.3 5L37.3 5.8L35.3 6.6L34.5 8.6L33.7 6.6L31.7 5.8L33.7 5Z' fill='%23000'/%3E%3Ccircle cx='5' cy='6.2' r='1.1' fill='%23000'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' fill='none'%3E%3Cpath d='M1 12H5.5M0.5 15.5H4.5M2 19H5.5' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 23.5H29C33.2 23.5 36.2 21 36.2 17.4C36.2 15.6 34.7 14.5 33.2 15.2' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M13 23V18.5M24.5 23V18.5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M9.5 18.8L7.8 11.2C7.5 10 8.5 9 9.7 9.4C12.2 10.2 14.6 12.8 19.8 12.8C23.5 12.8 26.2 11.3 28.5 10.1C29.7 9.4 31.2 10.4 30.9 11.8C30.4 15.3 28.2 18.8 24.8 18.8H9.5Z' fill='%23000'/%3E%3Crect x='11.5' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='11.5' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Cpath d='M14.7 5.4C13.3 4.2 12.6 2.8 13.7 2.4C14.5 2.1 14.7 3.8 14.7 5.4ZM14.7 5.4C16.1 4.2 16.8 2.8 15.7 2.4C14.9 2.1 14.7 3.8 14.7 5.4Z' fill='%23000'/%3E%3Crect x='19.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='19.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Cpath d='M34.5 3L35.3 5L37.3 5.8L35.3 6.6L34.5 8.6L33.7 6.6L31.7 5.8L33.7 5Z' fill='%23000'/%3E%3Ccircle cx='5' cy='6.2' r='1.1' fill='%23000'/%3E%3C/svg%3E") !important;
+  -webkit-mask-size: contain !important;
+  mask-size: contain !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  transition: background-color 0.3s ease, transform 0.35s ease !important;
+  animation: kaelSleighFly 2.8s ease-in-out infinite !important;
 }
 
-/* 4. تأثير الوقوف بالماوس (كله يقلب ذهبي) */
+@keyframes kaelSleighFly {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-2deg); }
+}
+
+/* 4. تأثير الوقوف بالماوس (كله يقلب ذهبي وتطير العربة للأمام) */
 
 .reflow-cart-toggler:hover, .reflow-cart-toggler:hover > span:first-child {
   color: var(--kael-gold, #C5A059) !important;
 }
 
 .reflow-cart-toggler:hover > span:first-child::before {
-  color: var(--kael-gold, #C5A059) !important;
+  background-color: var(--kael-gold, #C5A059) !important;
+  transform: translateY(-3px) rotate(-5deg) scale(1.08) !important;
+}
+
+@media (max-width: 991px) {
+  .reflow-cart-toggler > span:first-child::before {
+    width: 30px !important;
+    height: 22px !important;
+  }
 }
 
 /* 5. تظبيط مكان عداد الأرقام (عشان يركب على الأيقونة صح) */
@@ -1621,13 +1643,26 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 
 .theme-wc2026 #header .header-ctn > div > a,
 .theme-wc2026 #header .header-ctn > div .reflow-cart-icon,
-.theme-wc2026 #header .header-ctn > div span {
+.theme-wc2026 #header .header-ctn > div .reflow-cart-toggler,
+.theme-wc2026 #header .header-ctn > div span,
+.theme-wc2026 #header .header-ctn > div i {
     color: #fff !important;
 }
 
+.theme-wc2026 #header .header-ctn .reflow-cart-toggler > span:first-child::before {
+    background-color: #fff !important;
+}
+
 .theme-wc2026 #header .header-ctn > div > a:hover,
-.theme-wc2026 #header .header-ctn > div > a:hover span {
+.theme-wc2026 #header .header-ctn > div > a:hover span,
+.theme-wc2026 #header .header-ctn > div > a:hover i,
+.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover,
+.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover > span:first-child {
     color: #c8ff00 !important;
+}
+
+.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover > span:first-child::before {
+    background-color: #c8ff00 !important;
 }
 
 .theme-wc2026 #navigation {
@@ -1783,5 +1818,94 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
         gap: 8px;
     }
 }
+
+/* =========================================
+   WISHLIST MODAL & SHOP FILTER BAR
+   ========================================= */
+
+.kael-wishlist-modal-content {
+    border-radius: 16px;
+    border: 2px solid var(--kael-gold, #C5A059);
+    overflow: hidden;
+}
+
+.kael-wishlist-modal-content .modal-header {
+    background: var(--kael-cream, #F9F6F0);
+    color: var(--kael-green-dark, #103C2B);
+    border-bottom: 1px solid var(--kael-border, #EAE5D9);
+}
+
+.btn-gold-kael {
+    background: var(--kael-gold, #C5A059);
+    color: #fff !important;
+    font-weight: 700;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 18px;
+}
+
+.btn-gold-kael:hover {
+    background: var(--kael-green-dark, #103C2B);
+}
+
+.kael-wishlist-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+}
+
+.kael-wishlist-item img {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f9f6f0;
+    padding: 4px;
+}
+
+.kael-wishlist-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.kael-wishlist-item-title {
+    display: block;
+    font-weight: 700;
+    color: var(--kael-green-dark, #103C2B);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kael-wishlist-item-price {
+    color: var(--kael-gold, #C5A059);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.kael-wishlist-item-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.kael-shop-filter-bar {
+    background: #FAF8F4;
+    border: 1px solid var(--kael-border, #EAE5D9);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 30px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
 
 

@@ -19,12 +19,16 @@
     
     <!-- CSS Libraries -->
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.reflowhq.com/v2/toolkit.min.css">
     <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
+    <link rel="stylesheet" href="assets/fonts/font-awesome.min.css">
+    <link rel="stylesheet" href="assets/fonts/fontawesome5-overrides.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/kael-theme.css">
     <link rel="stylesheet" href="assets/css/floating-whatsapp.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="assets/css/lylix-core.css">
 
     <style>
         .hero-partner {
@@ -148,90 +152,50 @@
 </head>
 
 <body>
-    <!-- Top Header -->
-    <div id="top-header">
-        <div class="container">
-            <ul class="header-links text-start pull-left d-md-flex justify-content-md-center align-items-md-center">
-                <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
-                <li><i class="fas fa-envelope"></i>info@kael.com</li>
-                <li><i class="fas fa-map-marker-alt"></i>مدينة نصر، القاهرة</li>
-            </ul>
+    <header>
+        <div id="top-header">
+            <div class="container">
+                <ul class="justify-content-center justify-content-md-start header-links">
+                    <li><i class="fas fa-phone"></i><bdi>0111 311 9058</bdi></li>
+                    <li><i class="fa fa-envelope-o"></i><a href="mailto:info@kael.com"> info@kael.com</a></li>
+                    <li><i class="fas fa-map-marker"></i><a href="contact.html"> القاهرة، مصر</a></li>
+                </ul>
+            </div>
         </div>
-    </div>
-
-    <!-- Main Header -->
-    <div id="header">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-md-3">
-                    <div class="header-logo">
-                        <a href="/" class="logo">
-                            <img src="assets/img/logo.png" alt="Kael Logo">
-                        </a>
+        <div id="header">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="header-ctn">
+                        <div class="d-block d-md-none"><a href="#mobileMenu" data-bs-toggle="offcanvas"><i class="fas fa-bars"></i><span>القائمة</span></a></div>
+                        <div><a href="/"><i class="fa fa-heart-o"></i><span>المفضلة</span></a></div>
+                        <div><span data-reflow-type="view-cart" data-reflow-summary-type="dropdown" data-reflow-shoppingcart-url="cart"><span>عربتي</span></span></div>
                     </div>
-                </div>
-                <div class="col-md-6">
-                    <!-- Search could go here -->
-                </div>
-                <div class="col-md-3 text-end d-none d-md-block">
-                    <div class="header-ctn justify-content-end">
-                        <div>
-                            <a href="partners.html" style="color: var(--kael-gold);">
-                                <i class="fas fa-handshake"></i>
-                                <span>كن شريكاً</span>
-                            </a>
-                        </div>
-                        <div>
-                            <a href="cart.html">
-                                <i class="fas fa-shopping-cart"></i>
-                                <span>عربتي</span>
-                                <div class="qty" data-reflow-type="cart-count">0</div>
-                            </a>
-                        </div>
+                    <div class="d-none d-md-block header-search">
+                        <form action="shop" method="GET" class="d-flex w-100">
+                            <input type="text" name="search" class="input text-end flex-grow-1" placeholder="ابحث عن منتج..." dir="rtl" required style="border-radius: 0 20px 20px 0;">
+                            <button type="submit" class="search-btn" style="border-radius: 20px 0 0 20px; padding: 0 20px;">بحث</button>
+                        </form>
                     </div>
+                    <div class="header-logo"><a href="/" class="logo"><img src="assets/img/logo.png" alt="Kael Logo"></a></div>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
     <!-- Navigation -->
     <nav class="d-none d-md-block" id="navigation" dir="rtl">
         <div class="container">
-            <ul class="main-nav">
-                <li class="active"><a href="/">الرئيسية</a></li>
-                <li class=""><a href="offers" style="color:var(--kael-gold, #C5A059);font-weight:bold;">عروض مميزة 🌟</a></li>
-                <li class="dropdown ">
-                    <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">تسوق بالمناسبة 🎈 <i class="fas fa-chevron-down me-1" style="font-size: 11px;"></i></a>
-                    <ul class="dropdown-menu shadow-sm" style="text-align: right; border: 1px solid var(--kael-gold, #C5A059); padding: 10px; border-radius: 8px;">
-                        <li><a class="dropdown-item" href="shop?category=birthday">هدايا أعياد الميلاد</a></li>
-                        <li><a class="dropdown-item" href="shop?category=wedding">هدايا زواج وخطوبة</a></li>
-                        <li><a class="dropdown-item" href="shop?category=bridal">تجهيز عرائس</a></li>
-                        <li><a class="dropdown-item" href="shop?category=baby">هدايا سبوع ومواليد</a></li>
-                        <li><a class="dropdown-item" href="shop?category=graduation">هدايا التخرج</a></li>
-                        <li><a class="dropdown-item" href="shop?category=anniversary">هدايا ذكرى سنوية</a></li>
-                    </ul>
-                </li>
-                <li class="dropdown ">
-                    <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">لمن الهدية؟ 🎁 <i class="fas fa-chevron-down me-1" style="font-size: 11px;"></i></a>
-                    <ul class="dropdown-menu shadow-sm" style="text-align: right; border: 1px solid var(--kael-gold, #C5A059); padding: 10px; border-radius: 8px;">
-                        <li><a class="dropdown-item" href="shop?category=men">هدايا رجالي</a></li>
-                        <li><a class="dropdown-item" href="shop?category=women">هدايا نسائي</a></li>
-                        <li><a class="dropdown-item" href="shop?category=kids">هدايا أطفال</a></li>
-                    </ul>
-                </li>
-                <li class="dropdown ">
-                    <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">الأقسام 💎 <i class="fas fa-chevron-down me-1" style="font-size: 11px;"></i></a>
-                    <ul class="dropdown-menu shadow-sm" style="text-align: right; border: 1px solid var(--kael-gold, #C5A059); padding: 10px; border-radius: 8px;">
-                        <li><a class="dropdown-item" href="shop?category=watches">ساعات فاخرة</a></li>
-                        <li><a class="dropdown-item" href="shop?category=accessories">إكسسوارات</a></li>
-                        <li><a class="dropdown-item" href="shop?category=custom">هدايا مخصصة بالاسم</a></li>
-                    </ul>
-                </li>
-                <li class="active"><a href="partners.html" style="color:var(--kael-gold, #C5A059);font-weight:bold;">اعرض منتجاتك 🤝</a></li>
-                <li class=""><a href="contact.html">تواصل معنا</a></li>
-            </ul>
+            <ul class="main-nav"></ul>
         </div>
     </nav>
+
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileMenu" dir="rtl">
+        <div class="offcanvas-header"><a class="text-decoration-none" href="/"><img src="assets/img/logo.png" alt="Kael Logo" style="max-height:40px;width:auto;"></a><button class="btn-close m-0" type="button" data-bs-dismiss="offcanvas"></button></div>
+        <div class="offcanvas-body">
+            <div class="input-group mb-4" style="border:2px solid var(--kael-gold);border-radius:5px;overflow:hidden;"><input class="border-0 shadow-none form-control form-control text-end" type="text" dir="rtl" placeholder="ابحث عن منتج..." style="background:var(--kael-white);"><button class="btn border-0 px-3" type="button" style="background-color:var(--kael-gold);color:#fff;"><i class="fas fa-search"></i></button></div>
+            <ul class="list-unstyled text-end mobile-nav"></ul>
+        </div>
+    </div>
 
 
     <!-- Hero Section -->
@@ -374,7 +338,7 @@
                 <div class="col-sm-12 col-md-4 mb-4">
                     <h3 class="footer-title">خدمة العملاء</h3>
                     <ul class="list-unstyled footer-links">
-                        <li><a href="#">حسابي الشخصي</a></li>
+                        <li><a href="#kaelWishlistModal" data-open-wishlist>قائمة المفضلة</a></li>
                         <li><a href="cart.html">عربة التسوق</a></li>
                         <li><a href="return-policy.html">سياسة الاسترجاع والاستبدال</a></li>
                         <li><a href="terms.html">الشروط والأحكام</a></li>
@@ -399,37 +363,16 @@
     </footer>
 
     <!-- Floating WhatsApp -->
-    <a href="https://wa.me/201113119058" class="floating-whatsapp" target="_blank" aria-label="Chat on WhatsApp">
+    <a href="https://wa.me/201113119058" class="floating-whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
 
-    <!-- Theme Config Script -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        
-        const firebaseConfig = {
-            apiKey: "AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE",
-            databaseURL: "https://kael-85f70-default-rtdb.firebaseio.com",
-            projectId: "kael-85f70"
-        };
-        const app = initializeApp(firebaseConfig, 'themeApp');
-        const db = getDatabase(app);
-        
-        onValue(ref(db, 'kael_config/seasonal_theme'), (snapshot) => {
-            const val = snapshot.val();
-            if (val === true) document.body.classList.add('theme-wc2026');
-            else document.body.classList.remove('theme-wc2026');
-        });
-    </script>
-
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="https://cdn.reflowhq.com/v2/toolkit.min.js" data-reflow-project="1911270116"></script>
+    <script src="https://cdn.reflowhq.com/v2/toolkit.min.js" data-reflow-project="1911270116" data-reflow-locale="assets/js/ar.json"></script>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
-    <script>AOS.init({duration: 800, once: true});</script>
 </body>
 </html>
 

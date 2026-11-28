@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kael</title>
+    <title>لوحة التحكم | Kael</title>
+    <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal:400,500,700,800&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="assets/css/lylix-core.css">
     <style>
         body {
             font-family: 'Tajawal', sans-serif;
@@ -19,30 +22,52 @@
             color: #fff;
             padding-top: 20px;
             position: fixed;
+            top: 0;
+            right: 0;
             width: 250px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 100;
         }
         .sidebar .logo {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
         }
         .sidebar .logo img {
-            max-width: 120px;
+            max-width: 110px;
         }
         .sidebar a {
-            color: #a0a0a0;
+            color: #b0b5b2;
             text-decoration: none;
-            display: block;
-            padding: 15px 25px;
-            font-size: 16px;
-            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 22px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.25s;
         }
         .sidebar a:hover, .sidebar a.active {
-            background: rgba(197, 160, 89, 0.2);
+            background: rgba(197, 160, 89, 0.18);
             color: #C5A059;
             border-right: 4px solid #C5A059;
         }
         .sidebar a i {
-            width: 25px;
+            width: 22px;
+            text-align: center;
+        }
+        .mobile-admin-bar {
+            display: none;
+            background: #101512;
+            color: #fff;
+            padding: 12px 16px;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #C5A059;
+        }
+        .mobile-admin-bar img {
+            height: 36px;
         }
         .main-content {
             margin-right: 250px;
@@ -50,25 +75,27 @@
         }
         .card {
             border: none;
-            border-radius: 10px;
+            border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 30px;
+            margin-bottom: 25px;
         }
         .card-header {
             background: #fff;
             border-bottom: 1px solid #eee;
-            padding: 20px;
+            padding: 18px 20px;
             font-weight: bold;
             color: #101512;
-            border-radius: 10px 10px 0 0 !important;
+            border-radius: 12px 12px 0 0 !important;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
         }
         .btn-gold {
             background: #C5A059;
             color: #fff;
             border: none;
+            font-weight: 700;
             transition: 0.3s;
         }
         .btn-gold:hover {
@@ -81,18 +108,39 @@
         }
         .slide-item {
             background: #fdfdfd;
-            border: 1px solid #eee;
+            border: 1px solid #e9e6df;
             padding: 20px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin-bottom: 15px;
             position: relative;
         }
         .delete-slide {
             position: absolute;
-            top: 15px;
-            left: 15px;
+            top: 14px;
+            left: 14px;
             color: #dc3545;
             cursor: pointer;
+            font-size: 16px;
+            background: rgba(220, 53, 69, 0.08);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .delete-slide:hover {
+            background: #dc3545;
+            color: #fff;
+        }
+        .img-thumb-preview {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid #e0dcd3;
+            background: #fff;
+            padding: 3px;
         }
         #login-screen {
             position: fixed;
@@ -111,37 +159,15 @@
             max-width: 400px;
             text-align: center;
         }
-        /* Responsive Admin */
         @media (max-width: 768px) {
             .sidebar { display: none; }
-            .main-content { margin-right: 0 !important; padding: 15px; }
-            .main-content h2 { font-size: 1.2rem; }
-            .card-header { flex-direction: column; gap: 10px; text-align: center; }
+            .mobile-admin-bar { display: flex; }
+            .main-content { margin-right: 0 !important; padding: 16px; }
+            .main-content h2 { font-size: 1.25rem; }
+            .card-header { flex-direction: column; align-items: stretch; text-align: center; }
             .login-box { padding: 25px; margin: 0 15px; }
-            .slide-item .row .col-md-6,
-            .slide-item .row .col-md-8,
-            .slide-item .row .col-md-4 { margin-bottom: 10px; }
         }
     </style>
-    <meta name="description" content="متجر Kael وجهتك الأولى للهدايا الفاخرة، الساعات، والإكسسوارات. تسوق الآن لأفضل الهدايا لجميع المناسبات.">
-    <meta name="keywords" content="هدايا, ساعات, إكسسوارات, متجر هدايا, هدايا فاخرة, هدايا رجالي, هدايا نسائي, هدايا عيد ميلاد">
-    <meta property="og:title" content="Kael Store | متجر الهدايا الفاخرة">
-    <meta property="og:description" content="متجر Kael وجهتك الأولى للهدايا الفاخرة، الساعات، والإكسسوارات. تسوق الآن لأفضل الهدايا لجميع المناسبات.">
-    <meta property="og:image" content="assets/img/logo.png">
-    <meta property="og:type" content="website">
-
-    <!-- AOS CSS -->
-    
-    <!-- SweetAlert2 CSS -->
-    
-    
-    
-
-
-    <!-- Lylix Script Libraries -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-    <link rel="stylesheet" href="assets/css/lylix-core.css">
 </head>
 <body>
 
@@ -151,129 +177,152 @@
         <div class="lylix-spinner"></div>
     </div>
 
-
     <!-- Login Screen -->
-    
     <div id="login-screen">
         <div class="login-box">
-            <img src="assets/img/logo.png" alt="Logo" style="filter: invert(1); max-width: 150px; margin-bottom: 20px;">
-            <h4 class="mb-3">تسجيل الدخول للإدارة</h4>
-            
+            <img src="assets/img/logo.png" alt="Logo" style="max-width: 130px; margin-bottom: 18px;">
+            <h4 class="mb-3 fw-bold">تسجيل الدخول للإدارة</h4>
+
             <div class="alert alert-warning text-end" style="font-size: 12px; padding: 10px;">
-                <strong>ملاحظة هامة:</strong> يجب تفعيل (Email/Password) وإنشاء حساب لك من لوحة تحكم Firebase Auth لتتمكن من الدخول.
+                <strong>ملاحظة هامة:</strong> يجب تفعيل تسجيل الدخول بالبريد وكلمة المرور وإضافة الدومين في Firebase Auth للدخول.
             </div>
 
-            <input type="email" id="admin-email" class="form-control text-end mb-2" placeholder="البريد الإلكتروني..." dir="ltr">
-            <input type="password" id="admin-pass" class="form-control text-end mb-3" placeholder="كلمة المرور..." dir="ltr">
-            
-            <button id="login-btn" class="btn btn-gold w-100" onclick="checkLogin()">دخول</button>
+            <form onsubmit="event.preventDefault(); checkLogin();">
+                <input type="email" id="admin-email" class="form-control text-end mb-2" placeholder="البريد الإلكتروني..." dir="ltr" required>
+                <input type="password" id="admin-pass" class="form-control text-end mb-3" placeholder="كلمة المرور..." dir="ltr" required>
+                <button type="submit" id="login-btn" class="btn btn-gold w-100">دخول</button>
+            </form>
             <p id="login-error" class="text-danger mt-2" style="display:none; font-size: 14px;">خطأ في البيانات</p>
         </div>
     </div>
 
+    <!-- Mobile Top Bar -->
+    <div class="mobile-admin-bar">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <span class="fw-bold">لوحة إدارة Kael</span>
+        </div>
+        <img src="assets/img/logo.png" alt="Kael Logo">
+    </div>
 
-    <!-- Sidebar -->
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="adminMobileNav" dir="rtl">
+        <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title text-warning fw-bold">قائمة الإدارة</h5>
+            <button type="button" class="btn-close btn-close-white m-0" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="list-group list-group-flush">
+                <a href="#slider" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('slider')" data-bs-dismiss="offcanvas"><i class="fas fa-images ms-2 text-warning"></i> سلايدر العروض</a>
+                <a href="#wheel" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('wheel')" data-bs-dismiss="offcanvas"><i class="fas fa-dice ms-2 text-warning"></i> عجلة الحظ</a>
+                <a href="kael-packaging-7x9.html" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-gift ms-2 text-warning"></i> طلبات التغليف</a>
+                <a href="#settings" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('settings')" data-bs-dismiss="offcanvas"><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</a>
+                <a href="https://reflowhq.com" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-box ms-2 text-info"></i> المنتجات والطلبات (Reflow)</a>
+                <a href="/" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-store ms-2 text-success"></i> العودة للمتجر</a>
+                <a href="#" class="list-group-item list-group-item-action bg-dark text-danger border-secondary" onclick="logout()"><i class="fas fa-sign-out-alt ms-2"></i> تسجيل الخروج</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Desktop Sidebar -->
     <div class="sidebar">
         <div class="logo">
             <img src="assets/img/logo.png" alt="Kael Logo">
         </div>
-        <a href="#" class="active" onclick="showSection('slider')"><i class="fas fa-images"></i> سلايدر العروض</a>
-        <a href="#" onclick="showSection('wheel')"><i class="fas fa-dice"></i> عجلة الحظ</a>
+        <a href="#slider" class="active" data-section="slider" onclick="showSection('slider'); return false;"><i class="fas fa-images"></i> سلايدر العروض</a>
+        <a href="#wheel" data-section="wheel" onclick="showSection('wheel'); return false;"><i class="fas fa-dice"></i> عجلة الحظ</a>
         <a href="kael-packaging-7x9.html"><i class="fas fa-gift"></i> طلبات التغليف</a>
-        <a href="#"><i class="fas fa-box"></i> المنتجات (قريباً)</a>
-        <a href="#"><i class="fas fa-shopping-cart"></i> الطلبات (قريباً)</a>
-        <a href="#"><i class="fas fa-cog"></i> الإعدادات</a>
-        
-        <a href="#" onclick="logout()" style="color: #dc3545;"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</a>
-        <a href="/" style="margin-top: auto; border-top: 1px solid #333;"><i class="fas fa-store"></i> العودة للمتجر</a>
+        <a href="#settings" data-section="settings" onclick="showSection('settings'); return false;"><i class="fas fa-cog"></i> الإعدادات والثيم</a>
+        <a href="https://reflowhq.com" target="_blank" rel="noopener noreferrer"><i class="fas fa-box"></i> المنتجات والطلبات (Reflow)</a>
 
+        <div style="margin-top: auto; border-top: 1px solid #2b302d;">
+            <a href="/"><i class="fas fa-store"></i> العودة للمتجر</a>
+            <a href="#" onclick="logout(); return false;" style="color: #ef6c75;"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</a>
+        </div>
     </div>
 
     <!-- Main Content -->
     <div class="main-content">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>لوحة التحكم - العروض المميزة</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h2 id="portal-page-heading" class="fw-bold mb-0">لوحة التحكم - سلايدر العروض</h2>
             <div>
-                <span class="badge bg-success" id="db-status">متصل محلياً (جاهز لـ Firebase)</span>
+                <span class="badge bg-warning text-dark" id="db-status">جاري التحقق من الاتصال...</span>
             </div>
         </div>
 
         <!-- Slider Config -->
-        <div class="card mb-4">
+        <div class="card mb-4" id="slider-section">
             <div class="card-header">
-                إدارة شرائح السلايدر (Hero Section)
-                <button class="btn btn-sm btn-gold" onclick="addSlide()"><i class="fas fa-plus"></i> إضافة عرض جديد</button>
+                <span><i class="fas fa-images ms-2" style="color:#C5A059;"></i> إدارة شرائح السلايدر (الرئيسية والعروض)</span>
+                <button type="button" class="btn btn-sm btn-gold" onclick="addSlide()"><i class="fas fa-plus"></i> إضافة عرض جديد</button>
             </div>
             <div class="card-body">
+                <div class="alert alert-light border text-end mb-3" style="font-size: 13px;">
+                    الشرائح المحفوظة هنا بتظهر فوراً في السلايدر الرئيسي بصفحة <a href="/" target="_blank">الرئيسية</a> وصفحة <a href="offers.html" target="_blank">العروض الخاصة</a>.
+                </div>
                 <form id="slider-form">
-                    <div id="slides-container">
-                        <!-- Slides will be injected here via JS -->
-                    </div>
+                    <div id="slides-container"></div>
                     <hr>
-                    <button type="button" class="btn btn-gold px-4 py-2" onclick="saveData()">
-                        <i class="fas fa-save me-2"></i> حفظ التعديلات ونشرها
+                    <button type="button" id="save-btn" class="btn btn-gold px-4 py-2" onclick="saveData()">
+                        <i class="fas fa-save ms-2"></i> حفظ التعديلات ونشرها
                     </button>
-                    <span id="save-msg" class="text-success ms-3 fw-bold" style="display: none;">تم الحفظ بنجاح!</span>
+                    <span id="save-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ والنشر بنجاح! ✅</span>
                 </form>
             </div>
         </div>
 
-        <!-- 🎰 Lucky Wheel Config -->
+        <!-- Lucky Wheel Config -->
         <div class="card mb-4" id="wheel-section" style="display:none;">
             <div class="card-header" style="background: linear-gradient(135deg, #0a1f16, #103C2B); color: #fff;">
-                <span><i class="fas fa-dice"></i> إدارة عجلة الحظ</span>
-                <button class="btn btn-sm btn-gold" onclick="addWheelProduct()"><i class="fas fa-plus"></i> إضافة منتج</button>
+                <span><i class="fas fa-dice ms-2" style="color:#C5A059;"></i> إدارة عجلة الحظ</span>
+                <button type="button" class="btn btn-sm btn-gold" onclick="addWheelProduct()"><i class="fas fa-plus"></i> إضافة منتج / كوبون</button>
             </div>
             <div class="card-body">
                 <div class="alert alert-info text-end" style="font-size: 13px;">
-                    <strong>ملاحظة:</strong> نسبة الظهور (%) تحدد احتمال توقف العجلة عند هذا المنتج. مثال: إذا وضعت 5% لمنتج غالي و40% لكوبون، سيظهر الكوبون أكثر بكثير.
+                    <strong>ملاحظة:</strong> نسبة الظهور (%) تحدد احتمال توقف العجلة عند هذا العنصر. مثال: 5% لهدية غالية و40% لكوبون خصم.
                 </div>
-                <div id="wheel-products-container">
-                    <!-- Wheel products injected here -->
-                </div>
+                <div id="wheel-products-container"></div>
                 <hr>
-                <button type="button" class="btn btn-gold px-4 py-2" onclick="saveWheelData()">
-                    <i class="fas fa-save me-2"></i> حفظ منتجات العجلة ونشرها
+                <button type="button" id="save-wheel-btn" class="btn btn-gold px-4 py-2" onclick="saveWheelData()">
+                    <i class="fas fa-save ms-2"></i> حفظ منتجات العجلة ونشرها
                 </button>
-                <span id="save-wheel-msg" class="text-success ms-3 fw-bold" style="display: none;">تم الحفظ بنجاح!</span>
+                <span id="save-wheel-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ بنجاح! ✅</span>
             </div>
         </div>
-    
+
         <!-- General Settings Config -->
-        <div class="card mb-4" id="settings-section">
-            <div class="card-header bg-secondary text-white" style="border-radius: 10px 10px 0 0;">
-                <i class="fas fa-cog"></i> إعدادات المتجر العامة (الخريطة وغيرها)
+        <div class="card mb-4" id="settings-section" style="display:none;">
+            <div class="card-header bg-dark text-white" style="border-radius: 12px 12px 0 0;">
+                <span><i class="fas fa-cog ms-2" style="color:#C5A059;"></i> إعدادات المتجر العامة والثيم</span>
             </div>
             <div class="card-body">
                 <div class="mb-3">
                     <label class="form-label fw-bold">رابط خريطة تواصل معنا (Google Maps Embed URL)</label>
                     <input type="text" id="map-url-input" class="form-control text-end" placeholder="https://www.google.com/maps/embed?pb=..." dir="ltr">
-                    <small class="text-muted d-block mt-1">انسخ الرابط من خرائط جوجل (مشاركة -> تضمين خريطة -> انسخ الرابط الموجود داخل src="...")</small>
+                    <small class="text-muted d-block mt-1">انسخ الرابط من خرائط جوجل (مشاركة ← تضمين خريطة ← انسخ الرابط الموجود داخل src).</small>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label fw-bold">تصميم كأس العالم 2026 (الناف بار)</label>
+                    <label class="form-label fw-bold">تصميم كأس العالم 2026 (ثيم موسمي لكامل المتجر)</label>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="theme-toggle" style="float: right; margin-left: 10px;">
                         <label class="form-check-label" for="theme-toggle">تفعيل التصميم الموسمي</label>
                     </div>
-                    <small class="text-muted d-block mt-1">عند تفعيل هذا الخيار، سيتغير شكل الناف بار ليواكب ألوان وحركة كأس العالم 2026. عند إغلاقه سيعود للون الأبيض الطبيعي.</small>
+                    <small class="text-muted d-block mt-1">عند تفعيله يتحول الهيدر والناف بار لثيم كأس العالم في كل صفحات الموقع تلقائياً.</small>
                 </div>
-                <button type="button" class="btn btn-gold px-4 py-2" onclick="saveSettings()">
-                    <i class="fas fa-save me-2"></i> حفظ الإعدادات
+                <button type="button" id="save-settings-btn" class="btn btn-gold px-4 py-2" onclick="saveSettings()">
+                    <i class="fas fa-save ms-2"></i> حفظ الإعدادات
                 </button>
-                <span id="save-settings-msg" class="text-success ms-3 fw-bold" style="display: none;">تم الحفظ بنجاح!</span>
+                <span id="save-settings-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ بنجاح! ✅</span>
             </div>
         </div>
-
     </div>
 
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <!-- Firebase SDK (Modular) will be loaded here later. Using LocalStorage fallback for now -->
-    
-    
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -289,124 +338,176 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
         const auth = getAuth(app);
-        const sliderRef = ref(db, 'slider_images');
+
+        // Unified path used by index.html and offers.html
+        const sliderRef = ref(db, 'offers_slider');
+        const legacySliderRef = ref(db, 'slider_images');
         const wheelRef = ref(db, 'lucky_wheel');
         const configRef = ref(db, 'kael_config');
+        const settingsRef = ref(db, 'store_settings');
 
-        // Load config
-        onValue(configRef, (snapshot) => {
-            const data = snapshot.val();
-            if (data && data.seasonal_theme) {
-                document.getElementById('theme-toggle').checked = true;
-            } else {
-                document.getElementById('theme-toggle').checked = false;
+        window.sliderData = [];
+        window.wheelData = [];
+
+        function escapeAttr(val) {
+            return String(val || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // Section switching
+        window.showSection = function(section) {
+            const sliderCard = document.getElementById('slider-section');
+            const wheelCard = document.getElementById('wheel-section');
+            const settingsCard = document.getElementById('settings-section');
+            const heading = document.getElementById('portal-page-heading');
+
+            if (sliderCard) sliderCard.style.display = section === 'slider' ? 'block' : 'none';
+            if (wheelCard) wheelCard.style.display = section === 'wheel' ? 'block' : 'none';
+            if (settingsCard) settingsCard.style.display = section === 'settings' ? 'block' : 'none';
+
+            if (heading) {
+                if (section === 'wheel') heading.textContent = 'لوحة التحكم - عجلة الحظ';
+                else if (section === 'settings') heading.textContent = 'لوحة التحكم - الإعدادات العامة';
+                else heading.textContent = 'لوحة التحكم - سلايدر العروض';
             }
-        });
 
-        // --- 1. Auth State Listener ---
+            document.querySelectorAll('.sidebar a[data-section]').forEach(a => {
+                a.classList.toggle('active', a.getAttribute('data-section') === section);
+            });
+        };
+
+        // Handle initial hash (#wheel / #settings)
+        const initHash = (window.location.hash || '').replace('#', '');
+        if (['slider', 'wheel', 'settings'].includes(initHash)) {
+            window.showSection(initHash);
+        }
+
+        // Auth listener
         onAuthStateChanged(auth, (user) => {
+            const statusEl = document.getElementById('db-status');
             if (user) {
                 document.getElementById('login-screen').style.display = 'none';
                 window.loadData();
-                document.getElementById('db-status').innerText = 'متصل كـ: ' + user.email;
-                document.getElementById('db-status').classList.replace('bg-danger', 'bg-success');
-                document.getElementById('db-status').classList.replace('bg-warning', 'bg-success');
+                statusEl.innerText = 'متصل كـ: ' + user.email;
+                statusEl.className = 'badge bg-success';
             } else {
                 document.getElementById('login-screen').style.display = 'flex';
-                document.getElementById('db-status').innerText = 'غير متصل';
-                document.getElementById('db-status').className = 'badge bg-danger ms-2';
+                statusEl.innerText = 'غير متصل';
+                statusEl.className = 'badge bg-danger';
             }
         });
 
-        // --- 2. Login Logic ---
         window.checkLogin = function() {
-            let email = document.getElementById('admin-email').value;
-            let pass = document.getElementById('admin-pass').value;
-            let btn = document.getElementById('login-btn');
-            
-            if(!email || !pass) {
-                document.getElementById('login-error').style.display = 'block';
-                document.getElementById('login-error').innerText = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
+            const email = document.getElementById('admin-email').value.trim();
+            const pass = document.getElementById('admin-pass').value;
+            const btn = document.getElementById('login-btn');
+            const errEl = document.getElementById('login-error');
+
+            if (!email || !pass) {
+                errEl.style.display = 'block';
+                errEl.innerText = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
                 return;
             }
 
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الدخول...';
             btn.disabled = true;
-            document.getElementById('login-error').style.display = 'none';
+            errEl.style.display = 'none';
 
             signInWithEmailAndPassword(auth, email, pass)
-                .then((userCredential) => {
-                    btn.innerHTML = 'دخول';
-                    btn.disabled = false;
+                .catch(() => {
+                    errEl.style.display = 'block';
+                    errEl.innerText = 'البيانات غير صحيحة أو الحساب غير مسجل.';
                 })
-                .catch((error) => {
-                    document.getElementById('login-error').style.display = 'block';
-                    document.getElementById('login-error').innerText = 'البيانات غير صحيحة أو الحساب غير مسجل.';
+                .finally(() => {
                     btn.innerHTML = 'دخول';
                     btn.disabled = false;
                 });
         };
 
-        // --- 3. Logout Logic ---
-        window.logout = function() {
-            signOut(auth);
-        };
+        window.logout = function() { signOut(auth); };
 
-        // --- 4. Data Management (Firebase DB) ---
-        
-        const settingsRef = ref(db, 'store_settings');
-        
+        let listenersAttached = false;
         window.loadData = function() {
-            onValue(sliderRef, (snapshot) => {
-                const data = snapshot.val();
-                if(data) window.sliderData = data;
-                else window.sliderData = [];
-                if(typeof window.renderSlides === 'function') window.renderSlides();
+            if (listenersAttached) return;
+            listenersAttached = true;
+
+            onValue(sliderRef, async (snapshot) => {
+                let data = snapshot.val();
+                if ((!data || !data.length)) {
+                    try {
+                        const legacySnap = await get(legacySliderRef);
+                        const legacyVal = legacySnap.val();
+                        if (Array.isArray(legacyVal) && legacyVal.length) {
+                            data = legacyVal;
+                        }
+                    } catch (e) {}
+                }
+                window.sliderData = Array.isArray(data) ? data : (data ? Object.values(data) : []);
+                window.renderSlides();
             });
-            // Load settings
+
+            onValue(wheelRef, (snapshot) => {
+                const data = snapshot.val();
+                window.wheelData = Array.isArray(data) ? data : (data ? Object.values(data) : []);
+                window.renderWheelProducts();
+            });
+
             onValue(settingsRef, (snapshot) => {
                 const data = snapshot.val();
-                if(data && data.mapUrl) {
+                if (data && data.mapUrl) {
                     document.getElementById('map-url-input').value = data.mapUrl;
                 }
             });
+
+            onValue(configRef, (snapshot) => {
+                const data = snapshot.val();
+                document.getElementById('theme-toggle').checked = Boolean(data && data.seasonal_theme);
+            });
         };
 
-
-        
         window.renderSlides = function() {
             const container = document.getElementById('slides-container');
-            container.innerHTML = ''; // clear
+            container.innerHTML = '';
+            if (!window.sliderData.length) {
+                container.innerHTML = '<p class="text-muted text-center py-3">لا توجد شرائح مضافة حالياً. اضغط "إضافة عرض جديد" للبدء.</p>';
+                return;
+            }
             window.sliderData.forEach((slide, index) => {
+                const imgSrc = escapeAttr(slide.img || 'assets/img/product01.png');
                 const html = `
                     <div class="slide-item">
-                        <i class="fas fa-trash delete-slide" onclick="deleteSlide(${index})"></i>
-                        <div class="row">
-                            <div class="col-md-6 mb-2">
-                                <label>العنوان</label>
-                                <input type="text" class="form-control s-title text-end" value="${slide.title || ''}">
+                        <span class="delete-slide" title="حذف الشريحة" onclick="deleteSlide(${index})"><i class="fas fa-trash"></i></span>
+                        <div class="row align-items-end">
+                            <div class="col-md-5 mb-2">
+                                <label class="form-label fw-bold">العنوان</label>
+                                <input type="text" class="form-control s-title text-end" value="${escapeAttr(slide.title)}">
                             </div>
-                            <div class="col-md-6 mb-2">
-                                <label>رابط الصورة</label>
-                                <input type="text" class="form-control s-img text-end" value="${slide.img || ''}" placeholder="assets/img/product01.png">
+                            <div class="col-md-5 mb-2">
+                                <label class="form-label fw-bold">رابط الصورة</label>
+                                <input type="text" class="form-control s-img text-end" dir="ltr" value="${escapeAttr(slide.img)}" placeholder="assets/img/product01.png" oninput="this.closest('.slide-item').querySelector('.img-thumb-preview').src = this.value || 'assets/img/logo.png'">
+                            </div>
+                            <div class="col-md-2 mb-2 text-center">
+                                <img src="${imgSrc}" class="img-thumb-preview" alt="Preview" onerror="this.src='assets/img/logo.png'">
                             </div>
                             <div class="col-md-8 mb-2">
-                                <label>الوصف</label>
-                                <input type="text" class="form-control s-desc text-end" value="${slide.desc || ''}">
+                                <label class="form-label fw-bold">الوصف</label>
+                                <input type="text" class="form-control s-desc text-end" value="${escapeAttr(slide.desc)}">
                             </div>
                             <div class="col-md-4 mb-2">
-                                <label>تاريخ انتهاء العرض (اختياري)</label>
-                                <input type="datetime-local" class="form-control s-date" value="${slide.endDate || ''}">
+                                <label class="form-label fw-bold">تاريخ انتهاء العرض (اختياري)</label>
+                                <input type="datetime-local" class="form-control s-date" value="${escapeAttr(slide.endDate)}">
                             </div>
                         </div>
-                    </div>
-                `;
+                    </div>`;
                 container.insertAdjacentHTML('beforeend', html);
             });
         };
 
         window.addSlide = function() {
-            window.sliderData.push({ title: '', desc: '', img: '', endDate: '' });
+            window.sliderData.push({ title: '', desc: '', img: 'assets/img/product01.png', endDate: '' });
             window.renderSlides();
         };
 
@@ -416,105 +517,86 @@
         };
 
         window.saveData = function() {
-            window.sliderData = [];
-            let slides = document.querySelectorAll('.slide-item');
-            slides.forEach((slide) => {
-                window.sliderData.push({
-                    title: slide.querySelector('.s-title').value,
-                    desc: slide.querySelector('.s-desc').value,
-                    img: slide.querySelector('.s-img').value,
+            const nextSlides = [];
+            document.querySelectorAll('#slides-container .slide-item').forEach((slide) => {
+                nextSlides.push({
+                    title: slide.querySelector('.s-title').value.trim(),
+                    desc: slide.querySelector('.s-desc').value.trim(),
+                    img: slide.querySelector('.s-img').value.trim() || 'assets/img/product01.png',
                     endDate: slide.querySelector('.s-date').value
                 });
             });
+            window.sliderData = nextSlides;
 
-            let btn = document.getElementById('save-btn');
+            const btn = document.getElementById('save-btn');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            btn.disabled = true;
 
-            set(sliderRef, window.sliderData).then(() => {
-                let msg = document.getElementById('save-msg');
-                msg.style.display = 'inline-block';
-                setTimeout(() => msg.style.display = 'none', 3000);
-            }).catch((error) => {
-                alert("فشل الحفظ: لا تملك الصلاحيات! يرجى التأكد من أنك سجلت الدخول وأن قواعد بيانات Firebase (Rules) تسمح بالكتابة.");
-            }).finally(() => {
-                btn.innerHTML = originalText;
-            });
+            set(sliderRef, window.sliderData)
+                .then(() => {
+                    const msg = document.getElementById('save-msg');
+                    msg.style.display = 'inline-block';
+                    setTimeout(() => { msg.style.display = 'none'; }, 3500);
+                })
+                .catch(() => {
+                    alert("فشل الحفظ: تأكد من تسجيل الدخول ومن صلاحيات Firebase Database Rules.");
+                })
+                .finally(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                });
         };
-
-        // --- Lucky Wheel Management ---
-
-        window.wheelData = [];
-
-        // Section switching
-        window.showSection = function(section) {
-            const sliderCard = document.querySelector('.card.mb-4:not(#wheel-section):not(#settings-section)');
-            const wheelCard = document.getElementById('wheel-section');
-            const links = document.querySelectorAll('.sidebar a');
-
-            links.forEach(l => l.classList.remove('active'));
-
-            if (section === 'wheel') {
-                if (sliderCard) sliderCard.style.display = 'none';
-                if (wheelCard) wheelCard.style.display = 'block';
-                links[1].classList.add('active');
-            } else {
-                if (sliderCard) sliderCard.style.display = 'block';
-                if (wheelCard) wheelCard.style.display = 'none';
-                links[0].classList.add('active');
-            }
-        };
-
-        // Load wheel data
-        onValue(wheelRef, (snapshot) => {
-            const data = snapshot.val();
-            if (data) window.wheelData = data;
-            else window.wheelData = [];
-            window.renderWheelProducts();
-        });
 
         window.renderWheelProducts = function() {
             const container = document.getElementById('wheel-products-container');
             if (!container) return;
             container.innerHTML = '';
+            if (!window.wheelData.length) {
+                container.innerHTML = '<p class="text-muted text-center py-3">لا توجد عناصر في العجلة حالياً. اضغط "إضافة منتج / كوبون".</p>';
+                return;
+            }
             window.wheelData.forEach((item, index) => {
+                const imgSrc = escapeAttr(item.image || 'assets/img/logo.png');
                 const html = `
                     <div class="slide-item" style="border-right: 4px solid #C5A059;">
-                        <i class="fas fa-trash delete-slide" onclick="deleteWheelProduct(${index})"></i>
-                        <div class="row">
+                        <span class="delete-slide" title="حذف العنصر" onclick="deleteWheelProduct(${index})"><i class="fas fa-trash"></i></span>
+                        <div class="row align-items-end">
                             <div class="col-md-4 mb-2">
-                                <label>اسم المنتج</label>
-                                <input type="text" class="form-control wp-name text-end" value="${item.name || ''}">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label>رابط الصورة</label>
-                                <input type="text" class="form-control wp-image text-end" value="${item.image || ''}" placeholder="assets/img/product01.png">
+                                <label class="form-label fw-bold">اسم المنتج / الجائزة</label>
+                                <input type="text" class="form-control wp-name text-end" value="${escapeAttr(item.name)}">
                             </div>
                             <div class="col-md-4 mb-2">
-                                <label>كود الخصم (Promo Code من Reflow)</label>
-                                <input type="text" class="form-control wp-promo text-end" value="${item.promoCode || ''}" placeholder="مثال: WHEEL50" dir="ltr" style="font-weight:bold; color:#C5A059;">
+                                <label class="form-label fw-bold">رابط الصورة</label>
+                                <input type="text" class="form-control wp-image text-end" dir="ltr" value="${escapeAttr(item.image)}" placeholder="assets/img/product01.png" oninput="this.closest('.slide-item').querySelector('.img-thumb-preview').src = this.value || 'assets/img/logo.png'">
                             </div>
                             <div class="col-md-3 mb-2">
-                                <label>السعر الأصلي</label>
-                                <input type="text" class="form-control wp-original text-end" value="${item.originalPrice || ''}">
+                                <label class="form-label fw-bold">كود الخصم (Reflow)</label>
+                                <input type="text" class="form-control wp-promo text-end" value="${escapeAttr(item.promoCode)}" placeholder="WHEEL50" dir="ltr" style="font-weight:bold; color:#C5A059;">
                             </div>
-                            <div class="col-md-3 mb-2">
-                                <label>سعر العجلة (المخفض)</label>
-                                <input type="text" class="form-control wp-wheel text-end" value="${item.wheelPrice || ''}">
+                            <div class="col-md-1 mb-2 text-center">
+                                <img src="${imgSrc}" class="img-thumb-preview" alt="Preview" onerror="this.src='assets/img/logo.png'">
                             </div>
-                            <div class="col-md-3 mb-2">
-                                <label>نسبة الظهور (%)</label>
-                                <input type="number" class="form-control wp-weight text-end" value="${item.weight || 10}" min="1" max="100">
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label fw-bold">السعر الأصلي</label>
+                                <input type="text" class="form-control wp-original text-end" value="${escapeAttr(item.originalPrice)}">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label fw-bold">سعر العجلة (المخفض)</label>
+                                <input type="text" class="form-control wp-wheel text-end" value="${escapeAttr(item.wheelPrice)}">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label fw-bold">نسبة الظهور (%)</label>
+                                <input type="number" class="form-control wp-weight text-end" value="${escapeAttr(item.weight || 10)}" min="1" max="100">
                             </div>
                         </div>
-                    </div>
-                `;
+                    </div>`;
                 container.insertAdjacentHTML('beforeend', html);
             });
         };
 
         window.addWheelProduct = function() {
-            window.wheelData.push({ name: '', image: '', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '' });
+            window.wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '' });
             window.renderWheelProducts();
         };
 
@@ -524,58 +606,68 @@
         };
 
         window.saveWheelData = function() {
-            window.wheelData = [];
-            let items = document.querySelectorAll('#wheel-products-container .slide-item');
-            items.forEach((item) => {
-                window.wheelData.push({
-                    name: item.querySelector('.wp-name').value,
-                    image: item.querySelector('.wp-image').value,
-                    originalPrice: item.querySelector('.wp-original').value,
-                    wheelPrice: item.querySelector('.wp-wheel').value,
-                    weight: parseInt(item.querySelector('.wp-weight').value) || 10,
-                    promoCode: item.querySelector('.wp-promo').value
+            const nextWheel = [];
+            document.querySelectorAll('#wheel-products-container .slide-item').forEach((item) => {
+                nextWheel.push({
+                    name: item.querySelector('.wp-name').value.trim(),
+                    image: item.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
+                    originalPrice: item.querySelector('.wp-original').value.trim(),
+                    wheelPrice: item.querySelector('.wp-wheel').value.trim(),
+                    weight: parseInt(item.querySelector('.wp-weight').value, 10) || 10,
+                    promoCode: item.querySelector('.wp-promo').value.trim()
                 });
             });
+            window.wheelData = nextWheel;
 
-            set(wheelRef, window.wheelData).then(() => {
-                let msg = document.getElementById('save-wheel-msg');
-                msg.style.display = 'inline-block';
-                setTimeout(() => msg.style.display = 'none', 3000);
-            }).catch((error) => {
-                alert("فشل الحفظ: تأكد من الصلاحيات.");
-            });
+            const btn = document.getElementById('save-wheel-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            btn.disabled = true;
+
+            set(wheelRef, window.wheelData)
+                .then(() => {
+                    const msg = document.getElementById('save-wheel-msg');
+                    msg.style.display = 'inline-block';
+                    setTimeout(() => { msg.style.display = 'none'; }, 3500);
+                })
+                .catch(() => {
+                    alert("فشل الحفظ: تأكد من الصلاحيات.");
+                })
+                .finally(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                });
         };
 
         window.saveSettings = function() {
             const isThemeActive = document.getElementById('theme-toggle').checked;
-            let mapUrl = document.getElementById('map-url-input').value;
-            let btn = document.querySelector('#settings-section button');
+            const mapUrl = document.getElementById('map-url-input').value.trim();
+            const btn = document.getElementById('save-settings-btn');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            btn.disabled = true;
 
-            // Save mapUrl to settingsRef
-            set(settingsRef, { mapUrl: mapUrl }).catch(e => console.error(e));
-
-            // Save theme to configRef
-            set(configRef, {
-                seasonal_theme: isThemeActive
-            }).then(() => {
-                let msg = document.getElementById('save-settings-msg');
+            Promise.all([
+                set(settingsRef, { mapUrl: mapUrl }),
+                set(configRef, { seasonal_theme: isThemeActive })
+            ])
+            .then(() => {
+                const msg = document.getElementById('save-settings-msg');
                 msg.style.display = 'inline-block';
-                setTimeout(() => msg.style.display = 'none', 3000);
-            }).catch((error) => {
-                alert("فشل الحفظ.");
-            }).finally(() => {
+                setTimeout(() => { msg.style.display = 'none'; }, 3500);
+            })
+            .catch(() => {
+                alert("فشل الحفظ: تأكد من الصلاحيات.");
+            })
+            .finally(() => {
                 btn.innerHTML = originalText;
+                btn.disabled = false;
             });
         };
     </script>
 
-    <!-- Lylix Script Libraries & Logic -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
 </body>
 </html>
-
