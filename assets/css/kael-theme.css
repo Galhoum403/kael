@@ -1883,12 +1883,6 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     bottom: 100%;
 }
 
-.theme-yearend #bottom-premium-footer .copyright::after {
-    content: '  ✦  أجواء وعروض نهاية العام';
-    color: #e6c67d;
-    font-weight: 700;
-}
-
 .theme-yearend .header-logo .logo img {
     filter: drop-shadow(0 2px 6px rgba(197, 160, 89, 0.25));
 }
