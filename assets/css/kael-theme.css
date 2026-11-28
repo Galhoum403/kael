@@ -1806,31 +1806,39 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
         gap: 6px;
         padding: 6px 10px;
     }
-    .theme-yearend #bottom-premium-footer {
-        margin-top: 72px;
+    .theme-yearend .offers-hero {
+        padding-bottom: 56px !important;
     }
-    .theme-yearend #bottom-premium-footer::before {
-        height: 62px;
-        background-size: 520px 62px;
+    .theme-yearend .offers-hero::after {
+        height: 60px;
+        background-size: 500px 60px;
+    }
+    .theme-yearend .offers-hero .slick-dots {
+        bottom: 62px !important;
     }
 }
 
-/* Cozy calm snow drifts, gifts, pines & snowman along the bottom footer ONLY */
-.theme-yearend #bottom-premium-footer {
-    margin-top: 96px;
+/* Cozy calm snow drifts, gifts, pines & snowman along the bottom floor of Hero Slider */
+.theme-yearend .offers-hero {
     position: relative;
-    border-top: 3px solid #dce6f0;
+    padding-bottom: 72px !important;
+    border-bottom: 3px solid #dce6f0 !important;
 }
 
-.theme-yearend #bottom-premium-footer::before {
+.theme-yearend .offers-hero .slick-dots {
+    bottom: 78px !important;
+    z-index: 15;
+}
+
+.theme-yearend .offers-hero::after {
     content: '';
     position: absolute;
-    bottom: 100%;
+    bottom: 0;
     left: 0;
     right: 0;
     height: 84px;
     pointer-events: none;
-    z-index: 6;
+    z-index: 8;
     background-image: url('../img/yearend-bottom-snow.svg');
     background-repeat: repeat-x;
     background-position: bottom center;

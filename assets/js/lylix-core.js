@@ -51,9 +51,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     const header = document.getElementById('header');
     const mainNav = document.getElementById('navigation');
     if (header && !isAdminPage) {
-        const headerOffset = header.offsetTop;
+        const stickyThreshold = (header.offsetTop || 0) + (header.offsetHeight || 90) + 90;
         window.addEventListener('scroll', () => {
-            if (window.scrollY > headerOffset + 50) {
+            if (window.scrollY > stickyThreshold) {
                 header.classList.add('sticky-glass');
                 if (mainNav) mainNav.style.display = 'none';
             } else {
