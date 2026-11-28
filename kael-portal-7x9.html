@@ -339,8 +339,8 @@
             <button type="button" class="mobile-tab-btn" data-section="promos"><i class="fas fa-tags"></i> الكوبونات</button>
             <button type="button" class="mobile-tab-btn" data-section="slider"><i class="fas fa-images"></i> السلايدر</button>
             <button type="button" class="mobile-tab-btn" data-section="wheel"><i class="fas fa-dice"></i> عجلة الحظ</button>
+            <button type="button" class="mobile-tab-btn" data-section="packaging"><i class="fas fa-gift"></i> التغليف</button>
             <button type="button" class="mobile-tab-btn" data-section="settings"><i class="fas fa-cog"></i> الإعدادات</button>
-            <a href="kael-packaging-7x9.html" class="mobile-tab-btn"><i class="fas fa-gift"></i> التغليف</a>
         </div>
 
         <!-- Desktop Sidebar -->
@@ -369,14 +369,14 @@
                 <a class="sidebar-link" data-section="wheel">
                     <span><i class="fas fa-dice ms-2 text-warning"></i> عجلة الحظ</span>
                 </a>
+                <a class="sidebar-link" data-section="packaging">
+                    <span><i class="fas fa-gift ms-2 text-warning"></i> طلبات التغليف الخاص</span>
+                    <span class="badge bg-light text-dark rounded-pill" id="nav-packaging-count">0</span>
+                </a>
                 <a class="sidebar-link" data-section="settings">
                     <span><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</span>
                 </a>
                 <hr class="border-secondary opacity-50 my-2">
-                <a href="kael-packaging-7x9.html" class="sidebar-link">
-                    <span><i class="fas fa-gift ms-2 text-info"></i> طلبات التغليف الخاص</span>
-                    <i class="fas fa-arrow-up-left small opacity-75"></i>
-                </a>
                 <a href="shop.html" target="_blank" class="sidebar-link">
                     <span><i class="fas fa-store ms-2 text-success"></i> معاينة المتجر</span>
                     <i class="fas fa-external-link-alt small opacity-75"></i>
@@ -640,7 +640,48 @@
                 <div id="wheel-products-container"></div>
             </section>
 
-            <!-- SECTION 6: SETTINGS & THEME -->
+            <!-- SECTION 6: CUSTOM PACKAGING REQUESTS -->
+            <section id="packaging-section" class="section-panel">
+                <div class="mb-3">
+                    <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-gift text-warning ms-2"></i> إدارة طلبات التغليف الخاص</h3>
+                    <small class="text-muted">ابحث بكود التغليف أو راجع أحدث اختيارات التغليف الفاخرة المسجلة مع الطلبات</small>
+                </div>
+
+                <div class="admin-card">
+                    <h6 class="fw-bold mb-2"><i class="fas fa-search text-warning ms-1"></i> بحث سريع بكود التغليف</h6>
+                    <div class="input-group mb-3" style="max-width: 440px;">
+                        <input type="text" id="search-pkg-input" class="form-control text-start" placeholder="مثال: PKG-ABCD" dir="ltr">
+                        <button type="button" id="search-pkg-btn" class="btn fw-bold text-white" style="background: #103C2B;"><i class="fas fa-search ms-1"></i> بحث</button>
+                    </div>
+                    <div id="pkg-search-result" class="d-none p-3 border rounded bg-light small"></div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">سجل طلبات التغليف المسجلة</h6>
+                        <span class="badge bg-dark" id="pkg-list-count">0</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>الكود</th>
+                                    <th>نوع البوكس</th>
+                                    <th>الإضافات والاسم</th>
+                                    <th>التكلفة</th>
+                                    <th>التاريخ</th>
+                                    <th class="text-center">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pkg-table-body">
+                                <tr><td colspan="6" class="text-center text-muted py-4">لا توجد طلبات تغليف مسجلة حتى الآن</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 7: SETTINGS & THEME -->
             <section id="settings-section" class="section-panel">
                 <div class="mb-3">
                     <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-cog text-warning ms-2"></i> الإعدادات العامة وثيم الموسم</h3>
@@ -846,7 +887,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-        import { getDatabase, ref, onValue, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, get, onValue, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE",
@@ -908,6 +949,7 @@
         let allProducts = [];
         let allOrders = [];
         let allPromos = [];
+        let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
         let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058' };
@@ -941,7 +983,7 @@
 
         // ====== Section Navigation ======
         function switchSection(sectionKey) {
-            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'settings'];
+            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'packaging', 'settings'];
             const target = valid.includes(sectionKey) ? sectionKey : 'products';
 
             document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
@@ -1103,6 +1145,13 @@
                 const val = snap.val();
                 allPromos = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 renderPromosTable();
+            });
+
+            onValue(ref(db, 'custom_packaging'), (snap) => {
+                const val = snap.val();
+                allPackaging = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
+                allPackaging.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+                renderPackagingTable();
             });
 
             onValue(ref(db, 'offers_slider'), (snap) => {
@@ -1843,7 +1892,7 @@
                             <div><strong>العنوان:</strong> ${escapeHtml(o.city)} - ${escapeHtml(o.address)}</div>
                             ${o.landmark ? `<div><strong>علامة مميزة:</strong> ${escapeHtml(o.landmark)}</div>` : ''}
                             <div><strong>الدفع:</strong> ${escapeHtml(o.paymentMethod || 'عند الاستلام')}</div>
-                            ${o.packaging && o.packaging.enabled ? `<div class="mt-1 text-primary fw-bold"><i class="fas fa-gift ms-1"></i> تغليف خاص: ${escapeHtml(o.packaging.boxType || '')} (${escapeHtml(o.packaging.giftText || 'بدون نص')})</div>` : ''}
+                            ${o.packaging ? `<div class="mt-1 text-primary fw-bold"><i class="fas fa-gift ms-1"></i> تغليف خاص: ${escapeHtml(o.packaging.boxName || o.packaging.boxType || '')}${o.packaging.code ? ` (${escapeHtml(o.packaging.code)})` : ''}${o.packaging.addons ? ` — ${escapeHtml(o.packaging.addons)}` : (o.packaging.giftText ? ` (${escapeHtml(o.packaging.giftText)})` : '')}</div>` : ''}
                             ${o.notes ? `<div class="mt-1 text-muted"><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ''}
                         </div>
                         <div class="col-md-7">
@@ -2050,6 +2099,79 @@
             wheelData = nextWheel;
             await set(ref(db, 'lucky_wheel'), wheelData);
             toast('success', 'تم حفظ عجلة الحظ بنجاح');
+        });
+
+        // ====== PACKAGING REQUESTS ======
+        function renderPackagingTable() {
+            const countEl = document.getElementById('nav-packaging-count');
+            const badgeEl = document.getElementById('pkg-list-count');
+            const tbody = document.getElementById('pkg-table-body');
+            if (countEl) countEl.textContent = allPackaging.length;
+            if (badgeEl) badgeEl.textContent = allPackaging.length;
+            if (!tbody) return;
+
+            if (!allPackaging.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">لا توجد طلبات تغليف مسجلة حتى الآن</td></tr>';
+                return;
+            }
+            tbody.innerHTML = allPackaging.map(item => `
+                <tr>
+                    <td><span class="badge" style="background:#103C2B;color:#C5A059;" dir="ltr">${escapeHtml(item.code)}</span></td>
+                    <td class="fw-bold">${escapeHtml(item.boxName || item.boxType || '-')}</td>
+                    <td>${escapeHtml(item.addons || item.giftText || 'بدون')}</td>
+                    <td class="fw-bold text-success">${Number(item.totalPrice || 0)} ج.م</td>
+                    <td class="text-muted small">${item.date ? new Date(item.date).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-pkg="${escapeHtml(item.code)}" title="حذف السجل"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function searchPackagingCode() {
+            const raw = document.getElementById('search-pkg-input').value.trim().toUpperCase();
+            const res = document.getElementById('pkg-search-result');
+            if (!res) return;
+            res.classList.remove('d-none');
+            if (!raw) {
+                res.innerHTML = '<span class="text-danger">يرجى إدخال كود التغليف أولاً.</span>';
+                return;
+            }
+            let d = allPackaging.find(p => String(p.code || '').toUpperCase() === raw);
+            if (!d) {
+                res.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin ms-1"></i> جاري البحث...</span>';
+                try {
+                    const snap = await get(ref(db, 'custom_packaging/' + raw));
+                    if (snap.exists()) d = snap.val();
+                } catch (e) {}
+            }
+            if (!d) {
+                res.innerHTML = `<span class="text-danger"><i class="fas fa-times-circle ms-1"></i> لا يوجد طلب تغليف مسجل بالكود: <strong dir="ltr">${escapeHtml(raw)}</strong></span>`;
+                return;
+            }
+            res.innerHTML = `
+                <div class="d-flex flex-column gap-1">
+                    <div><i class="fas fa-check-circle text-success ms-1"></i> <strong>الكود:</strong> <span class="badge" style="background:#103C2B;color:#C5A059;" dir="ltr">${escapeHtml(d.code || raw)}</span></div>
+                    <div><strong>نوع البوكس:</strong> ${escapeHtml(d.boxName || d.boxType || '-')}</div>
+                    <div><strong>الإضافات والاسم:</strong> ${escapeHtml(d.addons || d.giftText || 'بدون')}</div>
+                    <div><strong>إجمالي التكلفة:</strong> <span class="text-success fw-bold">${Number(d.totalPrice || 0)} ج.م</span></div>
+                    <div class="text-muted"><strong>التاريخ:</strong> ${d.date ? new Date(d.date).toLocaleString('ar-EG') : '-'}</div>
+                </div>`;
+        }
+
+        document.getElementById('search-pkg-btn').addEventListener('click', searchPackagingCode);
+        document.getElementById('search-pkg-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); searchPackagingCode(); }
+        });
+        document.getElementById('pkg-table-body').addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-del-pkg]');
+            if (!btn) return;
+            const code = btn.dataset.delPkg;
+            const res = await Swal.fire({ title: 'حذف سجل التغليف؟', text: code, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' });
+            if (res.isConfirmed) {
+                await remove(ref(db, 'custom_packaging/' + code));
+                toast('success', 'تم حذف سجل التغليف');
+            }
         });
 
         // ====== SETTINGS ======
