@@ -648,7 +648,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 ribbon.innerHTML =
                     '<span class="kael-yearend-star" aria-hidden="true">✦</span>' +
                     '<span class="kael-yearend-tag">عروض آخر السنة</span>' +
-                    '<span>تخفيضات هادئة مختارة وتغليف هدايا فاخر</span>' +
+                    '<span>تخفيضات اخر السنه متاحه الان</span>' +
                     '<a href="offers.html" class="kael-yearend-cta">تصفح العروض</a>' +
                     '<span class="kael-yearend-star" aria-hidden="true">✦</span>';
                 headerEl.parentNode.insertBefore(ribbon, headerEl);
