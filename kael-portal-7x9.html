@@ -1,329 +1,762 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html data-bs-theme="light" lang="ar" dir="rtl">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة التحكم | Kael</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
     <meta name="robots" content="noindex, nofollow">
+    <title>لوحة تحكم كايل | Kael Admin Portal</title>
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal:400,500,700,800&display=swap">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-    <link rel="stylesheet" href="assets/css/lylix-core.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/kael-theme.css">
     <style>
+        :root {
+            --admin-bg: #f4f6f8;
+            --admin-card: #ffffff;
+            --admin-green: #103C2B;
+            --admin-gold: #C5A059;
+            --admin-gold-light: #f9f3e6;
+        }
         body {
-            font-family: 'Tajawal', sans-serif;
-            background-color: #f4f6f9;
+            background-color: var(--admin-bg);
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
         }
         .sidebar {
-            height: 100vh;
-            background: #101512;
+            width: 265px;
+            background: linear-gradient(180deg, #0b291d 0%, #103C2B 100%);
+            min-height: 100vh;
             color: #fff;
-            padding-top: 20px;
             position: fixed;
             top: 0;
             right: 0;
-            width: 250px;
+            z-index: 1030;
             display: flex;
             flex-direction: column;
-            overflow-y: auto;
-            z-index: 100;
+            box-shadow: -4px 0 18px rgba(0, 0, 0, 0.14);
         }
-        .sidebar .logo {
+        .sidebar-header {
+            padding: 20px;
             text-align: center;
-            margin-bottom: 24px;
+            border-bottom: 1px solid rgba(197, 160, 89, 0.25);
         }
-        .sidebar .logo img {
-            max-width: 110px;
+        .sidebar-nav {
+            padding: 14px 12px;
+            flex: 1;
+            overflow-y: auto;
         }
-        .sidebar a {
-            color: #b0b5b2;
-            text-decoration: none;
+        .sidebar-link {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 14px 22px;
-            font-size: 15px;
+            justify-content: space-between;
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.84);
+            text-decoration: none;
             font-weight: 600;
-            transition: 0.25s;
+            font-size: 0.94rem;
+            margin-bottom: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
         }
-        .sidebar a:hover, .sidebar a.active {
-            background: rgba(197, 160, 89, 0.18);
-            color: #C5A059;
-            border-right: 4px solid #C5A059;
+        .sidebar-link:hover {
+            background: rgba(197, 160, 89, 0.16);
+            color: #fff;
         }
-        .sidebar a i {
+        .sidebar-link.active {
+            background: var(--admin-gold);
+            color: #0b291d;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(197, 160, 89, 0.35);
+        }
+        .sidebar-link i {
             width: 22px;
             text-align: center;
         }
-        .mobile-admin-bar {
+        .main-content {
+            margin-right: 265px;
+            padding: 24px 28px 60px;
+            min-height: 100vh;
+        }
+        .mobile-topbar {
             display: none;
-            background: #101512;
+            background: #103C2B;
             color: #fff;
             padding: 12px 16px;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 2px solid #C5A059;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
         }
-        .mobile-admin-bar img {
-            height: 36px;
+        .mobile-tabs {
+            display: none;
+            background: #133f2e;
+            padding: 8px 12px;
+            overflow-x: auto;
+            white-space: nowrap;
+            gap: 8px;
         }
-        .main-content {
-            margin-right: 250px;
-            padding: 30px;
-        }
-        .card {
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 25px;
-        }
-        .card-header {
-            background: #fff;
-            border-bottom: 1px solid #eee;
-            padding: 18px 20px;
-            font-weight: bold;
-            color: #101512;
-            border-radius: 12px 12px 0 0 !important;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .btn-gold {
-            background: #C5A059;
-            color: #fff;
-            border: none;
-            font-weight: 700;
-            transition: 0.3s;
-        }
-        .btn-gold:hover {
-            background: #a98341;
-            color: #fff;
-        }
-        .form-control:focus {
-            border-color: #C5A059;
-            box-shadow: 0 0 5px rgba(197, 160, 89, 0.3);
-        }
-        .slide-item {
-            background: #fdfdfd;
-            border: 1px solid #e9e6df;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            position: relative;
-        }
-        .delete-slide {
-            position: absolute;
-            top: 14px;
-            left: 14px;
-            color: #dc3545;
-            cursor: pointer;
-            font-size: 16px;
-            background: rgba(220, 53, 69, 0.08);
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
+        .mobile-tab-btn {
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-        }
-        .delete-slide:hover {
-            background: #dc3545;
+            gap: 6px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(197, 160, 89, 0.4);
+            background: transparent;
             color: #fff;
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-decoration: none;
         }
-        .img-thumb-preview {
-            width: 48px;
-            height: 48px;
-            object-fit: contain;
-            border-radius: 8px;
-            border: 1px solid #e0dcd3;
+        .mobile-tab-btn.active {
+            background: var(--admin-gold);
+            color: #103C2B;
+            border-color: var(--admin-gold);
+        }
+        .admin-card {
+            background: var(--admin-card);
+            border: 1px solid #e7e9ec;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 3px 14px rgba(16, 60, 43, 0.05);
+            margin-bottom: 22px;
+        }
+        .kpi-card {
             background: #fff;
-            padding: 3px;
+            border: 1px solid #eceff3;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
         }
-        #login-screen {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #101512;
-            z-index: 9999;
+        .kpi-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
+            font-size: 1.25rem;
+            background: var(--admin-gold-light);
+            color: var(--admin-green);
+            flex-shrink: 0;
+        }
+        .prod-thumb {
+            width: 56px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #dee2e6;
+            background: #f8f9fa;
+        }
+        .slide-item {
+            border: 1px solid #e2e6ea;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
+            background: #fafbfc;
+        }
+        .section-panel {
+            display: none;
+        }
+        .section-panel.active {
+            display: block;
+            animation: fadeAdmin 0.25s ease;
+        }
+        @keyframes fadeAdmin {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top, #174c37 0%, #0b291d 100%);
+            padding: 20px;
         }
         .login-box {
             background: #fff;
-            padding: 40px;
-            border-radius: 15px;
+            border-radius: 18px;
+            padding: 34px 28px;
             width: 100%;
-            max-width: 400px;
-            text-align: center;
+            max-width: 420px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
         }
-        @media (max-width: 768px) {
+        .gallery-preview-chip {
+            position: relative;
+            display: inline-block;
+            margin: 4px;
+        }
+        .gallery-preview-chip img {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+        }
+        .gallery-preview-chip button {
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            background: #dc3545;
+            color: #fff;
+            font-size: 11px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .cat-pill-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid #d7dce2;
+            border-radius: 999px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .cat-pill-check:has(input:checked) {
+            background: var(--admin-gold-light);
+            border-color: var(--admin-gold);
+            color: var(--admin-green);
+        }
+        @media (max-width: 991.98px) {
             .sidebar { display: none; }
-            .mobile-admin-bar { display: flex; }
-            .main-content { margin-right: 0 !important; padding: 16px; }
-            .main-content h2 { font-size: 1.25rem; }
-            .card-header { flex-direction: column; align-items: stretch; text-align: center; }
-            .login-box { padding: 25px; margin: 0 15px; }
+            .mobile-topbar { display: flex; align-items: center; justify-content: space-between; }
+            .mobile-tabs { display: flex; }
+            .main-content { margin-right: 0; padding: 16px 14px 50px; }
         }
     </style>
 </head>
+
 <body>
-
-    <!-- Preloader -->
-    <div id="lylix-preloader">
-        <img src="assets/img/logo.png" alt="Kael Logo">
-        <div class="lylix-spinner"></div>
-    </div>
-
-    <!-- Login Screen -->
+    <!-- 1. Login Screen -->
     <div id="login-screen">
         <div class="login-box">
-            <img src="assets/img/logo.png" alt="Logo" style="max-width: 130px; margin-bottom: 18px;">
-            <h4 class="mb-3 fw-bold">تسجيل الدخول للإدارة</h4>
-
-            <div class="alert alert-warning text-end" style="font-size: 12px; padding: 10px;">
-                <strong>ملاحظة هامة:</strong> يجب تفعيل تسجيل الدخول بالبريد وكلمة المرور وإضافة الدومين في Firebase Auth للدخول.
+            <div class="text-center mb-4">
+                <img src="assets/img/logo.png" alt="Kael Logo" style="height: 62px;" class="mb-2">
+                <h4 class="fw-bold mb-1" style="color: #103C2B;">لوحة إدارة متجر كايل</h4>
+                <p class="text-muted small mb-0">سجل دخولك لإدارة المنتجات والطلبات والعروض</p>
             </div>
-
-            <form onsubmit="event.preventDefault(); checkLogin();">
-                <input type="email" id="admin-email" class="form-control text-end mb-2" placeholder="البريد الإلكتروني..." dir="ltr" required>
-                <input type="password" id="admin-pass" class="form-control text-end mb-3" placeholder="كلمة المرور..." dir="ltr" required>
-                <button type="submit" id="login-btn" class="btn btn-gold w-100">دخول</button>
-            </form>
-            <p id="login-error" class="text-danger mt-2" style="display:none; font-size: 14px;">خطأ في البيانات</p>
-        </div>
-    </div>
-
-    <!-- Mobile Top Bar -->
-    <div class="mobile-admin-bar">
-        <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileNav">
-                <i class="fas fa-bars"></i>
-            </button>
-            <span class="fw-bold">لوحة إدارة Kael</span>
-        </div>
-        <img src="assets/img/logo.png" alt="Kael Logo">
-    </div>
-
-    <!-- Mobile Offcanvas Sidebar -->
-    <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="adminMobileNav" dir="rtl">
-        <div class="offcanvas-header border-bottom border-secondary">
-            <h5 class="offcanvas-title text-warning fw-bold">قائمة الإدارة</h5>
-            <button type="button" class="btn-close btn-close-white m-0" data-bs-dismiss="offcanvas"></button>
-        </div>
-        <div class="offcanvas-body p-0">
-            <div class="list-group list-group-flush">
-                <a href="#slider" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('slider')" data-bs-dismiss="offcanvas"><i class="fas fa-images ms-2 text-warning"></i> سلايدر العروض</a>
-                <a href="#wheel" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('wheel')" data-bs-dismiss="offcanvas"><i class="fas fa-dice ms-2 text-warning"></i> عجلة الحظ</a>
-                <a href="kael-packaging-7x9.html" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-gift ms-2 text-warning"></i> طلبات التغليف</a>
-                <a href="#settings" class="list-group-item list-group-item-action bg-dark text-white border-secondary" onclick="showSection('settings')" data-bs-dismiss="offcanvas"><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</a>
-                <a href="https://reflowhq.com" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-box ms-2 text-info"></i> المنتجات والطلبات (Reflow)</a>
-                <a href="/" class="list-group-item list-group-item-action bg-dark text-white border-secondary"><i class="fas fa-store ms-2 text-success"></i> العودة للمتجر</a>
-                <a href="#" class="list-group-item list-group-item-action bg-dark text-danger border-secondary" onclick="logout()"><i class="fas fa-sign-out-alt ms-2"></i> تسجيل الخروج</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Desktop Sidebar -->
-    <div class="sidebar">
-        <div class="logo">
-            <img src="assets/img/logo.png" alt="Kael Logo">
-        </div>
-        <a href="#slider" class="active" data-section="slider" onclick="showSection('slider'); return false;"><i class="fas fa-images"></i> سلايدر العروض</a>
-        <a href="#wheel" data-section="wheel" onclick="showSection('wheel'); return false;"><i class="fas fa-dice"></i> عجلة الحظ</a>
-        <a href="kael-packaging-7x9.html"><i class="fas fa-gift"></i> طلبات التغليف</a>
-        <a href="#settings" data-section="settings" onclick="showSection('settings'); return false;"><i class="fas fa-cog"></i> الإعدادات والثيم</a>
-        <a href="https://reflowhq.com" target="_blank" rel="noopener noreferrer"><i class="fas fa-box"></i> المنتجات والطلبات (Reflow)</a>
-
-        <div style="margin-top: auto; border-top: 1px solid #2b302d;">
-            <a href="/"><i class="fas fa-store"></i> العودة للمتجر</a>
-            <a href="#" onclick="logout(); return false;" style="color: #ef6c75;"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</a>
-        </div>
-    </div>
-
-    <!-- Main Content -->
-    <div class="main-content">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <h2 id="portal-page-heading" class="fw-bold mb-0">لوحة التحكم - سلايدر العروض</h2>
-            <div>
-                <span class="badge bg-warning text-dark" id="db-status">جاري التحقق من الاتصال...</span>
-            </div>
-        </div>
-
-        <!-- Slider Config -->
-        <div class="card mb-4" id="slider-section">
-            <div class="card-header">
-                <span><i class="fas fa-images ms-2" style="color:#C5A059;"></i> إدارة شرائح السلايدر (الرئيسية والعروض)</span>
-                <button type="button" class="btn btn-sm btn-gold" onclick="addSlide()"><i class="fas fa-plus"></i> إضافة عرض جديد</button>
-            </div>
-            <div class="card-body">
-                <div class="alert alert-light border text-end mb-3" style="font-size: 13px;">
-                    الشرائح المحفوظة هنا بتظهر فوراً في السلايدر الرئيسي بصفحة <a href="/" target="_blank">الرئيسية</a> وصفحة <a href="offers.html" target="_blank">العروض الخاصة</a>.
+            <form id="login-form">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">البريد الإلكتروني</label>
+                    <input type="email" id="login-email" class="form-control text-start" dir="ltr" placeholder="admin@kael-egy.com" required>
                 </div>
-                <form id="slider-form">
-                    <div id="slides-container"></div>
-                    <hr>
-                    <button type="button" id="save-btn" class="btn btn-gold px-4 py-2" onclick="saveData()">
-                        <i class="fas fa-save ms-2"></i> حفظ التعديلات ونشرها
-                    </button>
-                    <span id="save-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ والنشر بنجاح! ✅</span>
-                </form>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">كلمة المرور</label>
+                    <input type="password" id="login-password" class="form-control text-start" dir="ltr" placeholder="••••••••" required>
+                </div>
+                <div id="login-error" class="alert alert-danger py-2 small d-none"></div>
+                <button type="submit" id="login-btn" class="btn w-100 fw-bold py-2 text-white" style="background: #103C2B;">
+                    <i class="fas fa-sign-in-alt ms-1"></i> دخول إلى لوحة التحكم
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <a href="index.html" class="text-muted small text-decoration-none"><i class="fas fa-arrow-right ms-1"></i> العودة للمتجر</a>
             </div>
         </div>
+    </div>
 
-        <!-- Lucky Wheel Config -->
-        <div class="card mb-4" id="wheel-section" style="display:none;">
-            <div class="card-header" style="background: linear-gradient(135deg, #0a1f16, #103C2B); color: #fff;">
-                <span><i class="fas fa-dice ms-2" style="color:#C5A059;"></i> إدارة عجلة الحظ</span>
-                <button type="button" class="btn btn-sm btn-gold" onclick="addWheelProduct()"><i class="fas fa-plus"></i> إضافة منتج / كوبون</button>
+    <!-- 2. Admin Dashboard -->
+    <div id="admin-dashboard" class="d-none">
+        <!-- Mobile Top Bar -->
+        <div class="mobile-topbar">
+            <div class="d-flex align-items-center gap-2">
+                <img src="assets/img/logo.png" alt="Kael" style="height: 30px; filter: brightness(1.15);">
+                <span class="fw-bold">إدارة كايل</span>
             </div>
-            <div class="card-body">
-                <div class="alert alert-info text-end" style="font-size: 13px;">
-                    <strong>ملاحظة:</strong> نسبة الظهور (%) تحدد احتمال توقف العجلة عند هذا العنصر. مثال: 5% لهدية غالية و40% لكوبون خصم.
+            <div class="d-flex align-items-center gap-2">
+                <a href="index.html" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fas fa-external-link-alt"></i></a>
+                <button type="button" id="mobile-logout-btn" class="btn btn-sm btn-outline-light"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+        <div class="mobile-tabs">
+            <button type="button" class="mobile-tab-btn active" data-section="products"><i class="fas fa-box-open"></i> المنتجات</button>
+            <button type="button" class="mobile-tab-btn" data-section="orders"><i class="fas fa-shopping-bag"></i> الطلبات</button>
+            <button type="button" class="mobile-tab-btn" data-section="promos"><i class="fas fa-tags"></i> الكوبونات</button>
+            <button type="button" class="mobile-tab-btn" data-section="slider"><i class="fas fa-images"></i> السلايدر</button>
+            <button type="button" class="mobile-tab-btn" data-section="wheel"><i class="fas fa-dice"></i> عجلة الحظ</button>
+            <button type="button" class="mobile-tab-btn" data-section="settings"><i class="fas fa-cog"></i> الإعدادات</button>
+            <a href="kael-packaging-7x9.html" class="mobile-tab-btn"><i class="fas fa-gift"></i> التغليف</a>
+        </div>
+
+        <!-- Desktop Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="assets/img/logo.png" alt="Kael Store" style="height: 48px;" class="mb-2">
+                <h6 class="fw-bold mb-0" style="color: #C5A059;">نظام إدارة كايل</h6>
+                <small class="text-white-50" id="admin-user-email">Admin</small>
+            </div>
+            <nav class="sidebar-nav">
+                <a class="sidebar-link active" data-section="products">
+                    <span><i class="fas fa-box-open ms-2 text-warning"></i> إدارة المنتجات</span>
+                    <span class="badge bg-light text-dark rounded-pill" id="nav-products-count">0</span>
+                </a>
+                <a class="sidebar-link" data-section="orders">
+                    <span><i class="fas fa-shopping-bag ms-2 text-warning"></i> الطلبات الواردة</span>
+                    <span class="badge bg-danger rounded-pill" id="nav-new-orders-count">0</span>
+                </a>
+                <a class="sidebar-link" data-section="promos">
+                    <span><i class="fas fa-tags ms-2 text-warning"></i> أكواد الخصم</span>
+                    <span class="badge bg-light text-dark rounded-pill" id="nav-promos-count">0</span>
+                </a>
+                <a class="sidebar-link" data-section="slider">
+                    <span><i class="fas fa-images ms-2 text-warning"></i> سلايدر العروض</span>
+                </a>
+                <a class="sidebar-link" data-section="wheel">
+                    <span><i class="fas fa-dice ms-2 text-warning"></i> عجلة الحظ</span>
+                </a>
+                <a class="sidebar-link" data-section="settings">
+                    <span><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</span>
+                </a>
+                <hr class="border-secondary opacity-50 my-2">
+                <a href="kael-packaging-7x9.html" class="sidebar-link">
+                    <span><i class="fas fa-gift ms-2 text-info"></i> طلبات التغليف الخاص</span>
+                    <i class="fas fa-arrow-up-left small opacity-75"></i>
+                </a>
+                <a href="shop.html" target="_blank" class="sidebar-link">
+                    <span><i class="fas fa-store ms-2 text-success"></i> معاينة المتجر</span>
+                    <i class="fas fa-external-link-alt small opacity-75"></i>
+                </a>
+            </nav>
+            <div class="p-3 border-top border-secondary border-opacity-50">
+                <button type="button" id="logout-btn" class="btn btn-outline-light btn-sm w-100 fw-bold">
+                    <i class="fas fa-sign-out-alt ms-1"></i> تسجيل الخروج
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Firebase Rules Diagnostic Warning -->
+            <div id="rules-warning-banner" class="alert alert-warning border-warning shadow-sm d-none mb-4">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1"><i class="fas fa-shield-alt text-danger ms-1"></i> تنبيه مهم: صلاحيات قاعدة البيانات تحتاج للتحديث</h6>
+                        <p class="small mb-2 text-dark">
+                            حالياً القراءة العامة لـ Firebase مرفوضة (401)، مما يمنع الزوار من رؤية المنتجات الجديدة أو إتمام الطلبات مباشرة من المتجر. انسخ القواعد الجاهزة وضعها في صفحة Rules في Firebase ثم اضغط Publish:
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-dark fw-bold" id="copy-rules-btn">
+                                <i class="fas fa-copy ms-1"></i> نسخ القواعد المطلوبة
+                            </button>
+                            <a href="https://console.firebase.google.com/project/kael-85f70/database/kael-85f70-default-rtdb/rules" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark fw-bold">
+                                <i class="fas fa-external-link-alt ms-1"></i> فتح صفحة Firebase Rules
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" id="recheck-rules-btn">
+                                <i class="fas fa-sync-alt ms-1"></i> إعادة الفحص
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 1: PRODUCTS CRUD -->
+            <section id="products-section" class="section-panel active">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-box-open text-warning ms-2"></i> إدارة منتجات المتجر</h3>
+                        <small class="text-muted">أضف، عدل، خصص الأسعار والخصومات والكميات بسهولة تامة</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-dark fw-bold" id="import-reflow-btn">
+                            <i class="fas fa-cloud-download-alt ms-1"></i> استيراد منتجات Reflow
+                        </button>
+                        <button type="button" class="btn fw-bold text-white" style="background: #103C2B;" id="add-product-btn">
+                            <i class="fas fa-plus ms-1"></i> إضافة منتج جديد
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Product KPIs -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon"><i class="fas fa-boxes"></i></div>
+                            <div>
+                                <div class="text-muted small">إجمالي المنتجات</div>
+                                <div class="fw-bold fs-4" id="kpi-total-prods">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon"><i class="fas fa-check-circle text-success"></i></div>
+                            <div>
+                                <div class="text-muted small">منتجات متاحة</div>
+                                <div class="fw-bold fs-4 text-success" id="kpi-stock-prods">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon"><i class="fas fa-percent text-danger"></i></div>
+                            <div>
+                                <div class="text-muted small">عليه خصم</div>
+                                <div class="fw-bold fs-4 text-danger" id="kpi-sale-prods">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon"><i class="fas fa-star text-warning"></i></div>
+                            <div>
+                                <div class="text-muted small">منتجات مميزة</div>
+                                <div class="fw-bold fs-4" id="kpi-featured-prods">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="admin-card">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                <input type="text" id="prod-search" class="form-control" placeholder="ابحث باسم المنتج أو الكود (SKU)...">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <select id="prod-cat-filter" class="form-select">
+                                <option value="all">كل الأقسام</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="prod-status-filter" class="form-select">
+                                <option value="all">كل الحالات</option>
+                                <option value="instock">متاح فقط</option>
+                                <option value="outofstock">غير متاح / نفذ</option>
+                                <option value="sale">عليه خصم</option>
+                                <option value="new">وصل حديثاً</option>
+                                <option value="featured">مميز</option>
+                                <option value="hidden">مخفي</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>المنتج</th>
+                                    <th>الأقسام</th>
+                                    <th>السعر</th>
+                                    <th>المخزون</th>
+                                    <th>الشارات</th>
+                                    <th class="text-center">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-table-body">
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                                        <div>جاري تحميل المنتجات...</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: ORDERS -->
+            <section id="orders-section" class="section-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-shopping-bag text-warning ms-2"></i> الطلبات الواردة</h3>
+                        <small class="text-muted">متابعة طلبات العملاء وتحديث حالة الشحن والتواصل عبر واتساب</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input type="text" id="order-search" class="form-control form-control-sm" style="width: 220px;" placeholder="بحث بالاسم أو الهاتف أو رقم الطلب">
+                        <select id="order-status-filter" class="form-select form-select-sm" style="width: 160px;">
+                            <option value="all">كل الحالات</option>
+                            <option value="جديد">جديد</option>
+                            <option value="قيد التجهيز">قيد التجهيز</option>
+                            <option value="تم الشحن">تم الشحن</option>
+                            <option value="مكتمل">مكتمل</option>
+                            <option value="ملغي">ملغي</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="orders-list-container">
+                    <div class="admin-card text-center py-5 text-muted">
+                        <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
+                        <div>جاري تحميل الطلبات...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: PROMO CODES -->
+            <section id="promos-section" class="section-panel">
+                <div class="mb-3">
+                    <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-tags text-warning ms-2"></i> إدارة أكواد الخصم (الكوبونات)</h3>
+                    <small class="text-muted">أنشئ كوبونات بنسبة مئوية أو مبلغ ثابت لتفعيلها في صفحة السلة والدفع</small>
+                </div>
+
+                <div class="admin-card">
+                    <h6 class="fw-bold mb-3">إضافة كود خصم جديد</h6>
+                    <form id="add-promo-form" class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">الكود (بالإنجليزية)</label>
+                            <input type="text" id="promo-code-input" class="form-control text-uppercase" dir="ltr" placeholder="KAEL20" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">نوع الخصم</label>
+                            <select id="promo-type-input" class="form-select">
+                                <option value="percent">نسبة مئوية (%)</option>
+                                <option value="fixed">مبلغ ثابت (ج.م)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold small">القيمة</label>
+                            <input type="number" id="promo-value-input" class="form-control" min="1" step="any" placeholder="15" required>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="promo-active-input" checked>
+                                <label class="form-check-label fw-bold small" for="promo-active-input">نشط فوراً</label>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn w-100 fw-bold text-white" style="background: #103C2B;">
+                                <i class="fas fa-plus ms-1"></i> إضافة
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="admin-card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>الكود</th>
+                                    <th>نوع الخصم</th>
+                                    <th>القيمة</th>
+                                    <th>الحالة</th>
+                                    <th class="text-center">تحكم</th>
+                                </tr>
+                            </thead>
+                            <tbody id="promos-table-body">
+                                <tr><td colspan="5" class="text-center text-muted py-4">لا توجد كوبونات مضافة بعد</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 4: SLIDER -->
+            <section id="slider-section" class="section-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-images text-warning ms-2"></i> سلايدر العروض الرئيسي</h3>
+                        <small class="text-muted">تحكم في البنرات الإعلانية والعد التنازلي بالصفحة الرئيسية وصفحة العروض</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-dark fw-bold" id="add-slide-btn"><i class="fas fa-plus ms-1"></i> شريحة جديدة</button>
+                        <button type="button" class="btn fw-bold text-white" style="background: #103C2B;" id="save-slider-btn"><i class="fas fa-save ms-1"></i> حفظ السلايدر</button>
+                    </div>
+                </div>
+                <div id="slides-container"></div>
+            </section>
+
+            <!-- SECTION 5: LUCKY WHEEL -->
+            <section id="wheel-section" class="section-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-dice text-warning ms-2"></i> إعدادات عجلة الحظ</h3>
+                        <small class="text-muted">تحكم في الجوائز ونسب الظهور وكود الخصم الفوري لكل جائزة</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-dark fw-bold" id="add-wheel-btn"><i class="fas fa-plus ms-1"></i> إضافة جائزة</button>
+                        <button type="button" class="btn fw-bold text-white" style="background: #103C2B;" id="save-wheel-btn"><i class="fas fa-save ms-1"></i> حفظ العجلة</button>
+                    </div>
                 </div>
                 <div id="wheel-products-container"></div>
-                <hr>
-                <button type="button" id="save-wheel-btn" class="btn btn-gold px-4 py-2" onclick="saveWheelData()">
-                    <i class="fas fa-save ms-2"></i> حفظ منتجات العجلة ونشرها
-                </button>
-                <span id="save-wheel-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ بنجاح! ✅</span>
-            </div>
-        </div>
+            </section>
 
-        <!-- General Settings Config -->
-        <div class="card mb-4" id="settings-section" style="display:none;">
-            <div class="card-header bg-dark text-white" style="border-radius: 12px 12px 0 0;">
-                <span><i class="fas fa-cog ms-2" style="color:#C5A059;"></i> إعدادات المتجر العامة والثيم</span>
-            </div>
-            <div class="card-body">
+            <!-- SECTION 6: SETTINGS & THEME -->
+            <section id="settings-section" class="section-panel">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">رابط خريطة تواصل معنا (Google Maps Embed URL)</label>
-                    <input type="text" id="map-url-input" class="form-control text-end" placeholder="https://www.google.com/maps/embed?pb=..." dir="ltr">
-                    <small class="text-muted d-block mt-1">انسخ الرابط من خرائط جوجل (مشاركة ← تضمين خريطة ← انسخ الرابط الموجود داخل src).</small>
+                    <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-cog text-warning ms-2"></i> الإعدادات العامة وثيم الموسم</h3>
+                    <small class="text-muted">تحكم في ثيم عروض نهاية العام، رقم التحويل (InstaPay / محفظة)، وخريطة الفروع</small>
                 </div>
-                <div class="mb-4">
-                    <label class="form-label fw-bold">تصميم كأس العالم 2026 (ثيم موسمي لكامل المتجر)</label>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="theme-toggle" style="float: right; margin-left: 10px;">
-                        <label class="form-check-label" for="theme-toggle">تفعيل التصميم الموسمي</label>
+
+                <div class="admin-card">
+                    <div class="mb-4 pb-3 border-bottom">
+                        <label class="form-label fw-bold d-block">ثيم عروض نهاية العام ✨</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="theme-toggle" style="width: 3rem; height: 1.5rem; cursor: pointer;">
+                            <label class="form-check-label fw-bold me-2 mt-1" for="theme-toggle">تفعيل شريط وزينة عروض نهاية العام على كامل المتجر</label>
+                        </div>
+                        <small class="text-muted d-block mt-1">عند التفعيل يظهر الشريط الذهبي الاحتفالي أعلى الصفحات مع لمسات عروض نهاية العام المميزة.</small>
                     </div>
-                    <small class="text-muted d-block mt-1">عند تفعيله يتحول الهيدر والناف بار لثيم كأس العالم في كل صفحات الموقع تلقائياً.</small>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">رقم التحويل المعتمد (InstaPay / المحافظ الإلكترونية)</label>
+                            <input type="text" id="transfer-phone-input" class="form-control text-start" dir="ltr" placeholder="0111 311 9058">
+                            <small class="text-muted">يظهر تلقائياً للعملاء في صفحة السلة والدفع.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">رابط خريطة المتجر (Google Maps Embed URL)</label>
+                            <input type="url" id="map-url-input" class="form-control text-start" dir="ltr" placeholder="https://www.google.com/maps/embed?...">
+                            <small class="text-muted">رابط src الخاص بإطار الخريطة في صفحة تواصل معنا.</small>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="button" id="save-settings-btn" class="btn fw-bold text-white px-4" style="background: #103C2B;">
+                            <i class="fas fa-save ms-1"></i> حفظ الإعدادات
+                        </button>
+                    </div>
                 </div>
-                <button type="button" id="save-settings-btn" class="btn btn-gold px-4 py-2" onclick="saveSettings()">
-                    <i class="fas fa-save ms-2"></i> حفظ الإعدادات
-                </button>
-                <span id="save-settings-msg" class="text-success me-3 fw-bold" style="display: none;">تم الحفظ بنجاح! ✅</span>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: Add / Edit Product -->
+    <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #103C2B; color: #fff;">
+                    <h5 class="modal-title fw-bold" id="product-modal-title"><i class="fas fa-box ms-2 text-warning"></i> إضافة منتج جديد</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <form id="product-form">
+                    <div class="modal-body">
+                        <input type="hidden" id="prod-id">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label fw-bold small">اسم المنتج *</label>
+                                <input type="text" id="prod-name" class="form-control" placeholder="مثال: ساعة كايل الملكية الجلدية" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">كود المنتج (SKU)</label>
+                                <input type="text" id="prod-sku" class="form-control text-start" dir="ltr" placeholder="KL-001">
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">السعر الحالي (ج.م) *</label>
+                                <input type="number" id="prod-price" class="form-control" min="1" step="any" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">السعر قبل الخصم (اختياري)</label>
+                                <input type="number" id="prod-compare-price" class="form-control" min="0" step="any" placeholder="لحساب نسبة الخصم تلقائياً">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small">الكمية المتاحة</label>
+                                <input type="number" id="prod-stock-qty" class="form-control" min="0" value="10">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold small d-block mb-2">الأقسام</label>
+                                <div id="prod-categories-box" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="d-flex flex-wrap gap-4 p-3 rounded border bg-light">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-instock" checked>
+                                        <label class="form-check-label fw-bold small" for="prod-instock">متاح للبيع</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-isnew">
+                                        <label class="form-check-label fw-bold small" for="prod-isnew">وصل حديثاً</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-isfeatured">
+                                        <label class="form-check-label fw-bold small" for="prod-isfeatured">منتج مميز</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-onsale">
+                                        <label class="form-check-label fw-bold small" for="prod-onsale">إدراج بقسم العروض</label>
+                                    </div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-ishidden">
+                                        <label class="form-check-label fw-bold small text-danger" for="prod-ishidden">إخفاء من المتجر</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">شارة مخصصة (اختياري)</label>
+                                <input type="text" id="prod-badge" class="form-control" placeholder="مثال: الأكثر مبيعاً / إصدار محدود">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">وصف قصير (يظهر تحت الاسم)</label>
+                                <input type="text" id="prod-excerpt" class="form-control" placeholder="ساعة فاخرة بتغليف هدايا أنيق وضمان عام كامل">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-bold small">الوصف التفصيلي الكامل</label>
+                                <textarea id="prod-description" class="form-control" rows="3" placeholder="اكتب المواصفات والمميزات ومحتويات البوكس..."></textarea>
+                            </div>
+
+                            <!-- Images & Compressor -->
+                            <div class="col-12">
+                                <div class="p-3 border rounded bg-light">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                        <label class="form-label fw-bold small mb-0">صور المنتج (رابط مباشر أو رفع من الجهاز بضغط تلقائي)</label>
+                                        <label class="btn btn-sm btn-outline-dark fw-bold mb-0" style="cursor:pointer;">
+                                            <i class="fas fa-upload ms-1"></i> رفع صور من الجهاز
+                                            <input type="file" id="prod-img-upload" accept="image/*" multiple hidden>
+                                        </label>
+                                    </div>
+                                    <div class="row g-2 align-items-center mb-2">
+                                        <div class="col">
+                                            <input type="text" id="prod-image" class="form-control text-start" dir="ltr" placeholder="رابط الصورة الرئيسية (أو assets/img/product01.png)">
+                                        </div>
+                                        <div class="col-auto">
+                                            <img id="prod-main-preview" src="assets/img/logo.png" alt="Preview" class="prod-thumb">
+                                        </div>
+                                    </div>
+                                    <label class="form-label small text-muted mb-1">صور المعرض الإضافية (رابط أو صورة مضغوطة في كل سطر):</label>
+                                    <textarea id="prod-gallery" class="form-control text-start small" dir="ltr" rows="2" placeholder="https://...&#10;https://..."></textarea>
+                                    <div id="prod-gallery-preview" class="mt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" id="save-product-btn" class="btn fw-bold text-white px-4" style="background: #103C2B;">
+                            <i class="fas fa-save ms-1"></i> حفظ المنتج
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="assets/js/lylix-config.js"></script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import { getDatabase, ref, onValue, set, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE",
@@ -336,338 +769,929 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
         const auth = getAuth(app);
+        const db = getDatabase(app);
 
-        // Unified path used by index.html and offers.html
-        const sliderRef = ref(db, 'offers_slider');
-        const legacySliderRef = ref(db, 'slider_images');
-        const wheelRef = ref(db, 'lucky_wheel');
-        const configRef = ref(db, 'kael_config');
-        const settingsRef = ref(db, 'store_settings');
-
-        window.sliderData = [];
-        window.wheelData = [];
-
-        function escapeAttr(val) {
-            return String(val || '')
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
-
-        // Section switching
-        window.showSection = function(section) {
-            const sliderCard = document.getElementById('slider-section');
-            const wheelCard = document.getElementById('wheel-section');
-            const settingsCard = document.getElementById('settings-section');
-            const heading = document.getElementById('portal-page-heading');
-
-            if (sliderCard) sliderCard.style.display = section === 'slider' ? 'block' : 'none';
-            if (wheelCard) wheelCard.style.display = section === 'wheel' ? 'block' : 'none';
-            if (settingsCard) settingsCard.style.display = section === 'settings' ? 'block' : 'none';
-
-            if (heading) {
-                if (section === 'wheel') heading.textContent = 'لوحة التحكم - عجلة الحظ';
-                else if (section === 'settings') heading.textContent = 'لوحة التحكم - الإعدادات العامة';
-                else heading.textContent = 'لوحة التحكم - سلايدر العروض';
+        const DB_RULES_JSON = JSON.stringify({
+            rules: {
+                products: { ".read": true, ".write": "auth != null" },
+                promo_codes: { ".read": true, ".write": "auth != null" },
+                offers_slider: { ".read": true, ".write": "auth != null" },
+                lucky_wheel: { ".read": true, ".write": "auth != null" },
+                store_settings: { ".read": true, ".write": "auth != null" },
+                kael_config: { ".read": true, ".write": "auth != null" },
+                orders: {
+                    ".read": "auth != null",
+                    "$id": { ".write": "auth != null || !data.exists()" }
+                },
+                custom_packaging: {
+                    ".read": "auth != null",
+                    "$id": { ".write": "auth != null || !data.exists()" }
+                }
             }
+        }, null, 2);
 
-            document.querySelectorAll('.sidebar a[data-section]').forEach(a => {
-                a.classList.toggle('active', a.getAttribute('data-section') === section);
-            });
+        const CATEGORY_NAMES = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryNames) ? LylixConfig.categoryNames : {
+            watches: 'ساعات',
+            bags: 'حقائب',
+            glasses: 'نظارات',
+            shoes: 'أحذية',
+            accessories: 'إكسسوارات',
+            perfumes: 'عطور',
+            gifts: 'أطقم هدايا',
+            other: 'أخرى'
         };
 
-        // Handle initial hash (#wheel / #settings)
-        const initHash = (window.location.hash || '').replace('#', '');
-        if (['slider', 'wheel', 'settings'].includes(initHash)) {
-            window.showSection(initHash);
+        let allProducts = [];
+        let allOrders = [];
+        let allPromos = [];
+        let sliderData = [];
+        let wheelData = [];
+        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058' };
+        let productModalInstance = null;
+
+        function escapeHtml(val) {
+            return String(val == null ? '' : val)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        // Auth listener
-        onAuthStateChanged(auth, (user) => {
-            const statusEl = document.getElementById('db-status');
-            if (user) {
-                document.getElementById('login-screen').style.display = 'none';
-                window.loadData();
-                statusEl.innerText = 'متصل كـ: ' + user.email;
-                statusEl.className = 'badge bg-success';
+        function toast(icon, title) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-start',
+                    icon: icon,
+                    title: title,
+                    showConfirmButton: false,
+                    timer: 2600
+                });
             } else {
-                document.getElementById('login-screen').style.display = 'flex';
-                statusEl.innerText = 'غير متصل';
-                statusEl.className = 'badge bg-danger';
+                alert(title);
+            }
+        }
+
+        // ====== Section Navigation ======
+        function switchSection(sectionKey) {
+            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'settings'];
+            const target = valid.includes(sectionKey) ? sectionKey : 'products';
+
+            document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
+            const el = document.getElementById(target + '-section');
+            if (el) el.classList.add('active');
+
+            document.querySelectorAll('.sidebar-link[data-section], .mobile-tab-btn[data-section]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.section === target);
+            });
+            if (history.replaceState) {
+                history.replaceState(null, '', '#' + target);
+            }
+        }
+
+        document.querySelectorAll('[data-section]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                switchSection(btn.dataset.section);
+            });
+        });
+
+        window.addEventListener('hashchange', () => {
+            const h = window.location.hash.replace('#', '').trim();
+            if (h) switchSection(h);
+        });
+
+        // ====== Diagnostic: Firebase Rules Check ======
+        async function checkPublicRules() {
+            const banner = document.getElementById('rules-warning-banner');
+            if (!banner) return;
+            try {
+                const res = await fetch('https://kael-85f70-default-rtdb.firebaseio.com/products.json?shallow=true');
+                banner.classList.toggle('d-none', res.ok);
+            } catch (e) {
+                banner.classList.remove('d-none');
+            }
+        }
+
+        document.getElementById('copy-rules-btn').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(DB_RULES_JSON);
+                toast('success', 'تم نسخ قواعد Firebase بنجاح! الصقها في صفحة Rules واضغط Publish');
+            } catch (e) {
+                Swal.fire({ title: 'انسخ القواعد يدوياً', html: `<pre class="text-start small bg-light p-2 rounded" dir="ltr">${escapeHtml(DB_RULES_JSON)}</pre>`, width: 650 });
+            }
+        });
+        document.getElementById('recheck-rules-btn').addEventListener('click', async () => {
+            await checkPublicRules();
+            const hidden = document.getElementById('rules-warning-banner').classList.contains('d-none');
+            toast(hidden ? 'success' : 'warning', hidden ? 'ممتاز! الصلاحيات مفعلة الآن بشكل سليم.' : 'ما زالت القراءة العامة مرفوضة، تأكد من الضغط على Publish.');
+        });
+
+        // ====== Auth Lifecycle ======
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+            const btn = document.getElementById('login-btn');
+            errEl.classList.add('d-none');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحقق...';
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (err) {
+                errEl.textContent = 'بيانات الدخول غير صحيحة أو الحساب غير مصرح له.';
+                errEl.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt ms-1"></i> دخول إلى لوحة التحكم';
             }
         });
 
-        window.checkLogin = function() {
-            const email = document.getElementById('admin-email').value.trim();
-            const pass = document.getElementById('admin-pass').value;
-            const btn = document.getElementById('login-btn');
-            const errEl = document.getElementById('login-error');
-
-            if (!email || !pass) {
-                errEl.style.display = 'block';
-                errEl.innerText = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
-                return;
-            }
-
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الدخول...';
-            btn.disabled = true;
-            errEl.style.display = 'none';
-
-            signInWithEmailAndPassword(auth, email, pass)
-                .catch(() => {
-                    errEl.style.display = 'block';
-                    errEl.innerText = 'البيانات غير صحيحة أو الحساب غير مسجل.';
-                })
-                .finally(() => {
-                    btn.innerHTML = 'دخول';
-                    btn.disabled = false;
-                });
-        };
-
-        window.logout = function() { signOut(auth); };
+        async function handleLogout() {
+            await signOut(auth);
+        }
+        document.getElementById('logout-btn').addEventListener('click', handleLogout);
+        document.getElementById('mobile-logout-btn').addEventListener('click', handleLogout);
 
         let listenersAttached = false;
-        window.loadData = function() {
-            if (listenersAttached) return;
-            listenersAttached = true;
+        onAuthStateChanged(auth, (user) => {
+            const loginScreen = document.getElementById('login-screen');
+            const dashboard = document.getElementById('admin-dashboard');
+            if (user) {
+                loginScreen.classList.add('d-none');
+                dashboard.classList.remove('d-none');
+                document.getElementById('admin-user-email').textContent = user.email || 'Admin';
+                initAdminUI();
+                const initialHash = window.location.hash.replace('#', '').trim();
+                if (initialHash) switchSection(initialHash);
+                checkPublicRules();
+                if (!listenersAttached) {
+                    attachFirebaseListeners();
+                    listenersAttached = true;
+                }
+            } else {
+                dashboard.classList.add('d-none');
+                loginScreen.classList.remove('d-none');
+            }
+        });
 
-            onValue(sliderRef, async (snapshot) => {
-                let data = snapshot.val();
-                if ((!data || !data.length)) {
-                    try {
-                        const legacySnap = await get(legacySliderRef);
-                        const legacyVal = legacySnap.val();
-                        if (Array.isArray(legacyVal) && legacyVal.length) {
-                            data = legacyVal;
+        // ====== Build Static UI Controls ======
+        function initAdminUI() {
+            const catFilter = document.getElementById('prod-cat-filter');
+            const catBox = document.getElementById('prod-categories-box');
+            if (catFilter && catFilter.options.length <= 1) {
+                Object.keys(CATEGORY_NAMES).forEach(key => {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = CATEGORY_NAMES[key];
+                    catFilter.appendChild(opt);
+                });
+            }
+            if (catBox && !catBox.children.length) {
+                Object.keys(CATEGORY_NAMES).forEach(key => {
+                    const label = document.createElement('label');
+                    label.className = 'cat-pill-check';
+                    label.innerHTML = `<input type="checkbox" class="prod-cat-chk form-check-input m-0" value="${escapeHtml(key)}"> <span>${escapeHtml(CATEGORY_NAMES[key])}</span>`;
+                    catBox.appendChild(label);
+                });
+            }
+            if (!productModalInstance && window.bootstrap && bootstrap.Modal) {
+                productModalInstance = new bootstrap.Modal(document.getElementById('productModal'));
+            }
+        }
+
+        // ====== Firebase Live Listeners ======
+        function attachFirebaseListeners() {
+            onValue(ref(db, 'products'), (snap) => {
+                const val = snap.val();
+                if (!val) {
+                    allProducts = [];
+                } else if (Array.isArray(val)) {
+                    allProducts = val.filter(Boolean);
+                } else {
+                    allProducts = Object.entries(val).map(([k, v]) => Object.assign({ id: k }, v));
+                }
+                allProducts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+                renderProductsTable();
+            });
+
+            onValue(ref(db, 'orders'), (snap) => {
+                const val = snap.val();
+                allOrders = val ? Object.entries(val).map(([k, v]) => Object.assign({ id: k }, v)) : [];
+                allOrders.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+                renderOrdersList();
+            });
+
+            onValue(ref(db, 'promo_codes'), (snap) => {
+                const val = snap.val();
+                allPromos = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
+                renderPromosTable();
+            });
+
+            onValue(ref(db, 'offers_slider'), (snap) => {
+                const val = snap.val();
+                sliderData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                if (!sliderData.length) {
+                    sliderData = [
+                        { title: 'عروض نهاية العام الفاخرة', desc: 'خصومات حصرية وتغليف مجاني لفترة محدودة.', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png' }
+                    ];
+                }
+                renderSlides();
+            });
+
+            onValue(ref(db, 'lucky_wheel'), (snap) => {
+                const val = snap.val();
+                wheelData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                if (!wheelData.length) {
+                    wheelData = [
+                        { name: 'ساعة كلاسيكية', image: 'assets/img/product01.png', originalPrice: '350', wheelPrice: '280', weight: 15, promoCode: '' }
+                    ];
+                }
+                renderWheelProducts();
+            });
+
+            onValue(ref(db, 'store_settings'), (snap) => {
+                const val = snap.val() || {};
+                currentSettings.mapUrl = val.mapUrl || '';
+                currentSettings.transferPhone = val.transferPhone || '0111 311 9058';
+                document.getElementById('map-url-input').value = currentSettings.mapUrl;
+                document.getElementById('transfer-phone-input').value = currentSettings.transferPhone;
+            });
+
+            onValue(ref(db, 'kael_config'), (snap) => {
+                const val = snap.val() || {};
+                document.getElementById('theme-toggle').checked = Boolean(val.seasonal_theme);
+            });
+        }
+
+        // ====== PRODUCTS CRUD ======
+        function getCatLabels(cats) {
+            if (!Array.isArray(cats) || !cats.length) return '<span class="badge bg-light text-muted">عام</span>';
+            return cats.map(c => `<span class="badge bg-light text-dark border ms-1">${escapeHtml(CATEGORY_NAMES[c] || c)}</span>`).join('');
+        }
+
+        function renderProductsTable() {
+            const tbody = document.getElementById('products-table-body');
+            const total = allProducts.length;
+            const inStockCount = allProducts.filter(p => p.inStock !== false && (p.stockQty == null || Number(p.stockQty) > 0)).length;
+            const saleCount = allProducts.filter(p => p.onSale || (Number(p.compareAtPrice) > Number(p.price))).length;
+            const featCount = allProducts.filter(p => p.isFeatured).length;
+
+            document.getElementById('nav-products-count').textContent = total;
+            document.getElementById('kpi-total-prods').textContent = total;
+            document.getElementById('kpi-stock-prods').textContent = inStockCount;
+            document.getElementById('kpi-sale-prods').textContent = saleCount;
+            document.getElementById('kpi-featured-prods').textContent = featCount;
+
+            const q = document.getElementById('prod-search').value.trim().toLowerCase();
+            const cat = document.getElementById('prod-cat-filter').value;
+            const status = document.getElementById('prod-status-filter').value;
+
+            const filtered = allProducts.filter(p => {
+                if (q && !(String(p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q))) return false;
+                if (cat !== 'all' && !(Array.isArray(p.categories) && p.categories.includes(cat))) return false;
+                if (status === 'instock' && p.inStock === false) return false;
+                if (status === 'outofstock' && p.inStock !== false) return false;
+                if (status === 'sale' && !(p.onSale || Number(p.compareAtPrice) > Number(p.price))) return false;
+                if (status === 'new' && !p.isNew) return false;
+                if (status === 'featured' && !p.isFeatured) return false;
+                if (status === 'hidden' && !p.isHidden) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
+                    <div class="mb-2">لا توجد منتجات مطابقة${total === 0 ? ' — يمكنك إضافة منتج جديد أو استيراد منتجات Reflow الآن' : ''}</div>
+                </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => {
+                const hasDiscount = Number(p.compareAtPrice) > Number(p.price);
+                const img = p.image || 'assets/img/logo.png';
+                const qty = p.stockQty != null ? p.stockQty : 'غير محدد';
+                const stockBadge = p.inStock === false
+                    ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">نفذ</button>`
+                    : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">متاح (${escapeHtml(qty)})</button>`;
+
+                const flags = [
+                    hasDiscount || p.onSale ? '<span class="badge bg-danger ms-1">خصم</span>' : '',
+                    p.isNew ? '<span class="badge bg-primary ms-1">جديد</span>' : '',
+                    p.isFeatured ? '<span class="badge bg-warning text-dark ms-1">مميز</span>' : '',
+                    p.isHidden ? '<span class="badge bg-secondary ms-1">مخفي</span>' : ''
+                ].join('');
+
+                return `<tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="${escapeHtml(img)}" class="prod-thumb" alt="${escapeHtml(p.name)}">
+                            <div>
+                                <div class="fw-bold text-dark">${escapeHtml(p.name)}</div>
+                                <small class="text-muted">${p.sku ? 'SKU: ' + escapeHtml(p.sku) : '#' + escapeHtml(p.id)}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${getCatLabels(p.categories)}</td>
+                    <td>
+                        <div class="fw-bold" style="color:#103C2B;">${Number(p.price || 0)} ج.م</div>
+                        ${hasDiscount ? `<small class="text-muted text-decoration-line-through">${Number(p.compareAtPrice)} ج.م</small>` : ''}
+                    </td>
+                    <td>${stockBadge}</td>
+                    <td>${flags || '<span class="text-muted small">-</span>'}</td>
+                    <td class="text-center text-nowrap">
+                        <a href="product.html?id=${encodeURIComponent(p.id)}" target="_blank" class="btn btn-sm btn-light border" title="معاينة"><i class="fas fa-eye"></i></a>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-edit-prod="${escapeHtml(p.id)}" title="تعديل"><i class="fas fa-edit"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-prod="${escapeHtml(p.id)}" title="حذف"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        document.getElementById('prod-search').addEventListener('input', renderProductsTable);
+        document.getElementById('prod-cat-filter').addEventListener('change', renderProductsTable);
+        document.getElementById('prod-status-filter').addEventListener('change', renderProductsTable);
+
+        function refreshGalleryPreview() {
+            const raw = document.getElementById('prod-gallery').value.split('\n').map(s => s.trim()).filter(Boolean);
+            const box = document.getElementById('prod-gallery-preview');
+            box.innerHTML = raw.map((src, i) => `
+                <div class="gallery-preview-chip">
+                    <img src="${escapeHtml(src)}" alt="صورة ${i + 1}">
+                    <button type="button" data-remove-gal="${i}" title="إزالة">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('prod-image').addEventListener('input', (e) => {
+            document.getElementById('prod-main-preview').src = e.target.value.trim() || 'assets/img/logo.png';
+        });
+        document.getElementById('prod-gallery').addEventListener('input', refreshGalleryPreview);
+        document.getElementById('prod-gallery-preview').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-remove-gal]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.removeGal);
+            const list = document.getElementById('prod-gallery').value.split('\n').map(s => s.trim()).filter(Boolean);
+            list.splice(idx, 1);
+            document.getElementById('prod-gallery').value = list.join('\n');
+            refreshGalleryPreview();
+        });
+
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 900;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const ratio = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
                         }
-                    } catch (e) {}
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/webp', 0.78));
+                    };
+                    img.onerror = reject;
+                    img.src = ev.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.getElementById('prod-img-upload').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            toast('info', 'جاري ضغط وتجهيز الصور...');
+            for (const f of files) {
+                try {
+                    const dataUrl = await compressImageFile(f);
+                    const mainInput = document.getElementById('prod-image');
+                    if (!mainInput.value.trim()) {
+                        mainInput.value = dataUrl;
+                        document.getElementById('prod-main-preview').src = dataUrl;
+                    } else {
+                        const gal = document.getElementById('prod-gallery');
+                        gal.value = (gal.value.trim() ? gal.value.trim() + '\n' : '') + dataUrl;
+                        refreshGalleryPreview();
+                    }
+                } catch (err) {
+                    console.error(err);
                 }
-                window.sliderData = Array.isArray(data) ? data : (data ? Object.values(data) : []);
-                window.renderSlides();
+            }
+            e.target.value = '';
+            toast('success', 'تمت إضافة الصور المضغوطة بنجاح');
+        });
+
+        function openProductModal(prod) {
+            initAdminUI();
+            const isEdit = Boolean(prod);
+            document.getElementById('product-modal-title').innerHTML = isEdit
+                ? `<i class="fas fa-edit ms-2 text-warning"></i> تعديل منتج: ${escapeHtml(prod.name)}`
+                : `<i class="fas fa-plus ms-2 text-warning"></i> إضافة منتج جديد`;
+
+            document.getElementById('prod-id').value = isEdit ? prod.id : '';
+            document.getElementById('prod-name').value = isEdit ? (prod.name || '') : '';
+            document.getElementById('prod-sku').value = isEdit ? (prod.sku || '') : '';
+            document.getElementById('prod-price').value = isEdit ? (prod.price || '') : '';
+            document.getElementById('prod-compare-price').value = isEdit && prod.compareAtPrice ? prod.compareAtPrice : '';
+            document.getElementById('prod-stock-qty').value = isEdit && prod.stockQty != null ? prod.stockQty : 10;
+            document.getElementById('prod-instock').checked = isEdit ? (prod.inStock !== false) : true;
+            document.getElementById('prod-isnew').checked = isEdit ? Boolean(prod.isNew) : true;
+            document.getElementById('prod-isfeatured').checked = isEdit ? Boolean(prod.isFeatured) : false;
+            document.getElementById('prod-onsale').checked = isEdit ? Boolean(prod.onSale) : false;
+            document.getElementById('prod-ishidden').checked = isEdit ? Boolean(prod.isHidden) : false;
+            document.getElementById('prod-badge').value = isEdit ? (prod.badge || '') : '';
+            document.getElementById('prod-excerpt').value = isEdit ? (prod.excerpt || '') : '';
+            document.getElementById('prod-description').value = isEdit ? (prod.description || '') : '';
+            document.getElementById('prod-image').value = isEdit ? (prod.image || '') : '';
+            document.getElementById('prod-main-preview').src = (isEdit && prod.image) ? prod.image : 'assets/img/logo.png';
+            document.getElementById('prod-gallery').value = isEdit && Array.isArray(prod.gallery) ? prod.gallery.join('\n') : '';
+            refreshGalleryPreview();
+
+            const selectedCats = isEdit && Array.isArray(prod.categories) ? prod.categories : [];
+            document.querySelectorAll('.prod-cat-chk').forEach(chk => {
+                chk.checked = selectedCats.includes(chk.value);
             });
 
-            onValue(wheelRef, (snapshot) => {
-                const data = snapshot.val();
-                window.wheelData = Array.isArray(data) ? data : (data ? Object.values(data) : []);
-                window.renderWheelProducts();
-            });
+            if (productModalInstance) productModalInstance.show();
+        }
 
-            onValue(settingsRef, (snapshot) => {
-                const data = snapshot.val();
-                if (data && data.mapUrl) {
-                    document.getElementById('map-url-input').value = data.mapUrl;
+        document.getElementById('add-product-btn').addEventListener('click', () => openProductModal(null));
+
+        document.getElementById('products-table-body').addEventListener('click', async (e) => {
+            const editBtn = e.target.closest('[data-edit-prod]');
+            if (editBtn) {
+                const prod = allProducts.find(p => String(p.id) === String(editBtn.dataset.editProd));
+                if (prod) openProductModal(prod);
+                return;
+            }
+            const toggleBtn = e.target.closest('[data-toggle-stock]');
+            if (toggleBtn) {
+                const prod = allProducts.find(p => String(p.id) === String(toggleBtn.dataset.toggleStock));
+                if (!prod) return;
+                const nextState = prod.inStock === false;
+                await update(ref(db, 'products/' + prod.id), { inStock: nextState });
+                toast('success', nextState ? 'تم تفعيل التوافر في المتجر' : 'تم تحويل المنتج إلى نفذ');
+                return;
+            }
+            const delBtn = e.target.closest('[data-del-prod]');
+            if (delBtn) {
+                const id = delBtn.dataset.delProd;
+                const prod = allProducts.find(p => String(p.id) === String(id));
+                const confirmRes = await Swal.fire({
+                    title: 'حذف المنتج؟',
+                    text: `سيتم حذف "${prod ? prod.name : id}" نهائياً من المتجر.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'نعم، احذف',
+                    cancelButtonText: 'إلغاء'
+                });
+                if (confirmRes.isConfirmed) {
+                    await remove(ref(db, 'products/' + id));
+                    toast('success', 'تم حذف المنتج بنجاح');
                 }
+            }
+        });
+
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const existingId = document.getElementById('prod-id').value.trim();
+            const existingProd = existingId ? allProducts.find(p => String(p.id) === existingId) : null;
+            const id = existingId || ('prod_' + Date.now());
+
+            const price = parseFloat(document.getElementById('prod-price').value) || 0;
+            const compareRaw = parseFloat(document.getElementById('prod-compare-price').value);
+            const compareAtPrice = (compareRaw && compareRaw > price) ? compareRaw : null;
+            const stockQty = parseInt(document.getElementById('prod-stock-qty').value, 10);
+            const categories = Array.from(document.querySelectorAll('.prod-cat-chk:checked')).map(c => c.value);
+            const gallery = document.getElementById('prod-gallery').value.split('\n').map(s => s.trim()).filter(Boolean);
+            const image = document.getElementById('prod-image').value.trim() || 'assets/img/product01.png';
+
+            const payload = {
+                id: id,
+                name: document.getElementById('prod-name').value.trim(),
+                sku: document.getElementById('prod-sku').value.trim(),
+                price: price,
+                compareAtPrice: compareAtPrice,
+                stockQty: isNaN(stockQty) ? 10 : stockQty,
+                inStock: document.getElementById('prod-instock').checked,
+                isNew: document.getElementById('prod-isnew').checked,
+                isFeatured: document.getElementById('prod-isfeatured').checked,
+                onSale: document.getElementById('prod-onsale').checked || Boolean(compareAtPrice),
+                isHidden: document.getElementById('prod-ishidden').checked,
+                badge: document.getElementById('prod-badge').value.trim(),
+                excerpt: document.getElementById('prod-excerpt').value.trim(),
+                description: document.getElementById('prod-description').value.trim(),
+                categories: categories,
+                image: image,
+                gallery: gallery,
+                createdAt: existingProd && existingProd.createdAt ? existingProd.createdAt : Date.now()
+            };
+
+            const btn = document.getElementById('save-product-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            try {
+                await set(ref(db, 'products/' + id), payload);
+                if (productModalInstance) productModalInstance.hide();
+                toast('success', existingId ? 'تم تحديث بيانات المنتج' : 'تمت إضافة المنتج الجديد للمتجر');
+            } catch (err) {
+                Swal.fire('خطأ في الحفظ', 'تأكد من صلاحيات قاعدة البيانات أو حجم الصور.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ المنتج';
+            }
+        });
+
+        // ====== Reflow One-Click Importer ======
+        document.getElementById('import-reflow-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('import-reflow-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الاستيراد...';
+            try {
+                const res = await fetch('https://api.reflowhq.com/v2/projects/1911270116/products?perpage=50');
+                const json = await res.json();
+                const list = Array.isArray(json.data) ? json.data : [];
+                if (!list.length) {
+                    toast('info', 'لم يتم العثور على منتجات في Reflow');
+                    return;
+                }
+                const updates = {};
+                let imported = 0;
+                const aliases = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryAliases) || {};
+                list.forEach((item, idx) => {
+                    const pid = String(item.id);
+                    const isReflowObj = item.object === 'product';
+                    const mediaImgs = Array.isArray(item.media)
+                        ? item.media.map(m => m && m.src && (m.src.lg || m.src.md || m.src.sm || (typeof m.src === 'string' ? m.src : ''))).filter(Boolean)
+                        : [];
+                    const mainImg = (item.image && (item.image.lg || item.image.md || item.image.sm)) || mediaImgs[0] || 'assets/img/product01.png';
+                    const gallery = mediaImgs.filter(src => src !== mainImg);
+                    const rawCats = Array.isArray(item.categories) ? item.categories : [];
+                    const cats = rawCats.map(c => {
+                        if (c && typeof c === 'object' && c.id != null) return String(c.id);
+                        const raw = String(c && typeof c === 'object' ? (c.slug || c.name || '') : (c || '')).trim();
+                        return aliases[raw.toLowerCase()] || raw;
+                    }).filter(Boolean);
+
+                    const priceVal = isReflowObj ? ((Number(item.price) || 0) / 100) : (Number(item.price) || 0);
+                    const compareAtVal = (item.on_sale && item.on_sale.enabled && item.on_sale.original_price)
+                        ? ((Number(item.on_sale.original_price) || 0) / 100)
+                        : null;
+                    const saleFlag = Boolean((item.on_sale && (item.on_sale === true || item.on_sale.enabled)) || cats.includes('52135929') || (compareAtVal && compareAtVal > priceVal));
+                    const cleanDesc = String(item.description_html || item.excerpt || '')
+                        .replace(/<br\s*\/?>/gi, '\n')
+                        .replace(/<\/p>/gi, '\n')
+                        .replace(/<[^>]+>/g, '')
+                        .replace(/\n{3,}/g, '\n\n')
+                        .trim();
+
+                    updates['products/' + pid] = {
+                        id: pid,
+                        name: item.name || 'منتج كايل',
+                        sku: item.sku || '',
+                        price: priceVal || 100,
+                        compareAtPrice: (compareAtVal && compareAtVal > priceVal) ? compareAtVal : null,
+                        stockQty: item.inventory_quantity != null ? Number(item.inventory_quantity) : 10,
+                        inStock: item.in_stock !== false,
+                        isNew: cats.includes('74607950') || idx < 2,
+                        isFeatured: cats.includes('52135929') || idx === 0,
+                        onSale: saleFlag,
+                        isHidden: false,
+                        badge: '',
+                        excerpt: item.excerpt || '',
+                        description: cleanDesc,
+                        categories: cats,
+                        image: mainImg,
+                        gallery: gallery,
+                        createdAt: Date.now() - (idx * 1000)
+                    };
+                    imported++;
+                });
+                await update(ref(db), updates);
+                toast('success', `تم استيراد ${imported} منتجات بنجاح من Reflow`);
+            } catch (err) {
+                Swal.fire('تعذر الاستيراد', 'تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-cloud-download-alt ms-1"></i> استيراد منتجات Reflow';
+            }
+        });
+
+        // ====== ORDERS MANAGEMENT ======
+        function renderOrdersList() {
+            const container = document.getElementById('orders-list-container');
+            const newCount = allOrders.filter(o => (o.status || 'جديد') === 'جديد').length;
+            document.getElementById('nav-new-orders-count').textContent = newCount;
+
+            const q = document.getElementById('order-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('order-status-filter').value;
+
+            const filtered = allOrders.filter(o => {
+                const st = o.status || 'جديد';
+                if (statusFilter !== 'all' && st !== statusFilter) return false;
+                if (q) {
+                    const hay = `${o.id} ${o.customerName || ''} ${o.phone || ''} ${o.city || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
             });
 
-            onValue(configRef, (snapshot) => {
-                const data = snapshot.val();
-                document.getElementById('theme-toggle').checked = Boolean(data && data.seasonal_theme);
-            });
-        };
+            if (!filtered.length) {
+                container.innerHTML = '<div class="admin-card text-center py-5 text-muted">لا توجد طلبات مطابقة حالياً</div>';
+                return;
+            }
 
-        window.renderSlides = function() {
+            const statusColors = {
+                'جديد': 'danger',
+                'قيد التجهيز': 'warning text-dark',
+                'تم الشحن': 'info text-dark',
+                'مكتمل': 'success',
+                'ملغي': 'secondary'
+            };
+
+            container.innerHTML = filtered.map(o => {
+                const st = o.status || 'جديد';
+                const badgeCls = statusColors[st] || 'primary';
+                const itemsHtml = Array.isArray(o.items) ? o.items.map(it =>
+                    `<li class="d-flex justify-content-between small py-1 border-bottom border-light">
+                        <span>${escapeHtml(it.name)} × <strong>${Number(it.qty || 1)}</strong></span>
+                        <span class="fw-bold">${Number(it.price || 0) * Number(it.qty || 1)} ج.م</span>
+                    </li>`
+                ).join('') : '';
+
+                const cleanPhone = String(o.phone || '').replace(/[^0-9]/g, '');
+                const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
+                const waText = encodeURIComponent(`مرحباً ${o.customerName || ''}، بخصوص طلبك رقم ${o.id} من متجر كايل، حالته الآن: ${st}.`);
+
+                return `<div class="admin-card">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+                        <div>
+                            <span class="badge bg-${badgeCls} ms-2">${escapeHtml(st)}</span>
+                            <strong dir="ltr">${escapeHtml(o.id)}</strong>
+                            <small class="text-muted me-2">${o.date ? new Date(o.date).toLocaleString('ar-EG') : ''}</small>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <select class="form-select form-select-sm" style="width:auto;" data-order-status="${escapeHtml(o.id)}">
+                                ${['جديد', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'].map(opt =>
+                                    `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`
+                                ).join('')}
+                            </select>
+                            ${waPhone ? `<a href="https://wa.me/${escapeHtml(waPhone)}?text=${waText}" target="_blank" class="btn btn-sm btn-success fw-bold"><i class="fab fa-whatsapp ms-1"></i> واتساب</a>` : ''}
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-del-order="${escapeHtml(o.id)}"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-5 small">
+                            <div><strong>العميل:</strong> ${escapeHtml(o.customerName)}</div>
+                            <div><strong>الهاتف:</strong> <span dir="ltr">${escapeHtml(o.phone)}</span></div>
+                            <div><strong>العنوان:</strong> ${escapeHtml(o.city)} - ${escapeHtml(o.address)}</div>
+                            ${o.landmark ? `<div><strong>علامة مميزة:</strong> ${escapeHtml(o.landmark)}</div>` : ''}
+                            <div><strong>الدفع:</strong> ${escapeHtml(o.paymentMethod || 'عند الاستلام')}</div>
+                            ${o.packaging && o.packaging.enabled ? `<div class="mt-1 text-primary fw-bold"><i class="fas fa-gift ms-1"></i> تغليف خاص: ${escapeHtml(o.packaging.boxType || '')} (${escapeHtml(o.packaging.giftText || 'بدون نص')})</div>` : ''}
+                            ${o.notes ? `<div class="mt-1 text-muted"><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ''}
+                        </div>
+                        <div class="col-md-7">
+                            <ul class="list-unstyled mb-2">${itemsHtml}</ul>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 rounded small">
+                                <span>${o.promoCode ? `كوبون (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م` : 'بدون كوبون خصم'}</span>
+                                <strong class="fs-6" style="color:#103C2B;">الإجمالي: ${Number(o.total || 0)} ج.م</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('order-search').addEventListener('input', renderOrdersList);
+        document.getElementById('order-status-filter').addEventListener('change', renderOrdersList);
+
+        document.getElementById('orders-list-container').addEventListener('change', async (e) => {
+            const sel = e.target.closest('[data-order-status]');
+            if (!sel) return;
+            await update(ref(db, 'orders/' + sel.dataset.orderStatus), { status: sel.value });
+            toast('success', 'تم تحديث حالة الطلب');
+        });
+        document.getElementById('orders-list-container').addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-del-order]');
+            if (!btn) return;
+            const res = await Swal.fire({ title: 'حذف الطلب؟', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' });
+            if (res.isConfirmed) {
+                await remove(ref(db, 'orders/' + btn.dataset.delOrder));
+                toast('success', 'تم حذف الطلب');
+            }
+        });
+
+        // ====== PROMO CODES ======
+        function renderPromosTable() {
+            document.getElementById('nav-promos-count').textContent = allPromos.length;
+            const tbody = document.getElementById('promos-table-body');
+            if (!allPromos.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">لا توجد كوبونات مضافة بعد</td></tr>';
+                return;
+            }
+            tbody.innerHTML = allPromos.map(pr => `
+                <tr>
+                    <td class="fw-bold" dir="ltr">${escapeHtml(pr.code)}</td>
+                    <td>${pr.type === 'fixed' ? 'مبلغ ثابت (ج.م)' : 'نسبة مئوية (%)'}</td>
+                    <td class="fw-bold">${Number(pr.value || 0)} ${pr.type === 'fixed' ? 'ج.م' : '%'}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm ${pr.active !== false ? 'btn-success' : 'btn-outline-secondary'}" data-toggle-promo="${escapeHtml(pr.code)}">
+                            ${pr.active !== false ? 'نشط' : 'متوقف'}
+                        </button>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-promo="${escapeHtml(pr.code)}"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('add-promo-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawCode = document.getElementById('promo-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+            const type = document.getElementById('promo-type-input').value;
+            const value = parseFloat(document.getElementById('promo-value-input').value) || 0;
+            const active = document.getElementById('promo-active-input').checked;
+            if (!rawCode || value <= 0) {
+                toast('warning', 'أدخل كوداً صحيحاً وقيمة أكبر من صفر');
+                return;
+            }
+            await set(ref(db, 'promo_codes/' + rawCode), { code: rawCode, type, value, active });
+            e.target.reset();
+            document.getElementById('promo-active-input').checked = true;
+            toast('success', `تم حفظ الكوبون ${rawCode}`);
+        });
+
+        document.getElementById('promos-table-body').addEventListener('click', async (e) => {
+            const tog = e.target.closest('[data-toggle-promo]');
+            if (tog) {
+                const code = tog.dataset.togglePromo;
+                const found = allPromos.find(p => p.code === code);
+                if (found) {
+                    await update(ref(db, 'promo_codes/' + code), { active: found.active === false });
+                    toast('success', 'تم تحديث حالة الكوبون');
+                }
+                return;
+            }
+            const del = e.target.closest('[data-del-promo]');
+            if (del) {
+                await remove(ref(db, 'promo_codes/' + del.dataset.delPromo));
+                toast('success', 'تم حذف الكوبون');
+            }
+        });
+
+        // ====== SLIDER EDITOR ======
+        function renderSlides() {
             const container = document.getElementById('slides-container');
-            container.innerHTML = '';
-            if (!window.sliderData.length) {
-                container.innerHTML = '<p class="text-muted text-center py-3">لا توجد شرائح مضافة حالياً. اضغط "إضافة عرض جديد" للبدء.</p>';
-                return;
-            }
-            window.sliderData.forEach((slide, index) => {
-                const imgSrc = escapeAttr(slide.img || 'assets/img/product01.png');
-                const html = `
-                    <div class="slide-item">
-                        <span class="delete-slide" title="حذف الشريحة" onclick="deleteSlide(${index})"><i class="fas fa-trash"></i></span>
-                        <div class="row align-items-end">
-                            <div class="col-md-5 mb-2">
-                                <label class="form-label fw-bold">العنوان</label>
-                                <input type="text" class="form-control s-title text-end" value="${escapeAttr(slide.title)}">
-                            </div>
-                            <div class="col-md-5 mb-2">
-                                <label class="form-label fw-bold">رابط الصورة</label>
-                                <input type="text" class="form-control s-img text-end" dir="ltr" value="${escapeAttr(slide.img)}" placeholder="assets/img/product01.png" oninput="this.closest('.slide-item').querySelector('.img-thumb-preview').src = this.value || 'assets/img/logo.png'">
-                            </div>
-                            <div class="col-md-2 mb-2 text-center">
-                                <img src="${imgSrc}" class="img-thumb-preview" alt="Preview" onerror="this.src='assets/img/logo.png'">
-                            </div>
-                            <div class="col-md-8 mb-2">
-                                <label class="form-label fw-bold">الوصف</label>
-                                <input type="text" class="form-control s-desc text-end" value="${escapeAttr(slide.desc)}">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">تاريخ انتهاء العرض (اختياري)</label>
-                                <input type="datetime-local" class="form-control s-date" value="${escapeAttr(slide.endDate)}">
-                            </div>
+            container.innerHTML = sliderData.map((s, i) => `
+                <div class="slide-item">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">شريحة رقم ${i + 1}</h6>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-slide="${i}"><i class="fas fa-trash"></i> حذف</button>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">عنوان العرض</label>
+                            <input type="text" class="form-control s-title" value="${escapeHtml(s.title)}">
                         </div>
-                    </div>`;
-                container.insertAdjacentHTML('beforeend', html);
-            });
-        };
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">تاريخ انتهاء العداد (ISO)</label>
+                            <input type="text" class="form-control s-end text-start" dir="ltr" value="${escapeHtml(s.endDate || '2026-12-31T23:59:59')}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">الوصف</label>
+                            <input type="text" class="form-control s-desc" value="${escapeHtml(s.desc)}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">رابط الصورة</label>
+                            <input type="text" class="form-control s-img text-start" dir="ltr" value="${escapeHtml(s.img || 'assets/img/banner_img_01.png')}">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
 
-        window.addSlide = function() {
-            window.sliderData.push({ title: '', desc: '', img: 'assets/img/product01.png', endDate: '' });
-            window.renderSlides();
-        };
+        document.getElementById('add-slide-btn').addEventListener('click', () => {
+            sliderData.push({ title: 'عرض جديد', desc: 'تفاصيل العرض الخاص', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png' });
+            renderSlides();
+        });
+        document.getElementById('slides-container').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-del-slide]');
+            if (!btn) return;
+            sliderData.splice(Number(btn.dataset.delSlide), 1);
+            renderSlides();
+        });
+        document.getElementById('save-slider-btn').addEventListener('click', async () => {
+            const nextSlides = Array.from(document.querySelectorAll('#slides-container .slide-item')).map(el => ({
+                title: el.querySelector('.s-title').value.trim(),
+                desc: el.querySelector('.s-desc').value.trim(),
+                endDate: el.querySelector('.s-end').value.trim(),
+                img: el.querySelector('.s-img').value.trim() || 'assets/img/banner_img_01.png'
+            }));
+            sliderData = nextSlides;
+            await set(ref(db, 'offers_slider'), sliderData);
+            toast('success', 'تم حفظ السلايدر بنجاح');
+        });
 
-        window.deleteSlide = function(index) {
-            window.sliderData.splice(index, 1);
-            window.renderSlides();
-        };
-
-        window.saveData = function() {
-            const nextSlides = [];
-            document.querySelectorAll('#slides-container .slide-item').forEach((slide) => {
-                nextSlides.push({
-                    title: slide.querySelector('.s-title').value.trim(),
-                    desc: slide.querySelector('.s-desc').value.trim(),
-                    img: slide.querySelector('.s-img').value.trim() || 'assets/img/product01.png',
-                    endDate: slide.querySelector('.s-date').value
-                });
-            });
-            window.sliderData = nextSlides;
-
-            const btn = document.getElementById('save-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
-            btn.disabled = true;
-
-            set(sliderRef, window.sliderData)
-                .then(() => {
-                    const msg = document.getElementById('save-msg');
-                    msg.style.display = 'inline-block';
-                    setTimeout(() => { msg.style.display = 'none'; }, 3500);
-                })
-                .catch(() => {
-                    alert("فشل الحفظ: تأكد من تسجيل الدخول ومن صلاحيات Firebase Database Rules.");
-                })
-                .finally(() => {
-                    btn.innerHTML = originalText;
-                    btn.disabled = false;
-                });
-        };
-
-        window.renderWheelProducts = function() {
+        // ====== LUCKY WHEEL EDITOR ======
+        function renderWheelProducts() {
             const container = document.getElementById('wheel-products-container');
-            if (!container) return;
-            container.innerHTML = '';
-            if (!window.wheelData.length) {
-                container.innerHTML = '<p class="text-muted text-center py-3">لا توجد عناصر في العجلة حالياً. اضغط "إضافة منتج / كوبون".</p>';
-                return;
-            }
-            window.wheelData.forEach((item, index) => {
-                const imgSrc = escapeAttr(item.image || 'assets/img/logo.png');
-                const html = `
-                    <div class="slide-item" style="border-right: 4px solid #C5A059;">
-                        <span class="delete-slide" title="حذف العنصر" onclick="deleteWheelProduct(${index})"><i class="fas fa-trash"></i></span>
-                        <div class="row align-items-end">
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">اسم المنتج / الجائزة</label>
-                                <input type="text" class="form-control wp-name text-end" value="${escapeAttr(item.name)}">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">رابط الصورة</label>
-                                <input type="text" class="form-control wp-image text-end" dir="ltr" value="${escapeAttr(item.image)}" placeholder="assets/img/product01.png" oninput="this.closest('.slide-item').querySelector('.img-thumb-preview').src = this.value || 'assets/img/logo.png'">
-                            </div>
-                            <div class="col-md-3 mb-2">
-                                <label class="form-label fw-bold">كود الخصم (Reflow)</label>
-                                <input type="text" class="form-control wp-promo text-end" value="${escapeAttr(item.promoCode)}" placeholder="WHEEL50" dir="ltr" style="font-weight:bold; color:#C5A059;">
-                            </div>
-                            <div class="col-md-1 mb-2 text-center">
-                                <img src="${imgSrc}" class="img-thumb-preview" alt="Preview" onerror="this.src='assets/img/logo.png'">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">السعر الأصلي</label>
-                                <input type="text" class="form-control wp-original text-end" value="${escapeAttr(item.originalPrice)}">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">سعر العجلة (المخفض)</label>
-                                <input type="text" class="form-control wp-wheel text-end" value="${escapeAttr(item.wheelPrice)}">
-                            </div>
-                            <div class="col-md-4 mb-2">
-                                <label class="form-label fw-bold">نسبة الظهور (%)</label>
-                                <input type="number" class="form-control wp-weight text-end" value="${escapeAttr(item.weight || 10)}" min="1" max="100">
-                            </div>
+            container.innerHTML = wheelData.map((w, i) => `
+                <div class="slide-item">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">جائزة رقم ${i + 1}</h6>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-del-wheel="${i}"><i class="fas fa-trash"></i> حذف</button>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">اسم المنتج / الجائزة</label>
+                            <input type="text" class="form-control wp-name" value="${escapeHtml(w.name)}">
                         </div>
-                    </div>`;
-                container.insertAdjacentHTML('beforeend', html);
-            });
-        };
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">رابط الصورة</label>
+                            <input type="text" class="form-control wp-image text-start" dir="ltr" value="${escapeHtml(w.image || 'assets/img/product01.png')}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">كود الخصم الفوري</label>
+                            <input type="text" class="form-control wp-promo text-start" dir="ltr" value="${escapeHtml(w.promoCode)}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">السعر الأصلي</label>
+                            <input type="text" class="form-control wp-original" value="${escapeHtml(w.originalPrice)}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">سعر العجلة (المخفض)</label>
+                            <input type="text" class="form-control wp-wheel" value="${escapeHtml(w.wheelPrice)}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">نسبة الظهور (%)</label>
+                            <input type="number" class="form-control wp-weight" min="1" max="100" value="${escapeHtml(w.weight || 10)}">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
 
-        window.addWheelProduct = function() {
-            window.wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '' });
-            window.renderWheelProducts();
-        };
+        document.getElementById('add-wheel-btn').addEventListener('click', () => {
+            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '' });
+            renderWheelProducts();
+        });
+        document.getElementById('wheel-products-container').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-del-wheel]');
+            if (!btn) return;
+            wheelData.splice(Number(btn.dataset.delWheel), 1);
+            renderWheelProducts();
+        });
+        document.getElementById('save-wheel-btn').addEventListener('click', async () => {
+            const nextWheel = Array.from(document.querySelectorAll('#wheel-products-container .slide-item')).map(el => ({
+                name: el.querySelector('.wp-name').value.trim(),
+                image: el.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
+                originalPrice: el.querySelector('.wp-original').value.trim(),
+                wheelPrice: el.querySelector('.wp-wheel').value.trim(),
+                weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
+                promoCode: el.querySelector('.wp-promo').value.trim()
+            }));
+            wheelData = nextWheel;
+            await set(ref(db, 'lucky_wheel'), wheelData);
+            toast('success', 'تم حفظ عجلة الحظ بنجاح');
+        });
 
-        window.deleteWheelProduct = function(index) {
-            window.wheelData.splice(index, 1);
-            window.renderWheelProducts();
-        };
-
-        window.saveWheelData = function() {
-            const nextWheel = [];
-            document.querySelectorAll('#wheel-products-container .slide-item').forEach((item) => {
-                nextWheel.push({
-                    name: item.querySelector('.wp-name').value.trim(),
-                    image: item.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
-                    originalPrice: item.querySelector('.wp-original').value.trim(),
-                    wheelPrice: item.querySelector('.wp-wheel').value.trim(),
-                    weight: parseInt(item.querySelector('.wp-weight').value, 10) || 10,
-                    promoCode: item.querySelector('.wp-promo').value.trim()
-                });
-            });
-            window.wheelData = nextWheel;
-
-            const btn = document.getElementById('save-wheel-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
-            btn.disabled = true;
-
-            set(wheelRef, window.wheelData)
-                .then(() => {
-                    const msg = document.getElementById('save-wheel-msg');
-                    msg.style.display = 'inline-block';
-                    setTimeout(() => { msg.style.display = 'none'; }, 3500);
-                })
-                .catch(() => {
-                    alert("فشل الحفظ: تأكد من الصلاحيات.");
-                })
-                .finally(() => {
-                    btn.innerHTML = originalText;
-                    btn.disabled = false;
-                });
-        };
-
-        window.saveSettings = function() {
+        // ====== SETTINGS ======
+        document.getElementById('save-settings-btn').addEventListener('click', async () => {
             const isThemeActive = document.getElementById('theme-toggle').checked;
             const mapUrl = document.getElementById('map-url-input').value.trim();
+            const transferPhone = document.getElementById('transfer-phone-input').value.trim() || '0111 311 9058';
             const btn = document.getElementById('save-settings-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
             btn.disabled = true;
-
-            Promise.all([
-                set(settingsRef, { mapUrl: mapUrl }),
-                set(configRef, { seasonal_theme: isThemeActive })
-            ])
-            .then(() => {
-                const msg = document.getElementById('save-settings-msg');
-                msg.style.display = 'inline-block';
-                setTimeout(() => { msg.style.display = 'none'; }, 3500);
-            })
-            .catch(() => {
-                alert("فشل الحفظ: تأكد من الصلاحيات.");
-            })
-            .finally(() => {
-                btn.innerHTML = originalText;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            try {
+                await Promise.all([
+                    update(ref(db, 'store_settings'), { mapUrl, transferPhone }),
+                    update(ref(db, 'kael_config'), { seasonal_theme: isThemeActive })
+                ]);
+                toast('success', 'تم حفظ الإعدادات وتحديث الثيم بنجاح');
+            } catch (err) {
+                Swal.fire('فشل الحفظ', 'تأكد من صلاحيات الحساب.', 'error');
+            } finally {
                 btn.disabled = false;
-            });
-        };
+                btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ الإعدادات';
+            }
+        });
     </script>
-
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="assets/js/lylix-config.js"></script>
-    <script src="assets/js/lylix-core.js"></script>
 </body>
+
 </html>

@@ -52,21 +52,21 @@
             overflow-x: hidden;
         }
 
-        /* World Cup 2026 Seasonal Theme compatibility */
-        body.theme-wc2026 {
+        /* Year-End Sale Seasonal Theme compatibility */
+        body.theme-yearend {
             background:
-                radial-gradient(circle at 20% 15%, rgba(200, 255, 0, 0.14) 0%, transparent 42%),
-                radial-gradient(circle at 80% 85%, rgba(120, 40, 200, 0.25) 0%, transparent 48%),
-                linear-gradient(155deg, #0d011a 0%, #1a0633 55%, #090112 100%);
+                radial-gradient(circle at 20% 15%, rgba(244, 212, 131, 0.18) 0%, transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(197, 160, 89, 0.18) 0%, transparent 48%),
+                linear-gradient(155deg, #0d1612 0%, #191208 55%, #07120d 100%);
         }
 
-        body.theme-wc2026 .bio-avatar-ring {
-            border-color: #c8ff00;
-            box-shadow: 0 0 30px rgba(200, 255, 0, 0.28);
+        body.theme-yearend .bio-avatar-ring {
+            border-color: #f4d483;
+            box-shadow: 0 0 30px rgba(244, 212, 131, 0.35);
         }
 
-        body.theme-wc2026 .verified-badge {
-            color: #c8ff00;
+        body.theme-yearend .verified-badge {
+            color: #f4d483;
         }
 
         .heylink-shell {
@@ -697,8 +697,8 @@
         const db = getDatabase(app);
 
         onValue(ref(db, 'kael_config/seasonal_theme'), (snapshot) => {
-            if (snapshot.val() === true) document.body.classList.add('theme-wc2026');
-            else document.body.classList.remove('theme-wc2026');
+            if (snapshot.val() === true) document.body.classList.add('theme-yearend');
+            else document.body.classList.remove('theme-yearend');
         });
     </script>
 </body>

@@ -7,7 +7,6 @@
     <title>Kael</title>
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.reflowhq.com/v2/toolkit.min.css">
     <link rel="stylesheet" href="assets/css/FontAwesome.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal&amp;display=swap">
     <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
@@ -344,7 +343,6 @@
                     </div>
                 </div>
             </div>
-            </div>
             
             <!-- Trust Badges -->
             <div class="row mt-4 text-center justify-content-center">
@@ -400,7 +398,7 @@
                         
                     </div>
                         <div class="col">
-                            <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="10" data-reflow-order="date_desc" data-reflow-category="74607950" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
+                            <div id="kael-new-arrivals" class="kael-products-grid"></div>
                         </div>
                     </div>
                 </div>
@@ -519,7 +517,11 @@
     </div>
 </div>
     <div class="container">
-        <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="10" data-reflow-order="date_desc" data-reflow-category="52135929" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-tags ms-2" style="color: var(--kael-gold, #C5A059);"></i> عروض وخصومات مميزة</h4>
+            <a href="offers.html" class="btn btn-sm btn-gold-kael">عرض كل الخصومات</a>
+        </div>
+        <div id="kael-sale-products" class="kael-products-grid"></div>
     </div>
 <script>
   $(document).ready(function(){
@@ -635,7 +637,6 @@
         </div>
     </footer>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="https://cdn.reflowhq.com/v2/toolkit.min.js" data-reflow-project="1911270116" data-reflow-locale="assets/js/ar.json"></script>
     <script src="assets/js/bs-init.js"></script>
     <script src="assets/js/jquery.zoom.min.js"></script>
     <script src="assets/js/main.js"></script>
@@ -792,6 +793,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
+    <script src="assets/js/kael-store.js"></script>
     <script src="assets/js/lucky-wheel.js"></script>
 </body>
 </html>

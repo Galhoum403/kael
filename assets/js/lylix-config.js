@@ -11,6 +11,7 @@ const LylixConfig = {
 
     // 2. Contact Information
     phone: "0111 311 9058",
+    transferNumber: "0111 311 9058",
     email: "info@kael.com",
     address: "القاهرة، مصر",
     whatsappNumber: "201113119058",

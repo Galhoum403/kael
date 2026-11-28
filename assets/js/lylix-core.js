@@ -165,39 +165,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     }
 
-    // Populate Shop Category Dropdown Filter (Reflow v2 returns { value: [...] })
+    // Populate Shop Category Dropdown Filter (Static Kael names + Reflow API fallback)
     const selectEl = document.getElementById('lylix-category-select');
-    if (selectEl) {
-        try {
-            const response = await fetch('https://api.reflowhq.com/v2/projects/' + LylixConfig.reflowProjectID + '/categories');
-            const payload = await response.json();
-            const categories = Array.isArray(payload) ? payload : (payload.value || []);
-
-            const addOption = (cat, prefix) => {
-                const option = document.createElement('option');
-                option.value = String(cat.id);
-                const mappedName = getCategoryDisplayName(cat.id) || (cat.name === 'topsale' ? 'عروض مميزة' : cat.name);
-                option.textContent = (prefix ? prefix + ' ' : '') + mappedName;
-                if (resolvedCategoryId && String(resolvedCategoryId) === String(cat.id)) {
-                    option.selected = true;
-                }
-                selectEl.appendChild(option);
-            };
-
-            categories.forEach(cat => {
-                addOption(cat, '');
-                if (Array.isArray(cat.subcategories)) {
-                    cat.subcategories.forEach(sub => addOption(sub, '↳'));
-                }
-            });
-        } catch (e) {
-            console.error('Error fetching categories:', e);
-        }
-
-        selectEl.addEventListener('change', function() {
-            const val = this.value;
-            if (!val) window.location.href = 'shop.html';
-            else window.location.href = 'shop.html?category=' + encodeURIComponent(val);
+    if (selectEl && !selectEl.dataset.populatedByStore) {
+        selectEl.dataset.populatedByStore = 'true';
+        const knownCategories = [
+            { id: '52135929', name: 'عروض مميزة وتخفيضات' },
+            { id: '74607950', name: 'وصل حديثاً' },
+            { id: '766123984', name: 'هدايا أعياد الميلاد' },
+            { id: '780330277', name: 'هدايا زواج وخطوبة' },
+            { id: '601704586', name: 'تجهيز عرائس' },
+            { id: '607399455', name: 'هدايا سبوع ومواليد' },
+            { id: '1052647750', name: 'هدايا التخرج' },
+            { id: '865502379', name: 'هدايا ذكرى سنوية' },
+            { id: '1237856653', name: 'هدايا رجالي' },
+            { id: '1243649810', name: 'هدايا نسائي' },
+            { id: '1333493095', name: 'هدايا أطفال' },
+            { id: '1152034393', name: 'ساعات فاخرة' },
+            { id: '1501892014', name: 'إكسسوارات' },
+            { id: '1524486963', name: 'هدايا مخصصة بالاسم' }
+        ];
+        knownCategories.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.id;
+            option.textContent = cat.name;
+            if (resolvedCategoryId && String(resolvedCategoryId) === cat.id) {
+                option.selected = true;
+            }
+            selectEl.appendChild(option);
         });
     }
 
@@ -526,6 +521,26 @@ document.addEventListener('DOMContentLoaded', async function() {
         document.querySelectorAll('[data-open-wishlist]').forEach(el => {
             el.addEventListener('click', openWishlistModal);
         });
+
+        window.KaelWishlist = {
+            load: loadWishlist,
+            has: (name) => loadWishlist().some(x => x.name === name),
+            toggle: (item) => {
+                if (!item || !item.name) return false;
+                let list = loadWishlist();
+                const exists = list.some(x => x.name === item.name);
+                if (exists) list = list.filter(x => x.name !== item.name);
+                else list.push({
+                    name: String(item.name).trim(),
+                    price: item.price ? String(item.price).trim() : '',
+                    image: item.image || 'assets/img/logo.png'
+                });
+                saveWishlist(list);
+                syncAllHeartButtons();
+                return !exists;
+            },
+            sync: syncAllHeartButtons
+        };
     }
 
     // I. Product Card Enhancement (WhatsApp Circle + Wishlist Heart via single MutationObserver)
@@ -623,7 +638,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         floatWa.href = waMainHref;
     }
 
-    // K. Unified Seasonal Theme Sync (World Cup 2026) across ALL Storefront & Bio pages
+    // K. Unified Seasonal Theme Sync (Year-End Sale) across ALL Storefront & Bio pages
     if (!isAdminPage) {
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js')
             .then(fa => import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js').then(fd => {
@@ -636,7 +651,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 try { app = fa.initializeApp(cfg, 'kaelThemeSync'); } catch (e) { app = fa.getApp('kaelThemeSync'); }
                 const db = fd.getDatabase(app);
                 fd.onValue(fd.ref(db, 'kael_config/seasonal_theme'), snap => {
-                    document.body.classList.toggle('theme-wc2026', snap.val() === true);
+                    document.body.classList.toggle('theme-yearend', snap.val() === true);
                 });
             }))
             .catch(() => {});

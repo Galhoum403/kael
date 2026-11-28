@@ -7,7 +7,6 @@
     <title>Kael</title>
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.reflowhq.com/v2/toolkit.min.css">
     <link rel="stylesheet" href="assets/css/FontAwesome.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal&amp;display=swap">
     <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
@@ -242,7 +241,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 </div>
             </div>
 
-            <div data-reflow-type="shopping-cart"></div>
+            <div id="kael-cart-app"></div>
         </div>
     </div>
 
@@ -340,7 +339,6 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
     </footer>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="https://cdn.reflowhq.com/v2/toolkit.min.js" data-reflow-project="1911270116" data-reflow-locale="assets/js/ar.json"></script>
     <script src="assets/js/bs-init.js"></script>
     <script src="assets/js/jquery.zoom.min.js"></script>
     <script src="assets/js/main.js"></script>
@@ -413,39 +411,31 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 });
 
                 let code = 'PKG-' + Math.random().toString(36).substr(2, 4).toUpperCase();
-                let pkgText = "كود التغليف: " + code + "\\nالنوع: " + boxName + "\\nالإضافات: " + (addons.length > 0 ? addons.join(' + ') : 'بدون') + "\\nإجمالي التغليف: " + currentTotal + " ج.م";
-
-                set(ref(db, 'custom_packaging/' + code), {
+                const pkgPayload = {
                     code: code,
                     boxName: boxName,
                     addons: addons.length > 0 ? addons.join(' + ') : 'بدون',
                     totalPrice: currentTotal,
                     date: new Date().toISOString()
-                }).then(() => {
-                    $('#customPackagingModal').modal('hide');
-                    $('#pkg-success-msg').html('✅ تم حفظ تفاصيل تغليفك الفاخر! (كود التغليف: <b style="color:#C5A059; font-size:1.2em;">' + code + '</b>)<br>انسخ هذا الكود والصقه في خانة <b>(ملاحظات للمندوب)</b> بالأسفل لضمان تنفيذه.').slideDown();
-                    
-                    // Attempt auto-fill Reflow Note if exists
-                    setTimeout(() => {
-                        let noteInput = document.querySelector('textarea[name="note"]');
-                        if(noteInput) {
-                            noteInput.value = pkgText + '\\n\\n' + noteInput.value;
-                            noteInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                    }, 500);
-                }).catch((error) => {
-                    alert("حدث خطأ في السيرفر، تأكد من الاتصال.");
-                });
+                };
+
+                localStorage.setItem('kael_packaging_selection', JSON.stringify(pkgPayload));
+                set(ref(db, 'custom_packaging/' + code), pkgPayload).catch(() => {});
+
+                $('#customPackagingModal').modal('hide');
+                $('#pkg-success-msg').html('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: <b style="color:#C5A059; font-size:1.15em;">' + code + '</b>)').slideDown();
+                if (window.KaelStore && window.KaelStore.refreshCartPage) {
+                    window.KaelStore.refreshCartPage();
+                }
             });
 
             $('#pkg-normal-btn').click(function() {
+                localStorage.removeItem('kael_packaging_selection');
                 $('#pkg-success-msg').slideUp();
-                let noteInput = document.querySelector('textarea[name="note"]');
-                if(noteInput && noteInput.value.includes('كود التغليف')) {
-                    noteInput.value = '';
-                    noteInput.dispatchEvent(new Event('input', { bubbles: true }));
+                if (window.KaelStore && window.KaelStore.refreshCartPage) {
+                    window.KaelStore.refreshCartPage();
                 }
-                alert('تم اختيار التغليف العادي (بدون إضافات)');
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'info', title: 'تغليف عادي', text: 'تم اختيار التغليف العادي المجاني', timer: 1800, showConfirmButton: false });
             });
         });
     </script>
@@ -489,6 +479,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
+    <script src="assets/js/kael-store.js"></script>
 <!-- Modal for Custom Packaging -->
             <div class="modal fade" id="customPackagingModal" tabindex="-1" dir="rtl">
               <div class="modal-dialog modal-lg modal-dialog-centered">

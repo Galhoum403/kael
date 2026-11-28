@@ -7,7 +7,6 @@
     <title>Kael</title>
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.reflowhq.com/v2/toolkit.min.css">
     <link rel="stylesheet" href="assets/css/FontAwesome.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Tajawal&amp;display=swap">
     <link rel="stylesheet" href="assets/fonts/fontawesome-all.min.css">
@@ -172,19 +171,32 @@
         </div>
     </div>
 
-    <!-- Products Section (Full Width) -->
-    <div class="section" dir="rtl" style="padding: 50px 0;" data-aos="fade-up">
+    <!-- Products Section (Shopify-Style Catalog) -->
+    <div class="section" dir="rtl" style="padding: 40px 0;" data-aos="fade-up">
         <div class="container">
             <div class="kael-shop-filter-bar">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <label for="lylix-category-select" class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-filter ms-1" style="color: var(--kael-gold, #C5A059);"></i> تصفية حسب القسم:</label>
-                    <select id="lylix-category-select" class="form-select" style="width: auto; min-width: 220px; border-color: var(--kael-gold, #C5A059);">
-                        <option value="">جميع المنتجات</option>
+                    <input type="text" id="kael-shop-search" class="form-control form-control-sm" placeholder="ابحث داخل المنتجات..." style="width: 190px; border-color: var(--kael-gold, #C5A059);">
+                    <select id="lylix-category-select" class="form-select form-select-sm" style="width: auto; min-width: 175px; border-color: var(--kael-gold, #C5A059);">
+                        <option value="">جميع الأقسام</option>
                     </select>
+                    <select id="kael-sort-select" class="form-select form-select-sm" style="width: auto; border-color: #ddd;">
+                        <option value="newest">الأحدث</option>
+                        <option value="discount">الأكثر خصماً</option>
+                        <option value="price-asc">السعر: الأقل للأعلى</option>
+                        <option value="price-desc">السعر: الأعلى للأقل</option>
+                    </select>
+                    <label class="d-flex align-items-center gap-1 fw-bold mb-0 px-2 py-1 rounded border bg-white" style="cursor:pointer; font-size:13px; color:#c62828;">
+                        <input type="checkbox" id="kael-only-sale" class="form-check-input m-0">
+                        <span>الخصومات فقط 🏷️</span>
+                    </label>
                 </div>
-                <a href="shop.html" class="btn btn-sm btn-outline-secondary" style="border-radius: 20px;">إعادة ضبط الفلتر</a>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark" id="kael-shop-count">...</span>
+                    <a href="shop.html" class="btn btn-sm btn-outline-secondary" style="border-radius: 20px;">إعادة ضبط</a>
+                </div>
             </div>
-            <div id="kael-main-product-list" data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="12" data-reflow-order="date_desc" data-reflow-show="image,name,excerpt,price,add-to-cart"></div>
+            <div id="kael-shop-grid" class="kael-products-grid"></div>
         </div>
     </div>
 
@@ -195,7 +207,7 @@
                 <h2 class="kael-rec-title"><i class="fas fa-gem" style="color:var(--kael-gold,#C5A059);margin-left:10px;"></i> منتجات قد تعجبك</h2>
                 <p class="text-muted">تشكيلة مختارة بعناية خصيصاً لك</p>
             </div>
-            <div data-reflow-type="product-list" data-reflow-shoppingcart-url="cart" data-reflow-layout="cards" data-reflow-perpage="4" data-reflow-order="random" data-reflow-show="image,name,price,add-to-cart"></div>
+            <div id="kael-rec-grid" class="kael-products-grid"></div>
         </div>
     </div>
 
@@ -407,12 +419,12 @@
     <!-- Core JS -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="https://cdn.reflowhq.com/v2/toolkit.min.js" data-reflow-project="1911270116" data-reflow-locale="assets/js/ar.json"></script>
 
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
+    <script src="assets/js/kael-store.js"></script>
 </body>
 
 </html>

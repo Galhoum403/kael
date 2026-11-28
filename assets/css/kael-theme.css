@@ -1175,46 +1175,99 @@ a:hover, .header-links li a:hover, .main-nav > li > a:hover, .main-nav > li.acti
   gap: 4px !important;
 }
 
-/* 3. أيقونة عربة الهدايا الطائرة (سانتا سلاي فاخرة بنفس حجم الهيدر) */
+/* 3. أيقونة عربة التسوق المميزة لمتجر الهدايا (عربة تسوق واضحة محملة بهدية) */
 
+.kael-cart-toggler {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--kael-green-dark, #103C2B) !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 5px 10px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  position: relative !important;
+  transition: 0.3s !important;
+}
+
+.kael-cart-toggler .kael-cart-label {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  margin-top: 3px !important;
+  color: inherit !important;
+}
+
+.kael-cart-toggler .kael-cart-icon,
 .reflow-cart-toggler > span:first-child::before {
   content: "" !important;
   display: inline-block !important;
-  width: 34px !important;
-  height: 24px !important;
+  width: 30px !important;
+  height: 25px !important;
   background-color: var(--kael-green-dark, #103C2B) !important;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' fill='none'%3E%3Cpath d='M1 12H5.5M0.5 15.5H4.5M2 19H5.5' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 23.5H29C33.2 23.5 36.2 21 36.2 17.4C36.2 15.6 34.7 14.5 33.2 15.2' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M13 23V18.5M24.5 23V18.5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M9.5 18.8L7.8 11.2C7.5 10 8.5 9 9.7 9.4C12.2 10.2 14.6 12.8 19.8 12.8C23.5 12.8 26.2 11.3 28.5 10.1C29.7 9.4 31.2 10.4 30.9 11.8C30.4 15.3 28.2 18.8 24.8 18.8H9.5Z' fill='%23000'/%3E%3Crect x='11.5' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='11.5' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Cpath d='M14.7 5.4C13.3 4.2 12.6 2.8 13.7 2.4C14.5 2.1 14.7 3.8 14.7 5.4ZM14.7 5.4C16.1 4.2 16.8 2.8 15.7 2.4C14.9 2.1 14.7 3.8 14.7 5.4Z' fill='%23000'/%3E%3Crect x='19.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='19.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Cpath d='M34.5 3L35.3 5L37.3 5.8L35.3 6.6L34.5 8.6L33.7 6.6L31.7 5.8L33.7 5Z' fill='%23000'/%3E%3Ccircle cx='5' cy='6.2' r='1.1' fill='%23000'/%3E%3C/svg%3E") !important;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28' fill='none'%3E%3Cpath d='M1 12H5.5M0.5 15.5H4.5M2 19H5.5' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6.5 23.5H29C33.2 23.5 36.2 21 36.2 17.4C36.2 15.6 34.7 14.5 33.2 15.2' stroke='%23000' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M13 23V18.5M24.5 23V18.5' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M9.5 18.8L7.8 11.2C7.5 10 8.5 9 9.7 9.4C12.2 10.2 14.6 12.8 19.8 12.8C23.5 12.8 26.2 11.3 28.5 10.1C29.7 9.4 31.2 10.4 30.9 11.8C30.4 15.3 28.2 18.8 24.8 18.8H9.5Z' fill='%23000'/%3E%3Crect x='11.5' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='5.6' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='11.5' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Crect x='15.1' y='9.2' width='2.8' height='2.8' rx='0.4' fill='%23000'/%3E%3Cpath d='M14.7 5.4C13.3 4.2 12.6 2.8 13.7 2.4C14.5 2.1 14.7 3.8 14.7 5.4ZM14.7 5.4C16.1 4.2 16.8 2.8 15.7 2.4C14.9 2.1 14.7 3.8 14.7 5.4Z' fill='%23000'/%3E%3Crect x='19.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='7.2' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='19.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Crect x='22.5' y='10' width='2.3' height='2.1' rx='0.35' fill='%23000'/%3E%3Cpath d='M34.5 3L35.3 5L37.3 5.8L35.3 6.6L34.5 8.6L33.7 6.6L31.7 5.8L33.7 5Z' fill='%23000'/%3E%3Ccircle cx='5' cy='6.2' r='1.1' fill='%23000'/%3E%3C/svg%3E") !important;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26' fill='none'%3E%3Cpath d='M2 5.5H6L9.8 18.2H24.5' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M7.2 9.5H27.2L24.6 17.8' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8.6 13.8H25.8' stroke='%23000' stroke-width='1.55' stroke-linecap='round'/%3E%3Ccircle cx='11.8' cy='22.2' r='2.1' fill='%23000'/%3E%3Ccircle cx='23.2' cy='22.2' r='2.1' fill='%23000'/%3E%3Crect x='13.5' y='5.2' width='3.3' height='3.3' rx='0.45' fill='%23000'/%3E%3Crect x='18.2' y='5.2' width='3.3' height='3.3' rx='0.45' fill='%23000'/%3E%3Cpath d='M17.5 5.2C15.2 5.2 14.3 3.2 15.6 2.4C16.6 1.8 17.4 3.4 17.5 5.2ZM17.5 5.2C19.8 5.2 20.7 3.2 19.4 2.4C18.4 1.8 17.6 3.4 17.5 5.2Z' fill='%23000'/%3E%3Cpath d='M27.5 1.8L28.2 3.6L30 4.3L28.2 5L27.5 6.8L26.8 5L25 4.3L26.8 3.6Z' fill='%23000'/%3E%3C/svg%3E") !important;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26' fill='none'%3E%3Cpath d='M2 5.5H6L9.8 18.2H24.5' stroke='%23000' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M7.2 9.5H27.2L24.6 17.8' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8.6 13.8H25.8' stroke='%23000' stroke-width='1.55' stroke-linecap='round'/%3E%3Ccircle cx='11.8' cy='22.2' r='2.1' fill='%23000'/%3E%3Ccircle cx='23.2' cy='22.2' r='2.1' fill='%23000'/%3E%3Crect x='13.5' y='5.2' width='3.3' height='3.3' rx='0.45' fill='%23000'/%3E%3Crect x='18.2' y='5.2' width='3.3' height='3.3' rx='0.45' fill='%23000'/%3E%3Cpath d='M17.5 5.2C15.2 5.2 14.3 3.2 15.6 2.4C16.6 1.8 17.4 3.4 17.5 5.2ZM17.5 5.2C19.8 5.2 20.7 3.2 19.4 2.4C18.4 1.8 17.6 3.4 17.5 5.2Z' fill='%23000'/%3E%3Cpath d='M27.5 1.8L28.2 3.6L30 4.3L28.2 5L27.5 6.8L26.8 5L25 4.3L26.8 3.6Z' fill='%23000'/%3E%3C/svg%3E") !important;
   -webkit-mask-size: contain !important;
   mask-size: contain !important;
   -webkit-mask-repeat: no-repeat !important;
   mask-repeat: no-repeat !important;
   -webkit-mask-position: center !important;
   mask-position: center !important;
-  transition: background-color 0.3s ease, transform 0.35s ease !important;
-  animation: kaelSleighFly 2.8s ease-in-out infinite !important;
+  transition: background-color 0.28s ease, transform 0.28s ease !important;
 }
 
-@keyframes kaelSleighFly {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-2.5px) rotate(-2deg); }
-}
+/* 4. تأثير الوقوف بالماوس */
 
-/* 4. تأثير الوقوف بالماوس (كله يقلب ذهبي وتطير العربة للأمام) */
-
-.reflow-cart-toggler:hover, .reflow-cart-toggler:hover > span:first-child {
+.kael-cart-toggler:hover,
+.kael-cart-toggler:hover .kael-cart-label,
+.reflow-cart-toggler:hover,
+.reflow-cart-toggler:hover > span:first-child {
   color: var(--kael-gold, #C5A059) !important;
 }
 
+.kael-cart-toggler:hover .kael-cart-icon,
 .reflow-cart-toggler:hover > span:first-child::before {
   background-color: var(--kael-gold, #C5A059) !important;
-  transform: translateY(-3px) rotate(-5deg) scale(1.08) !important;
+  transform: translateY(-2px) scale(1.06) !important;
+}
+
+.kael-cart-toggler .qty {
+  position: absolute;
+  right: 2px;
+  top: -3px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: bold;
+  color: #fff;
+  background-color: var(--kael-gold, #C5A059);
+  border: 2px solid #fff;
 }
 
 @media (max-width: 991px) {
+  .kael-cart-toggler {
+    padding: 2px 4px !important;
+  }
+  .kael-cart-toggler .kael-cart-label {
+    font-size: 11px !important;
+    margin-top: 2px !important;
+  }
+  .kael-cart-toggler .kael-cart-icon,
   .reflow-cart-toggler > span:first-child::before {
-    width: 30px !important;
+    width: 26px !important;
     height: 22px !important;
+  }
+  .kael-cart-toggler .qty {
+    width: 18px;
+    height: 18px;
+    line-height: 14px;
+    font-size: 10px;
+    right: -4px;
+    top: -4px;
   }
 }
 
@@ -1592,125 +1645,111 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 }
 
 /* =========================================
-   SEASONAL THEME: WORLD CUP 2026
+   SEASONAL THEME: YEAR-END LUXURY SALE
    ========================================= */
 
-.theme-wc2026 #top-header {
-    background: linear-gradient(135deg, #18032e 0%, #0d011a 100%);
-    border-bottom: 1px solid rgba(200, 255, 0, 0.3);
+.theme-yearend #top-header {
+    background: linear-gradient(135deg, #1b0b07 0%, #0d1914 100%);
+    border-bottom: 1px solid rgba(244, 212, 131, 0.35);
 }
 
-.theme-wc2026 #top-header .header-links li,
-.theme-wc2026 #top-header .header-links li a {
-    color: #e0e0e0;
+.theme-yearend #top-header .header-links li,
+.theme-yearend #top-header .header-links li a {
+    color: #f6efe0;
 }
 
-.theme-wc2026 #top-header .header-links li i {
-    color: #c8ff00; /* WC2026 Neon Green */
+.theme-yearend #top-header .header-links li i {
+    color: #f4d483;
 }
 
-.theme-wc2026 #header {
-    background-image: url('../img/wc2026-bg.png');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    border-bottom: 2px solid #c8ff00;
+.theme-yearend #header {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(244, 212, 131, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(197, 160, 89, 0.15) 0%, transparent 45%),
+        linear-gradient(135deg, #0b1812 0%, #152b22 50%, #18120c 100%);
+    border-bottom: 2px solid #f4d483;
     position: relative;
-    z-index: 1;
+    z-index: 2;
 }
 
-.theme-wc2026 #header::after {
-    content: '';
+.theme-yearend #header::before {
+    content: '✨ عروض نهاية العام — خصومات حصرية ✨';
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(13, 1, 26, 0.7); /* Dark overlay to keep text readable */
-    z-index: -1;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, #C5A059, #f4d483, #C5A059);
+    color: #101512;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 14px;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 4px 12px rgba(244, 212, 131, 0.35);
+    white-space: nowrap;
 }
 
-.theme-wc2026 #header .header-ctn > div {
-    background: rgba(13, 1, 26, 0.85); /* Dark background to contrast with the bright WC banner */
-    border: 2px solid #c8ff00; /* Neon yellow-green border for the WC theme */
+.theme-yearend #header .header-ctn > div {
+    background: rgba(16, 28, 22, 0.85);
+    border: 1.5px solid #f4d483;
     border-radius: 12px;
-    padding: 5px 15px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    padding: 4px 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     transition: 0.3s;
 }
 
-.theme-wc2026 #header .header-ctn > div:hover {
-    background: rgba(13, 1, 26, 1);
-    box-shadow: 0 0 15px #c8ff00;
+.theme-yearend #header .header-ctn > div:hover {
+    background: #10241b;
+    box-shadow: 0 0 15px rgba(244, 212, 131, 0.45);
 }
 
-.theme-wc2026 #header .header-ctn > div > a,
-.theme-wc2026 #header .header-ctn > div .reflow-cart-icon,
-.theme-wc2026 #header .header-ctn > div .reflow-cart-toggler,
-.theme-wc2026 #header .header-ctn > div span,
-.theme-wc2026 #header .header-ctn > div i {
-    color: #fff !important;
+.theme-yearend #header .header-ctn > div > a,
+.theme-yearend #header .header-ctn > div .kael-cart-toggler,
+.theme-yearend #header .header-ctn > div .kael-cart-label,
+.theme-yearend #header .header-ctn > div span,
+.theme-yearend #header .header-ctn > div i {
+    color: #ffffff !important;
 }
 
-.theme-wc2026 #header .header-ctn .reflow-cart-toggler > span:first-child::before {
-    background-color: #fff !important;
+.theme-yearend #header .header-ctn .kael-cart-icon {
+    background-color: #ffffff !important;
 }
 
-.theme-wc2026 #header .header-ctn > div > a:hover,
-.theme-wc2026 #header .header-ctn > div > a:hover span,
-.theme-wc2026 #header .header-ctn > div > a:hover i,
-.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover,
-.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover > span:first-child {
-    color: #c8ff00 !important;
+.theme-yearend #header .header-ctn > div > a:hover,
+.theme-yearend #header .header-ctn > div > a:hover span,
+.theme-yearend #header .header-ctn > div > a:hover i,
+.theme-yearend #header .header-ctn .kael-cart-toggler:hover,
+.theme-yearend #header .header-ctn .kael-cart-toggler:hover .kael-cart-label {
+    color: #f4d483 !important;
 }
 
-.theme-wc2026 #header .header-ctn .reflow-cart-toggler:hover > span:first-child::before {
-    background-color: #c8ff00 !important;
+.theme-yearend #header .header-ctn .kael-cart-toggler:hover .kael-cart-icon {
+    background-color: #f4d483 !important;
 }
 
-.theme-wc2026 #navigation {
-    background: #0d011a;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(200, 255, 0, 0.2);
+.theme-yearend #navigation {
+    background: #0d1612;
+    border-top: 1px solid rgba(244, 212, 131, 0.12);
+    border-bottom: 1px solid rgba(244, 212, 131, 0.35);
 }
 
-.theme-wc2026 .main-nav > li > a {
-    color: #fff;
+.theme-yearend .main-nav > li > a {
+    color: #f8f5ec;
 }
 
-.theme-wc2026 .main-nav > li > a:hover,
-.theme-wc2026 .main-nav > li.active > a {
-    color: #c8ff00 !important;
+.theme-yearend .main-nav > li > a:hover,
+.theme-yearend .main-nav > li.active > a {
+    color: #f4d483 !important;
     background-color: transparent !important;
 }
 
-.theme-wc2026 .main-nav > li > a::after {
-    background-color: #c8ff00;
+.theme-yearend .search-btn {
+    background: linear-gradient(135deg, #f4d483, #C5A059) !important;
+    color: #101512 !important;
+    border-color: #f4d483 !important;
 }
 
-.theme-wc2026 .search-btn {
-    background: #c8ff00 !important;
-    color: #18032e !important;
-    border-color: #c8ff00 !important;
-}
-.theme-wc2026 .search-btn:hover {
-    background: #a3cc00 !important;
-}
-
-/* WC2026 Badge/Logo decoration */
-.theme-wc2026 #header::before {
-    content: '🏆 كأس العالم 2026';
-    position: absolute;
-    top: 5px;
-    right: 20px;
-    color: #c8ff00;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    animation: wcPulse 2s infinite;
-}
-
-@keyframes wcPulse {
-    0% { opacity: 0.5; }
-    50% { opacity: 1; text-shadow: 0 0 10px #c8ff00; }
-    100% { opacity: 0.5; }
+.theme-yearend .header-logo .logo img {
+    filter: drop-shadow(0 0 10px rgba(244, 212, 131, 0.45));
 }
 
 /* =========================================
@@ -1809,8 +1848,8 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
 }
 
-.theme-wc2026 #premium-footer .kael-footer-social a {
-    border-color: rgba(200, 255, 0, 0.45);
+.theme-yearend #premium-footer .kael-footer-social a {
+    border-color: rgba(244, 212, 131, 0.55);
 }
 
 @media (max-width: 575px) {
@@ -1818,6 +1857,326 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
         gap: 8px;
     }
 }
+
+/* =========================================
+   SHOPIFY-STYLE KAEL STOREFRONT & MINI CART
+   ========================================= */
+
+.kael-cart-wrapper {
+    position: relative;
+}
+
+.kael-cart-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 0;
+    width: 320px;
+    background: #ffffff;
+    border: 1.5px solid var(--kael-gold, #C5A059);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+    z-index: 9999;
+    display: none;
+    overflow: hidden;
+    text-align: right;
+    direction: rtl;
+}
+
+.kael-cart-dropdown.open {
+    display: block;
+}
+
+.kael-cart-dd-header {
+    background: var(--kael-cream, #F9F6F0);
+    color: var(--kael-green-dark, #103C2B);
+    padding: 12px 15px;
+    font-weight: 800;
+    border-bottom: 1px solid var(--kael-border, #EAE5D9);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.kael-cart-dd-items {
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 10px 14px;
+}
+
+.kael-cart-dd-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f2eee6;
+}
+
+.kael-cart-dd-item:last-child {
+    border-bottom: none;
+}
+
+.kael-cart-dd-item img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #FAF8F4;
+    padding: 3px;
+}
+
+.kael-cart-dd-footer {
+    background: #FAF8F4;
+    padding: 12px 15px;
+    border-top: 1px solid var(--kael-border, #EAE5D9);
+}
+
+@media (max-width: 575px) {
+    .kael-cart-dropdown {
+        width: 280px;
+        left: -40px;
+    }
+}
+
+.kael-products-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 1199px) {
+    .kael-products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .kael-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+.kael-product-card {
+    background: #ffffff;
+    border: 1px solid #ece6da;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(16, 60, 43, 0.04);
+    position: relative;
+}
+
+.kael-product-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--kael-gold, #C5A059);
+    box-shadow: 0 14px 32px rgba(16, 60, 43, 0.11);
+}
+
+.kael-product-media {
+    position: relative;
+    background: #ffffff;
+    height: 230px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    border-bottom: 1px solid #f4efe6;
+    overflow: hidden;
+}
+
+@media (max-width: 575px) {
+    .kael-product-media {
+        height: 170px;
+        padding: 10px;
+    }
+}
+
+.kael-product-media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.4s ease;
+}
+
+.kael-product-card:hover .kael-product-media img {
+    transform: scale(1.06);
+}
+
+.kael-product-badges {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 5;
+}
+
+.kael-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 20px;
+    color: #fff;
+    display: inline-block;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.kael-badge-sale {
+    background: linear-gradient(135deg, #c62828, #e53935);
+}
+
+.kael-badge-new {
+    background: linear-gradient(135deg, #103C2B, #1b6b4c);
+}
+
+.kael-badge-featured {
+    background: linear-gradient(135deg, #C5A059, #a67f36);
+}
+
+.kael-badge-soldout {
+    background: #555;
+}
+
+.kael-product-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.kael-product-cat {
+    font-size: 11.5px;
+    color: var(--kael-gold, #C5A059);
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.kael-product-title {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--kael-green-dark, #103C2B);
+    text-decoration: none;
+    margin-bottom: 6px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.kael-product-title:hover {
+    color: var(--kael-gold, #C5A059);
+}
+
+.kael-product-excerpt {
+    font-size: 12.5px;
+    color: #6c757d;
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.kael-product-pricing {
+    margin-top: auto;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.kael-price-now {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--kael-gold, #C5A059);
+}
+
+.kael-price-old {
+    font-size: 0.88rem;
+    color: #999;
+    text-decoration: line-through;
+}
+
+.kael-add-cart-btn {
+    width: 100%;
+    border: none;
+    border-radius: 25px;
+    padding: 9px 14px;
+    font-weight: 800;
+    font-size: 13.5px;
+    color: #fff;
+    background: linear-gradient(135deg, #103C2B, #1b5e43);
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+.kael-add-cart-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #C5A059, #ad863e);
+    transform: translateY(-2px);
+}
+
+.kael-add-cart-btn:disabled {
+    background: #adb5bd;
+    cursor: not-allowed;
+}
+
+/* Checkout & Cart Summary Card */
+.kael-checkout-card {
+    background: #ffffff;
+    border: 1.5px solid rgba(197, 160, 89, 0.35);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(16, 60, 43, 0.06);
+}
+
+.kael-cart-table-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #eee7db;
+}
+
+.kael-cart-table-row img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #FAF8F4;
+    padding: 5px;
+}
+
+.kael-qty-box {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid #ddd6c7;
+    border-radius: 25px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.kael-qty-box button {
+    border: none;
+    background: transparent;
+    width: 30px;
+    height: 30px;
+    font-weight: 800;
+    color: var(--kael-green-dark, #103C2B);
+    cursor: pointer;
+}
+
+.kael-qty-box span {
+    min-width: 26px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 14px;
+}
+
 
 /* =========================================
    WISHLIST MODAL & SHOP FILTER BAR
