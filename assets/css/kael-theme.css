@@ -2266,5 +2266,220 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     gap: 12px;
 }
 
+/* =========================================
+   PRODUCT VARIANTS: COLOR SWATCHES & SIZES
+   ========================================= */
+
+.kael-card-variants {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 2px 0 6px;
+}
+
+.kael-card-swatches {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kael-swatch-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(16, 60, 43, 0.28);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.kael-swatch-dot:hover {
+    transform: scale(1.14);
+}
+
+.kael-swatch-dot.active {
+    box-shadow: 0 0 0 2px var(--kael-gold, #C5A059), 0 2px 6px rgba(0, 0, 0, 0.22);
+    transform: scale(1.12);
+}
+
+.kael-swatch-dot.sold-out {
+    opacity: 0.42;
+}
+
+.kael-swatch-dot.sold-out::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-top: 2px solid #c0392b;
+    transform: rotate(-45deg);
+    transform-origin: center;
+    margin-top: 6px;
+}
+
+.kael-card-sizes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.kael-card-size-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid #dfd7c6;
+    background: #faf8f4;
+    color: var(--kael-green-dark, #103C2B);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.4;
+}
+
+.kael-card-size-chip:hover:not(:disabled) {
+    border-color: var(--kael-gold, #C5A059);
+}
+
+.kael-card-size-chip.active {
+    background: var(--kael-green-dark, #103C2B);
+    color: #fff;
+    border-color: var(--kael-green-dark, #103C2B);
+}
+
+.kael-card-size-chip:disabled {
+    opacity: 0.45;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+/* Single Product Page Swatches & Sizes */
+.kael-variant-block {
+    background: #FAF8F4;
+    border: 1px solid var(--kael-border, #EAE5D9);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.kael-pd-swatches {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.kael-pd-swatch-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1.5px rgba(16, 60, 43, 0.3);
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.kael-pd-swatch-btn:hover {
+    transform: translateY(-2px) scale(1.08);
+}
+
+.kael-pd-swatch-btn.active {
+    box-shadow: 0 0 0 2.5px var(--kael-gold, #C5A059), 0 6px 14px rgba(197, 160, 89, 0.38);
+    transform: scale(1.1);
+}
+
+.kael-pd-swatch-btn.sold-out {
+    opacity: 0.45;
+}
+
+.kael-pd-swatch-btn.sold-out::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    border-top: 2px solid #dc3545;
+    transform: rotate(-45deg);
+}
+
+.kael-pd-sizes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.kael-pd-size-btn {
+    min-width: 50px;
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #d7cfbe;
+    background: #fff;
+    color: var(--kael-green-dark, #103C2B);
+    font-weight: 800;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.kael-pd-size-btn:hover:not(:disabled) {
+    border-color: var(--kael-gold, #C5A059);
+    background: #fffdf8;
+}
+
+.kael-pd-size-btn.active {
+    background: linear-gradient(135deg, #103C2B, #1b5e43);
+    color: #fff;
+    border-color: #103C2B;
+    box-shadow: 0 4px 12px rgba(16, 60, 43, 0.24);
+}
+
+.kael-pd-size-btn:disabled {
+    opacity: 0.45;
+    text-decoration: line-through;
+    cursor: not-allowed;
+    background: #f3f3f3;
+}
+
+.kael-pd-thumb {
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kael-pd-thumb.border-warning {
+    border-width: 2.5px !important;
+    box-shadow: 0 4px 12px rgba(197, 160, 89, 0.35);
+    transform: translateY(-2px);
+}
+
+.kael-variant-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #f5f1e7;
+    color: #103C2B;
+    border: 1px solid #e2d9c5;
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.kael-variant-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+
 
 

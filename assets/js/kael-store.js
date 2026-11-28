@@ -59,6 +59,88 @@
         return names[String(id)] || '';
     }
 
+    function normalizeColorList(rawColors) {
+        const list = Array.isArray(rawColors) ? rawColors : (rawColors && typeof rawColors === 'object' ? Object.values(rawColors) : []);
+        return list.map(c => {
+            if (!c) return null;
+            if (typeof c === 'string') return { name: c.trim(), hex: '#103C2B', image: '', price: 0, inStock: true };
+            const name = String(c.name || '').trim();
+            if (!name) return null;
+            return {
+                name,
+                hex: String(c.hex || '#103C2B').trim(),
+                image: String(c.image || '').trim(),
+                price: Number(c.price) > 0 ? Number(c.price) : 0,
+                inStock: c.inStock !== false
+            };
+        }).filter(Boolean);
+    }
+
+    function normalizeSizeList(rawSizes) {
+        let list = [];
+        if (Array.isArray(rawSizes)) list = rawSizes;
+        else if (rawSizes && typeof rawSizes === 'object') list = Object.values(rawSizes);
+        else if (typeof rawSizes === 'string' && rawSizes.trim()) list = rawSizes.split(/[\n,،]+/).map(s => s.trim()).filter(Boolean);
+        return list.map(s => {
+            if (!s) return null;
+            if (typeof s === 'string') return { name: s.trim(), price: 0, inStock: true };
+            const name = String(s.name || s.label || '').trim();
+            if (!name) return null;
+            return {
+                name,
+                price: Number(s.price) > 0 ? Number(s.price) : 0,
+                inStock: s.inStock !== false
+            };
+        }).filter(Boolean);
+    }
+
+    function resolveVariantState(product, colorIdx, sizeIdx) {
+        const colors = Array.isArray(product.colors) ? product.colors : [];
+        const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+        const activeColor = colors.length ? (colors[colorIdx] || colors[0]) : null;
+        const activeSize = sizes.length ? (sizes[sizeIdx] || sizes[0]) : null;
+
+        let effectivePrice = product.price;
+        if (activeColor && activeColor.price > 0) effectivePrice = activeColor.price;
+        if (activeSize && activeSize.price > 0) effectivePrice = activeSize.price;
+
+        const effectiveImage = (activeColor && activeColor.image) ? activeColor.image : product.image;
+        const variantInStock = Boolean(product.inStock) &&
+            (!activeColor || activeColor.inStock !== false) &&
+            (!activeSize || activeSize.inStock !== false);
+
+        return {
+            activeColor,
+            activeSize,
+            price: effectivePrice,
+            image: effectiveImage,
+            inStock: variantInStock,
+            discountPct: calcDiscount(effectivePrice, product.compareAtPrice)
+        };
+    }
+
+    function buildVariantKey(productId, colorName, sizeName) {
+        return [String(productId), String(colorName || '').trim(), String(sizeName || '').trim()].join('::');
+    }
+
+    function formatVariantTagsHtml(item) {
+        const parts = [];
+        if (item.color) {
+            parts.push(`<span class="kael-variant-pill"><span class="kael-variant-dot" style="background:${escapeHtml(item.colorHex || '#103C2B')};"></span>${escapeHtml(item.color)}</span>`);
+        }
+        if (item.size) {
+            parts.push(`<span class="kael-variant-pill">${escapeHtml(item.size)}</span>`);
+        }
+        return parts.length ? `<div class="d-flex flex-wrap gap-1 mt-1">${parts.join('')}</div>` : '';
+    }
+
+    function formatVariantPlainText(item) {
+        const parts = [];
+        if (item.color) parts.push('اللون: ' + item.color);
+        if (item.size) parts.push('المقاس: ' + item.size);
+        return parts.length ? ' [' + parts.join(' | ') + ']' : '';
+    }
+
     // Normalize both Firebase product objects and Reflow API product objects
     function normalizeProduct(raw, idFallback) {
         if (!raw || raw.isHidden === true || raw.is_hidden === true) return null;
@@ -92,7 +174,14 @@
                 gallery = raw.gallery.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
             }
         }
+
+        const colors = normalizeColorList(raw.colors);
+        const sizes = normalizeSizeList(raw.sizes);
+
         if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
+        colors.forEach(c => {
+            if (c.image && !gallery.includes(c.image)) gallery.push(c.image);
+        });
 
         let cats = [];
         if (Array.isArray(raw.categories)) {
@@ -123,6 +212,8 @@
             discountPct: discountPct,
             image: mainImg,
             gallery: gallery.length ? gallery : [mainImg],
+            colors: colors,
+            sizes: sizes,
             categories: cats,
             inStock: inStock,
             stockQty: raw.stockQty !== undefined && raw.stockQty !== '' ? Number(raw.stockQty) : null,
@@ -150,32 +241,70 @@
         syncCartUI();
     }
 
-    function addToCart(product, qty) {
+    function addToCart(product, qty, variantOpts) {
         if (!product || !product.inStock) return;
         const addQty = Math.max(1, parseInt(qty, 10) || 1);
+
+        let chosenColor = variantOpts && variantOpts.color ? String(variantOpts.color).trim() : '';
+        let chosenColorHex = variantOpts && variantOpts.colorHex ? String(variantOpts.colorHex).trim() : '';
+        let chosenSize = variantOpts && variantOpts.size ? String(variantOpts.size).trim() : '';
+
+        if (!chosenColor && Array.isArray(product.colors) && product.colors.length) {
+            const defColor = product.colors.find(c => c.inStock !== false) || product.colors[0];
+            chosenColor = defColor.name;
+            chosenColorHex = defColor.hex || '#103C2B';
+        }
+        if (!chosenSize && Array.isArray(product.sizes) && product.sizes.length) {
+            const defSize = product.sizes.find(s => s.inStock !== false) || product.sizes[0];
+            chosenSize = defSize.name;
+        }
+
+        const colorObj = Array.isArray(product.colors) ? product.colors.find(c => c.name === chosenColor) : null;
+        const sizeObj = Array.isArray(product.sizes) ? product.sizes.find(s => s.name === chosenSize) : null;
+
+        if ((colorObj && colorObj.inStock === false) || (sizeObj && sizeObj.inStock === false)) {
+            showToast('هذا الخيار غير متوفر حالياً', 'warning');
+            return;
+        }
+
+        const effectivePrice = (variantOpts && Number(variantOpts.price) > 0)
+            ? Number(variantOpts.price)
+            : ((sizeObj && sizeObj.price > 0) ? sizeObj.price : ((colorObj && colorObj.price > 0) ? colorObj.price : product.price));
+        const effectiveImage = (variantOpts && variantOpts.image) || (colorObj && colorObj.image) || product.image;
+        const variantKey = buildVariantKey(product.id, chosenColor, chosenSize);
+
         const cart = getCart();
-        const idx = cart.findIndex(x => String(x.id) === String(product.id));
+        const idx = cart.findIndex(x => (x.variantKey || buildVariantKey(x.id, x.color, x.size)) === variantKey);
         if (idx >= 0) {
             cart[idx].qty = (cart[idx].qty || 1) + addQty;
-            cart[idx].price = product.price;
-            cart[idx].image = product.image;
+            cart[idx].price = effectivePrice;
+            cart[idx].image = effectiveImage;
             cart[idx].name = product.name;
+            cart[idx].color = chosenColor;
+            cart[idx].colorHex = chosenColorHex || (colorObj && colorObj.hex) || '';
+            cart[idx].size = chosenSize;
+            cart[idx].variantKey = variantKey;
         } else {
             cart.push({
                 id: String(product.id),
+                variantKey: variantKey,
                 name: product.name,
-                price: product.price,
-                image: product.image,
+                price: effectivePrice,
+                image: effectiveImage,
+                color: chosenColor,
+                colorHex: chosenColorHex || (colorObj && colorObj.hex) || '',
+                size: chosenSize,
                 qty: addQty
             });
         }
         saveCart(cart);
-        showToast('تمت إضافة "' + product.name + '" إلى عربة التسوق');
+        const variantNote = [chosenColor, chosenSize].filter(Boolean).join(' - ');
+        showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
     }
 
-    function updateCartQty(productId, delta) {
+    function updateCartQty(keyOrId, delta) {
         let cart = getCart();
-        const idx = cart.findIndex(x => String(x.id) === String(productId));
+        const idx = cart.findIndex(x => (x.variantKey && String(x.variantKey) === String(keyOrId)) || String(x.id) === String(keyOrId));
         if (idx < 0) return;
         cart[idx].qty = (cart[idx].qty || 1) + delta;
         if (cart[idx].qty <= 0) cart.splice(idx, 1);
@@ -183,18 +312,18 @@
         if (document.getElementById('kael-cart-app')) renderCartPage();
     }
 
-    function removeFromCart(productId) {
-        const cart = getCart().filter(x => String(x.id) !== String(productId));
+    function removeFromCart(keyOrId) {
+        const cart = getCart().filter(x => (x.variantKey || String(x.id)) !== String(keyOrId) && String(x.id) !== String(keyOrId));
         saveCart(cart);
         if (document.getElementById('kael-cart-app')) renderCartPage();
     }
 
-    function showToast(msg) {
+    function showToast(msg, iconType) {
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 toast: true,
                 position: 'bottom-start',
-                icon: 'success',
+                icon: iconType || 'success',
                 title: msg,
                 showConfirmButton: false,
                 timer: 2200,
@@ -273,18 +402,20 @@
 
             listEl.innerHTML = '';
             cart.forEach(item => {
+                const lineKey = item.variantKey || item.id;
                 const row = document.createElement('div');
                 row.className = 'kael-cart-dd-item';
                 row.innerHTML = `
                     <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
                     <div class="flex-grow-1" style="min-width:0;">
                         <a href="product.html?id=${encodeURIComponent(item.id)}" class="d-block fw-bold text-dark text-decoration-none text-truncate" style="font-size:13px;">${escapeHtml(item.name)}</a>
+                        ${formatVariantTagsHtml(item)}
                         <small class="text-muted">${item.qty} × ${formatPrice(item.price)}</small>
                     </div>
                     <button type="button" class="btn btn-sm text-danger p-1 dd-rem-btn" title="حذف"><i class="fas fa-times"></i></button>`;
                 row.querySelector('.dd-rem-btn').addEventListener('click', (ev) => {
                     ev.stopPropagation();
-                    removeFromCart(item.id);
+                    removeFromCart(lineKey);
                 });
                 listEl.appendChild(row);
             });
@@ -303,11 +434,17 @@
         const card = document.createElement('article');
         card.className = 'kael-product-card';
 
-        const productUrl = 'product.html?id=' + encodeURIComponent(product.id);
+        let selColorIdx = product.colors.length ? Math.max(0, product.colors.findIndex(c => c.inStock !== false)) : -1;
+        let selSizeIdx = product.sizes.length ? Math.max(0, product.sizes.findIndex(s => s.inStock !== false)) : -1;
+        let currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
+
+        const baseUrl = 'product.html?id=' + encodeURIComponent(product.id);
         const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
         const storeTitle = (typeof LylixConfig !== 'undefined' && LylixConfig.storeName) || 'Kael';
-        const waHref = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(
-            'مرحباً ' + storeTitle + '، أود الاستفسار عن:\n📦 ' + product.name + '\n💰 السعر: ' + formatPrice(product.price)
+        const makeWaHref = (v) => 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(
+            'مرحباً ' + storeTitle + '، أود الاستفسار عن:\n📦 ' + product.name +
+            formatVariantPlainText({ color: v.activeColor && v.activeColor.name, size: v.activeSize && v.activeSize.name }) +
+            '\n💰 السعر: ' + formatPrice(v.price)
         );
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.name);
         const firstCatLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'متجر الهدايا';
@@ -316,11 +453,33 @@
         if (!product.inStock) {
             badgesHtml += '<span class="kael-badge kael-badge-soldout">نفد المخزون</span>';
         } else {
-            if (product.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">خصم ${product.discountPct}%</span>`;
+            if (currentState.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">خصم ${currentState.discountPct}%</span>`;
             else if (product.onSale) badgesHtml += '<span class="kael-badge kael-badge-sale">عرض خاص 🔥</span>';
             if (product.badge) badgesHtml += `<span class="kael-badge kael-badge-featured">${escapeHtml(product.badge)}</span>`;
             else if (product.isNew) badgesHtml += '<span class="kael-badge kael-badge-new">جديد ✨</span>';
         }
+
+        const swatchesHtml = product.colors.length ? `
+            <div class="kael-card-swatches" aria-label="الألوان المتاحة">
+                ${product.colors.map((c, idx) => `
+                    <button type="button" class="kael-swatch-dot ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
+                        data-color-idx="${idx}"
+                        title="${escapeHtml(c.name)}${c.inStock === false ? ' (غير متوفر)' : ''}"
+                        style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
+                `).join('')}
+            </div>` : '';
+
+        const sizesHtml = product.sizes.length ? `
+            <div class="kael-card-sizes" aria-label="المقاسات المتاحة">
+                ${product.sizes.map((s, idx) => `
+                    <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''}"
+                        data-size-idx="${idx}"
+                        ${s.inStock === false ? 'disabled title="غير متوفر"' : ''}>${escapeHtml(s.name)}</button>
+                `).join('')}
+            </div>` : '';
+
+        const variantsBlock = (swatchesHtml || sizesHtml) ? `<div class="kael-card-variants">${swatchesHtml}${sizesHtml}</div>` : '';
+        const initialUrl = selColorIdx >= 0 ? (baseUrl + '&color=' + selColorIdx) : baseUrl;
 
         card.innerHTML = `
             <div class="kael-product-media">
@@ -328,25 +487,73 @@
                 <button type="button" class="kael-wishlist-btn" data-id="${escapeHtml(product.name)}" title="أضف للمفضلة" style="z-index:20;">
                     <i class="${isFav ? 'fas fa-heart active-heart' : 'far fa-heart'}"></i>
                 </button>
-                <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="lylix-wa-circle-btn" title="استفسار عبر واتساب" style="background:#25D366; z-index:20;">
+                <a href="${escapeHtml(makeWaHref(currentState))}" target="_blank" rel="noopener noreferrer" class="lylix-wa-circle-btn" title="استفسار عبر واتساب" style="background:#25D366; z-index:20;">
                     <i class="fab fa-whatsapp"></i>
                 </a>
-                <a href="${productUrl}" class="d-flex align-items-center justify-content-center w-100 h-100">
-                    <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='assets/img/logo.png'">
+                <a href="${initialUrl}" class="kael-card-link d-flex align-items-center justify-content-center w-100 h-100">
+                    <img class="kael-card-img" src="${escapeHtml(currentState.image)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='assets/img/logo.png'">
                 </a>
             </div>
             <div class="kael-product-body">
                 <div class="kael-product-cat">${escapeHtml(firstCatLabel)}</div>
-                <a href="${productUrl}" class="kael-product-title">${escapeHtml(product.name)}</a>
+                <a href="${initialUrl}" class="kael-product-title kael-card-link">${escapeHtml(product.name)}</a>
                 ${product.excerpt ? `<p class="kael-product-excerpt">${escapeHtml(product.excerpt)}</p>` : ''}
+                ${variantsBlock}
                 <div class="kael-product-pricing">
-                    <span class="kael-price-now">${formatPrice(product.price)}</span>
-                    ${product.compareAtPrice > product.price ? `<span class="kael-price-old">${formatPrice(product.compareAtPrice)}</span>` : ''}
+                    <span class="kael-price-now">${formatPrice(currentState.price)}</span>
+                    ${product.compareAtPrice > currentState.price ? `<span class="kael-price-old">${formatPrice(product.compareAtPrice)}</span>` : ''}
                 </div>
-                <button type="button" class="kael-add-cart-btn" ${!product.inStock ? 'disabled' : ''}>
-                    <i class="fas fa-cart-plus ms-1"></i> ${product.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
+                <button type="button" class="kael-add-cart-btn" ${!currentState.inStock ? 'disabled' : ''}>
+                    <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
                 </button>
             </div>`;
+
+        const syncCardSelection = () => {
+            currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
+            const imgEl = card.querySelector('.kael-card-img');
+            if (imgEl && currentState.image) imgEl.src = currentState.image;
+            const priceEl = card.querySelector('.kael-price-now');
+            if (priceEl) priceEl.textContent = formatPrice(currentState.price);
+            const waEl = card.querySelector('.lylix-wa-circle-btn');
+            if (waEl) waEl.href = makeWaHref(currentState);
+            const nextUrl = selColorIdx >= 0 ? (baseUrl + '&color=' + selColorIdx) : baseUrl;
+            card.querySelectorAll('.kael-card-link').forEach(lnk => { lnk.href = nextUrl; });
+            const btn = card.querySelector('.kael-add-cart-btn');
+            if (btn) {
+                btn.disabled = !currentState.inStock;
+                btn.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}`;
+            }
+        };
+
+        card.querySelectorAll('.kael-swatch-dot').forEach(dot => {
+            const pickColor = (ev) => {
+                if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+                selColorIdx = Number(dot.dataset.colorIdx);
+                card.querySelectorAll('.kael-swatch-dot').forEach(d => d.classList.toggle('active', Number(d.dataset.colorIdx) === selColorIdx));
+                syncCardSelection();
+            };
+            dot.addEventListener('click', pickColor);
+            dot.addEventListener('mouseenter', () => {
+                const c = product.colors[Number(dot.dataset.colorIdx)];
+                const imgEl = card.querySelector('.kael-card-img');
+                if (c && c.image && imgEl) imgEl.src = c.image;
+            });
+            dot.addEventListener('mouseleave', () => {
+                const imgEl = card.querySelector('.kael-card-img');
+                if (imgEl) imgEl.src = currentState.image;
+            });
+        });
+
+        card.querySelectorAll('.kael-card-size-chip').forEach(chip => {
+            chip.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (chip.disabled) return;
+                selSizeIdx = Number(chip.dataset.sizeIdx);
+                card.querySelectorAll('.kael-card-size-chip').forEach(s => s.classList.toggle('active', Number(s.dataset.sizeIdx) === selSizeIdx));
+                syncCardSelection();
+            });
+        });
 
         card.querySelector('.kael-wishlist-btn').addEventListener('click', (e) => {
             e.preventDefault();
@@ -354,15 +561,24 @@
             if (window.KaelWishlist) {
                 window.KaelWishlist.toggle({
                     name: product.name,
-                    price: formatPrice(product.price),
-                    image: product.image
+                    price: formatPrice(currentState.price),
+                    image: currentState.image
                 });
             }
         });
 
         const addBtn = card.querySelector('.kael-add-cart-btn');
-        if (addBtn && product.inStock) {
-            addBtn.addEventListener('click', () => addToCart(product, 1));
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                if (!currentState.inStock) return;
+                addToCart(product, 1, {
+                    color: currentState.activeColor ? currentState.activeColor.name : '',
+                    colorHex: currentState.activeColor ? currentState.activeColor.hex : '',
+                    size: currentState.activeSize ? currentState.activeSize.name : '',
+                    image: currentState.image,
+                    price: currentState.price
+                });
+            });
         }
 
         return card;
@@ -514,7 +730,8 @@
         const wrap = document.getElementById('kael-product-detail');
         if (!wrap) return;
 
-        const id = new URLSearchParams(window.location.search).get('id');
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id');
         const product = state.products.find(p => String(p.id) === String(id)) || state.products[0];
 
         if (!product) {
@@ -526,23 +743,81 @@
         const crumb = document.getElementById('product-breadcrumb-name');
         if (crumb) crumb.textContent = product.name;
 
+        const colorParam = urlParams.get('color');
+        let selColorIdx = -1;
+        if (product.colors.length) {
+            if (colorParam !== null && colorParam !== '' && !isNaN(Number(colorParam)) && product.colors[Number(colorParam)]) {
+                selColorIdx = Number(colorParam);
+            } else {
+                selColorIdx = Math.max(0, product.colors.findIndex(c => c.inStock !== false));
+            }
+        }
+        let selSizeIdx = product.sizes.length ? Math.max(0, product.sizes.findIndex(s => s.inStock !== false)) : -1;
+        let currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
+
         const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
-        const savings = product.compareAtPrice > product.price ? (product.compareAtPrice - product.price) : 0;
+        const makeWaHref = (v) => 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(
+            'مرحباً، أريد طلب المنتج: ' + product.name +
+            formatVariantPlainText({ color: v.activeColor && v.activeColor.name, size: v.activeSize && v.activeSize.name }) +
+            ' (' + formatPrice(v.price) + ')'
+        );
+        const savings = product.compareAtPrice > currentState.price ? (product.compareAtPrice - currentState.price) : 0;
         const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'هدايا Kael';
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.name);
+
+        const colorsSelectorHtml = product.colors.length ? `
+            <div class="kael-variant-block">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong></span>
+                    <small class="text-muted">${product.colors.length} ألوان متاحة</small>
+                </div>
+                <div class="kael-pd-swatches">
+                    ${product.colors.map((c, idx) => `
+                        <button type="button"
+                            class="kael-pd-swatch-btn ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
+                            data-color-idx="${idx}"
+                            title="${escapeHtml(c.name)}${c.inStock === false ? ' (غير متوفر)' : ''}"
+                            style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
+                    `).join('')}
+                </div>
+            </div>` : '';
+
+        const sizesSelectorHtml = product.sizes.length ? `
+            <div class="kael-variant-block">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong></span>
+                    <small class="text-muted">${product.sizes.length} مقاسات</small>
+                </div>
+                <div class="kael-pd-sizes">
+                    ${product.sizes.map((s, idx) => `
+                        <button type="button"
+                            class="kael-pd-size-btn ${idx === selSizeIdx ? 'active' : ''}"
+                            data-size-idx="${idx}"
+                            ${s.inStock === false ? 'disabled' : ''}>
+                            ${escapeHtml(s.name)}${s.price > 0 ? ` <small class="opacity-75">(${formatPrice(s.price)})</small>` : ''}
+                        </button>
+                    `).join('')}
+                </div>
+            </div>` : '';
 
         wrap.innerHTML = `
             <div class="row g-4 align-items-start">
                 <div class="col-lg-6">
                     <div class="bg-white border rounded-4 p-4 text-center shadow-sm position-relative" style="border-color:#eae5d9 !important;">
-                        ${product.discountPct > 0 ? `<span class="kael-badge kael-badge-sale position-absolute" style="top:16px;left:16px;font-size:13px;padding:6px 14px;">خصم ${product.discountPct}%</span>` : ''}
-                        <img id="kael-pd-main-img" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" class="img-fluid" style="max-height:420px; object-fit:contain;">
+                        <span id="kael-pd-discount-badge" class="kael-badge kael-badge-sale position-absolute ${currentState.discountPct > 0 ? '' : 'd-none'}" style="top:16px;left:16px;font-size:13px;padding:6px 14px;">خصم ${currentState.discountPct}%</span>
+                        <img id="kael-pd-main-img" src="${escapeHtml(currentState.image)}" alt="${escapeHtml(product.name)}" class="img-fluid" style="max-height:420px; object-fit:contain;">
                     </div>
                     ${product.gallery.length > 1 ? `
-                    <div class="d-flex gap-2 mt-3 flex-wrap justify-content-center">
-                        ${product.gallery.map((g, i) => `
-                            <img src="${escapeHtml(g)}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${i === 0 ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="صورة ${i + 1}">
-                        `).join('')}
+                    <div class="d-flex gap-2 mt-3 flex-wrap justify-content-center" id="kael-pd-thumbs-wrap">
+                        ${product.gallery.map((g, i) => {
+                            const matchedColorIdx = product.colors.findIndex(c => c.image && c.image === g);
+                            const matchedColorName = matchedColorIdx >= 0 ? product.colors[matchedColorIdx].name : '';
+                            return `
+                            <div class="text-center">
+                                <img src="${escapeHtml(g)}" data-thumb-idx="${i}" data-color-match="${matchedColorIdx}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${g === currentState.image ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="${escapeHtml(matchedColorName || ('صورة ' + (i + 1)))}">
+                                ${matchedColorName ? `<div style="font-size:11px;font-weight:700;color:#103C2B;margin-top:3px;">${escapeHtml(matchedColorName)}</div>` : ''}
+                            </div>`;
+                        }).join('')}
                     </div>` : ''}
                 </div>
                 <div class="col-lg-6">
@@ -550,17 +825,22 @@
                     <h1 class="fw-bold mb-3" style="color:#103C2B; font-size:1.9rem;">${escapeHtml(product.name)}</h1>
 
                     <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
-                        <span style="font-size:1.85rem;font-weight:900;color:#C5A059;">${formatPrice(product.price)}</span>
-                        ${product.compareAtPrice > product.price ? `<span style="font-size:1.15rem;color:#999;text-decoration:line-through;">${formatPrice(product.compareAtPrice)}</span>` : ''}
-                        ${savings > 0 ? `<span class="badge bg-danger">وفر ${formatPrice(savings)}</span>` : ''}
+                        <span id="kael-pd-price" style="font-size:1.85rem;font-weight:900;color:#C5A059;">${formatPrice(currentState.price)}</span>
+                        ${product.compareAtPrice > currentState.price ? `<span id="kael-pd-old-price" style="font-size:1.15rem;color:#999;text-decoration:line-through;">${formatPrice(product.compareAtPrice)}</span>` : '<span id="kael-pd-old-price" class="d-none"></span>'}
+                        <span id="kael-pd-savings" class="badge bg-danger ${savings > 0 ? '' : 'd-none'}">وفر ${formatPrice(savings)}</span>
                     </div>
 
                     <div class="mb-3">
-                        ${product.inStock
-                            ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${product.stockQty !== null ? ` (${product.stockQty} قطعة)` : ''}</span>`
-                            : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً</span>`}
+                        <span id="kael-pd-stock-status">
+                            ${currentState.inStock
+                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${product.stockQty !== null ? ` (${product.stockQty} قطعة)` : ''}</span>`
+                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`}
+                        </span>
                         ${product.sku ? `<span class="text-muted me-3" style="font-size:13px;">كود المنتج: ${escapeHtml(product.sku)}</span>` : ''}
                     </div>
+
+                    ${colorsSelectorHtml}
+                    ${sizesSelectorHtml}
 
                     <p class="text-muted mb-4" style="line-height:1.9; font-size:15.5px; white-space:pre-line;">${escapeHtml(product.description || product.excerpt || 'هدية فاخرة مختارة بعناية من متجر Kael.')}</p>
 
@@ -570,10 +850,10 @@
                             <span id="pd-qty-val">1</span>
                             <button type="button" id="pd-qty-plus">+</button>
                         </div>
-                        <button type="button" id="pd-add-cart" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#103C2B,#1b5e43);border-radius:30px;" ${!product.inStock ? 'disabled' : ''}>
-                            <i class="fas fa-cart-plus ms-1"></i> أضف للسلة
+                        <button type="button" id="pd-add-cart" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#103C2B,#1b5e43);border-radius:30px;" ${!currentState.inStock ? 'disabled' : ''}>
+                            <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
                         </button>
-                        <button type="button" id="pd-buy-now" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;" ${!product.inStock ? 'disabled' : ''}>
+                        <button type="button" id="pd-buy-now" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;" ${!currentState.inStock ? 'disabled' : ''}>
                             <i class="fas fa-bolt ms-1"></i> اشترِ الآن
                         </button>
                         <button type="button" id="pd-wishlist" class="btn btn-outline-secondary rounded-circle" style="width:42px;height:42px;" title="أضف للمفضلة">
@@ -581,7 +861,7 @@
                         </button>
                     </div>
 
-                    <a href="https://wa.me/${waNum}?text=${encodeURIComponent('مرحباً، أريد طلب المنتج: ' + product.name + ' (' + formatPrice(product.price) + ')')}" target="_blank" rel="noopener noreferrer" class="btn btn-success w-100 py-2 fw-bold mb-4" style="border-radius:30px;">
+                    <a id="pd-wa-link" href="${makeWaHref(currentState)}" target="_blank" rel="noopener noreferrer" class="btn btn-success w-100 py-2 fw-bold mb-4" style="border-radius:30px;">
                         <i class="fab fa-whatsapp ms-1"></i> اطلب مباشرة عبر واتساب
                     </a>
 
@@ -593,11 +873,93 @@
                 </div>
             </div>`;
 
+        function syncProductDetailUI() {
+            currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
+            const mainImgEl = document.getElementById('kael-pd-main-img');
+            if (mainImgEl && currentState.image) mainImgEl.src = currentState.image;
+
+            wrap.querySelectorAll('.kael-pd-thumb').forEach(t => {
+                t.classList.toggle('border-warning', t.src === mainImgEl.src || t.getAttribute('src') === currentState.image);
+            });
+
+            const colorLabel = document.getElementById('pd-selected-color-name');
+            if (colorLabel && currentState.activeColor) colorLabel.textContent = currentState.activeColor.name;
+
+            const sizeLabel = document.getElementById('pd-selected-size-name');
+            if (sizeLabel && currentState.activeSize) sizeLabel.textContent = currentState.activeSize.name;
+
+            wrap.querySelectorAll('.kael-pd-swatch-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.colorIdx) === selColorIdx);
+            });
+            wrap.querySelectorAll('.kael-pd-size-btn').forEach(btn => {
+                btn.classList.toggle('active', Number(btn.dataset.sizeIdx) === selSizeIdx);
+            });
+
+            const priceEl = document.getElementById('kael-pd-price');
+            if (priceEl) priceEl.textContent = formatPrice(currentState.price);
+
+            const oldPriceEl = document.getElementById('kael-pd-old-price');
+            const saveEl = document.getElementById('kael-pd-savings');
+            const badgeEl = document.getElementById('kael-pd-discount-badge');
+            const nextSav = product.compareAtPrice > currentState.price ? (product.compareAtPrice - currentState.price) : 0;
+            if (oldPriceEl) {
+                oldPriceEl.textContent = nextSav > 0 ? formatPrice(product.compareAtPrice) : '';
+                oldPriceEl.classList.toggle('d-none', nextSav <= 0);
+            }
+            if (saveEl) {
+                saveEl.textContent = 'وفر ' + formatPrice(nextSav);
+                saveEl.classList.toggle('d-none', nextSav <= 0);
+            }
+            if (badgeEl) {
+                badgeEl.textContent = 'خصم ' + currentState.discountPct + '%';
+                badgeEl.classList.toggle('d-none', currentState.discountPct <= 0);
+            }
+
+            const stockEl = document.getElementById('kael-pd-stock-status');
+            if (stockEl) {
+                stockEl.innerHTML = currentState.inStock
+                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${product.stockQty !== null ? ` (${product.stockQty} قطعة)` : ''}</span>`
+                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`;
+            }
+
+            const addEl = document.getElementById('pd-add-cart');
+            const buyEl = document.getElementById('pd-buy-now');
+            if (addEl) {
+                addEl.disabled = !currentState.inStock;
+                addEl.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}`;
+            }
+            if (buyEl) buyEl.disabled = !currentState.inStock;
+
+            const waLink = document.getElementById('pd-wa-link');
+            if (waLink) waLink.href = makeWaHref(currentState);
+        }
+
+        wrap.querySelectorAll('.kael-pd-swatch-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selColorIdx = Number(btn.dataset.colorIdx);
+                syncProductDetailUI();
+            });
+        });
+
+        wrap.querySelectorAll('.kael-pd-size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                selSizeIdx = Number(btn.dataset.sizeIdx);
+                syncProductDetailUI();
+            });
+        });
+
         wrap.querySelectorAll('.kael-pd-thumb').forEach(thumb => {
             thumb.addEventListener('click', () => {
-                document.getElementById('kael-pd-main-img').src = thumb.src;
-                wrap.querySelectorAll('.kael-pd-thumb').forEach(t => t.classList.remove('border-warning'));
-                thumb.classList.add('border-warning');
+                const matchIdx = Number(thumb.dataset.colorMatch);
+                if (!isNaN(matchIdx) && matchIdx >= 0 && product.colors[matchIdx]) {
+                    selColorIdx = matchIdx;
+                    syncProductDetailUI();
+                } else {
+                    document.getElementById('kael-pd-main-img').src = thumb.getAttribute('src') || thumb.src;
+                    wrap.querySelectorAll('.kael-pd-thumb').forEach(t => t.classList.remove('border-warning'));
+                    thumb.classList.add('border-warning');
+                }
             });
         });
 
@@ -611,12 +973,30 @@
         });
 
         const addBtn = document.getElementById('pd-add-cart');
-        if (addBtn && product.inStock) addBtn.addEventListener('click', () => addToCart(product, qty));
+        if (addBtn) {
+            addBtn.addEventListener('click', () => {
+                if (!currentState.inStock) return;
+                addToCart(product, qty, {
+                    color: currentState.activeColor ? currentState.activeColor.name : '',
+                    colorHex: currentState.activeColor ? currentState.activeColor.hex : '',
+                    size: currentState.activeSize ? currentState.activeSize.name : '',
+                    image: currentState.image,
+                    price: currentState.price
+                });
+            });
+        }
 
         const buyBtn = document.getElementById('pd-buy-now');
-        if (buyBtn && product.inStock) {
+        if (buyBtn) {
             buyBtn.addEventListener('click', () => {
-                addToCart(product, qty);
+                if (!currentState.inStock) return;
+                addToCart(product, qty, {
+                    color: currentState.activeColor ? currentState.activeColor.name : '',
+                    colorHex: currentState.activeColor ? currentState.activeColor.hex : '',
+                    size: currentState.activeSize ? currentState.activeSize.name : '',
+                    image: currentState.image,
+                    price: currentState.price
+                });
                 window.location.href = 'cart.html';
             });
         }
@@ -627,8 +1007,8 @@
                 if (window.KaelWishlist) {
                     const added = window.KaelWishlist.toggle({
                         name: product.name,
-                        price: formatPrice(product.price),
-                        image: product.image
+                        price: formatPrice(currentState.price),
+                        image: currentState.image
                     });
                     wishBtn.querySelector('i').className = added ? 'fas fa-heart text-warning' : 'far fa-heart';
                 }
@@ -798,12 +1178,14 @@
 
         const rowsEl = document.getElementById('kael-cart-rows');
         cart.forEach(item => {
+            const lineKey = item.variantKey || item.id;
             const r = document.createElement('div');
             r.className = 'kael-cart-table-row';
             r.innerHTML = `
                 <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
                     <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
+                    ${formatVariantTagsHtml(item)}
                     <span class="fw-bold" style="color:#C5A059;">${formatPrice(item.price)}</span>
                 </div>
                 <div class="kael-qty-box">
@@ -812,9 +1194,9 @@
                     <button type="button" class="q-plus">+</button>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-danger q-del" title="حذف"><i class="fas fa-trash-alt"></i></button>`;
-            r.querySelector('.q-minus').addEventListener('click', () => updateCartQty(item.id, -1));
-            r.querySelector('.q-plus').addEventListener('click', () => updateCartQty(item.id, 1));
-            r.querySelector('.q-del').addEventListener('click', () => removeFromCart(item.id));
+            r.querySelector('.q-minus').addEventListener('click', () => updateCartQty(lineKey, -1));
+            r.querySelector('.q-plus').addEventListener('click', () => updateCartQty(lineKey, 1));
+            r.querySelector('.q-del').addEventListener('click', () => removeFromCart(lineKey));
             rowsEl.appendChild(r);
         });
 
@@ -883,7 +1265,7 @@
 
             // 2. Notify via Web3Forms email backup
             try {
-                const itemsText = cart.map(i => `${i.name} × ${i.qty} = ${i.price * i.qty} ج.م`).join('\n');
+                const itemsText = cart.map(i => `${i.name}${formatVariantPlainText(i)} × ${i.qty} = ${i.price * i.qty} ج.م`).join('\n');
                 const fd = new FormData();
                 fd.append('access_key', (typeof LylixConfig !== 'undefined' && LylixConfig.web3formsAccessKey) || '');
                 fd.append('subject', `طلب جديد #${orderId} من ${orderObj.customerName}`);
@@ -905,7 +1287,7 @@
             const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
             const waText = encodeURIComponent(
                 `🛍️ طلب جديد من متجر Kael\nرقم الطلب: #${orderId}\nالاسم: ${orderObj.customerName}\nالموبايل: ${orderObj.phone}\nالعنوان: ${orderObj.city} - ${orderObj.address}\nالدفع: ${orderObj.paymentMethod}\n\nالمنتجات:\n` +
-                cart.map(i => `- ${i.name} (×${i.qty}) = ${i.price * i.qty} ج.م`).join('\n') +
+                cart.map(i => `- ${i.name}${formatVariantPlainText(i)} (×${i.qty}) = ${i.price * i.qty} ج.م`).join('\n') +
                 (pkg ? `\n🎁 التغليف: ${pkg.boxName} (${pkg.code})` : '') +
                 `\n💰 الإجمالي: ${formatPrice(total)}`
             );
