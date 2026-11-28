@@ -174,6 +174,12 @@
     <!-- Products Section (Shopify-Style Catalog) -->
     <div class="section" dir="rtl" style="padding: 40px 0;" data-aos="fade-up">
         <div class="container">
+            <div class="kael-section-pills" id="kael-section-tabs">
+                <a href="shop.html" class="kael-section-pill active" data-sec="all">جميع المنتجات</a>
+                <a href="shop.html?section=new" class="kael-section-pill" data-sec="new">وصل حديثاً ✨</a>
+                <a href="shop.html?section=bestsellers" class="kael-section-pill" data-sec="bestsellers">الأكثر مبيعاً 🔥</a>
+                <a href="shop.html?section=sale" class="kael-section-pill" data-sec="sale">العروض والخصومات 🏷️</a>
+            </div>
             <div class="kael-shop-filter-bar">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <input type="text" id="kael-shop-search" class="form-control form-control-sm" placeholder="ابحث داخل المنتجات..." style="width: 190px; border-color: var(--kael-gold, #C5A059);">
@@ -182,6 +188,7 @@
                     </select>
                     <select id="kael-sort-select" class="form-select form-select-sm" style="width: auto; border-color: #ddd;">
                         <option value="newest">الأحدث</option>
+                        <option value="bestsellers">الأكثر مبيعاً</option>
                         <option value="discount">الأكثر خصماً</option>
                         <option value="price-asc">السعر: الأقل للأعلى</option>
                         <option value="price-desc">السعر: الأعلى للأقل</option>
@@ -189,6 +196,10 @@
                     <label class="d-flex align-items-center gap-1 fw-bold mb-0 px-2 py-1 rounded border bg-white" style="cursor:pointer; font-size:13px; color:#c62828;">
                         <input type="checkbox" id="kael-only-sale" class="form-check-input m-0">
                         <span>الخصومات فقط 🏷️</span>
+                    </label>
+                    <label class="d-flex align-items-center gap-1 fw-bold mb-0 px-2 py-1 rounded border bg-white" style="cursor:pointer; font-size:13px; color:#103C2B;">
+                        <input type="checkbox" id="kael-only-instock" class="form-check-input m-0">
+                        <span>المتاح فقط</span>
                     </label>
                 </div>
                 <div class="d-flex align-items-center gap-2">

@@ -2409,6 +2409,64 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     gap: 12px;
 }
 
+.kael-view-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--kael-gold, #C5A059);
+    background: #ffffff;
+    color: var(--kael-green-dark, #103C2B) !important;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: all 0.22s ease;
+    white-space: nowrap;
+}
+
+.kael-view-more-btn:hover {
+    background: var(--kael-gold, #C5A059);
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(197, 160, 89, 0.28);
+}
+
+.kael-section-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.kael-section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid #dfd7c6;
+    background: #ffffff;
+    color: var(--kael-green-dark, #103C2B) !important;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.18s ease;
+}
+
+.kael-section-pill:hover {
+    border-color: var(--kael-gold, #C5A059);
+    background: #faf6ec;
+}
+
+.kael-section-pill.active {
+    background: linear-gradient(135deg, #103C2B, #1b5e43);
+    color: #ffffff !important;
+    border-color: #103C2B;
+    box-shadow: 0 4px 12px rgba(16, 60, 43, 0.22);
+}
+
 /* =========================================
    PRODUCT VARIANTS: COLOR SWATCHES & SIZES
    ========================================= */

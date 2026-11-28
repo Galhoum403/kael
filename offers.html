@@ -302,6 +302,35 @@
                     <p class="text-muted">تسوق الآن واستفد من الخصومات الحصرية</p>
                 </div>
             </div>
+            <div class="kael-section-pills">
+                <a href="shop.html" class="kael-section-pill">جميع المنتجات</a>
+                <a href="shop.html?section=new" class="kael-section-pill">وصل حديثاً ✨</a>
+                <a href="shop.html?section=bestsellers" class="kael-section-pill">الأكثر مبيعاً 🔥</a>
+                <a href="offers.html" class="kael-section-pill active">العروض والخصومات 🏷️</a>
+            </div>
+            <div class="kael-shop-filter-bar">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <input type="text" id="kael-shop-search" class="form-control form-control-sm" placeholder="ابحث داخل العروض..." style="width: 190px; border-color: var(--kael-gold, #C5A059);">
+                    <select id="lylix-category-select" class="form-select form-select-sm" style="width: auto; min-width: 175px; border-color: var(--kael-gold, #C5A059);">
+                        <option value="">جميع الأقسام</option>
+                    </select>
+                    <select id="kael-sort-select" class="form-select form-select-sm" style="width: auto; border-color: #ddd;">
+                        <option value="discount">الأكثر خصماً</option>
+                        <option value="bestsellers">الأكثر مبيعاً</option>
+                        <option value="newest">الأحدث</option>
+                        <option value="price-asc">السعر: الأقل للأعلى</option>
+                        <option value="price-desc">السعر: الأعلى للأقل</option>
+                    </select>
+                    <label class="d-flex align-items-center gap-1 fw-bold mb-0 px-2 py-1 rounded border bg-white" style="cursor:pointer; font-size:13px; color:#103C2B;">
+                        <input type="checkbox" id="kael-only-instock" class="form-check-input m-0">
+                        <span>المتاح فقط</span>
+                    </label>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-dark" id="kael-shop-count">...</span>
+                    <a href="offers.html" class="btn btn-sm btn-outline-secondary" style="border-radius: 20px;">إعادة ضبط</a>
+                </div>
+            </div>
             <div id="kael-offers-grid" class="kael-products-grid"></div>
         </div>
     </div>
@@ -518,6 +547,15 @@
             // Inject slides
             let html = '';
             sliderData.forEach(function(slide) {
+                const hasDisc = slide.discountPct > 0 && slide.originalPrice > 0;
+                const priceHtml = hasDisc
+                    ? `<div class="mt-2 d-flex gap-3 align-items-center justify-content-center justify-content-lg-start">
+                           <span class="badge bg-danger fs-6 px-3 py-2">خصم ${slide.discountPct}%</span>
+                           <span style="text-decoration:line-through;color:rgba(255,255,255,0.55);font-size:0.95rem;">${Number(slide.originalPrice).toLocaleString('ar-EG')} ج.م</span>
+                           <span style="color:#FFD700;font-weight:800;font-size:1.2rem;">${Number(slide.finalPrice).toLocaleString('ar-EG')} ج.م</span>
+                       </div>`
+                    : '';
+                const ctaHref = slide.link ? slide.link : 'offers.html';
                 html += `
                 <div class="hero-slide-item">
                     <div class="container position-relative" style="z-index: 2;">
@@ -525,15 +563,19 @@
                             <div class="col-lg-6 mb-4 mb-lg-0 text-lg-end text-center">
                                 <h1 class="slide-title">${slide.title}</h1>
                                 <p class="slide-desc">${slide.desc}</p>
-                                <div class="offers-countdown justify-content-center justify-content-lg-start" data-end="${slide.endDate}">
+                                ${priceHtml}
+                                <div class="offers-countdown justify-content-center justify-content-lg-start mt-3" data-end="${slide.endDate}">
                                     <div class="time-box"><span class="c-days">00</span><small>أيام</small></div>
                                     <div class="time-box"><span class="c-hours">00</span><small>ساعات</small></div>
                                     <div class="time-box"><span class="c-minutes">00</span><small>دقيقة</small></div>
                                     <div class="time-box"><span class="c-seconds">00</span><small>ثانية</small></div>
                                 </div>
+                                <a href="${ctaHref}" class="btn btn-gold-kael mt-3 fw-bold px-4" style="border-radius:25px;">تسوق الآن 🛍️</a>
                             </div>
                             <div class="col-lg-6 text-center">
-                                <img src="${slide.img}" alt="${slide.title}" class="offers-banner-img img-fluid" style="max-height: 350px;">
+                                <a href="${ctaHref}">
+                                    <img src="${slide.img}" alt="${slide.title}" class="offers-banner-img img-fluid" style="max-height: 350px; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+                                </a>
                             </div>
                         </div>
                     </div>

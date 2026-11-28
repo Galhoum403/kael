@@ -492,6 +492,7 @@
                                 <option value="outofstock">غير متاح / نفذ</option>
                                 <option value="sale">عليه خصم</option>
                                 <option value="new">وصل حديثاً</option>
+                                <option value="bestsellers">الأكثر مبيعاً</option>
                                 <option value="featured">مميز</option>
                                 <option value="hidden">مخفي</option>
                             </select>
@@ -1120,16 +1121,65 @@
         }
 
         // ====== Firebase Live Listeners ======
+        let productsLoaded = false;
+        let ordersLoaded = false;
+        let salesSyncInFlight = false;
+
+        async function syncRealSalesCounts() {
+            if (!productsLoaded || !ordersLoaded || salesSyncInFlight) return;
+            const salesMap = {};
+            allOrders.forEach(o => {
+                if (!o || o.status === 'ملغي') return;
+                const items = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
+                items.forEach(item => {
+                    if (!item || item.id == null) return;
+                    const pid = String(item.id).split('::')[0];
+                    const qty = Math.max(1, Number(item.quantity ?? item.qty ?? 1) || 1);
+                    salesMap[pid] = (salesMap[pid] || 0) + qty;
+                });
+            });
+
+            const updates = {};
+            allProducts.forEach(p => {
+                if (!p || p.id == null) return;
+                const pid = String(p.id);
+                const dbKey = p._dbKey != null ? String(p._dbKey) : pid;
+                const nextCount = salesMap[pid] || 0;
+                if (Number(p.salesCount || 0) !== nextCount) {
+                    p.salesCount = nextCount;
+                    updates[`products/${dbKey}/salesCount`] = nextCount;
+                }
+            });
+
+            if (Object.keys(updates).length > 0) {
+                salesSyncInFlight = true;
+                try {
+                    await update(ref(db), updates);
+                } catch (err) {
+                    console.warn('Failed to sync salesCount:', err);
+                } finally {
+                    salesSyncInFlight = false;
+                }
+            }
+        }
+
         function attachFirebaseListeners() {
+            productsLoaded = false;
+            ordersLoaded = false;
+
             onValue(ref(db, 'products'), (snap) => {
                 const val = snap.val();
                 if (!val) {
                     allProducts = [];
                 } else if (Array.isArray(val)) {
-                    allProducts = val.filter(Boolean);
+                    allProducts = val
+                        .map((v, idx) => (v ? Object.assign({ _dbKey: String(idx), id: v.id || String(idx) }, v) : null))
+                        .filter(Boolean);
                 } else {
-                    allProducts = Object.entries(val).map(([k, v]) => Object.assign({ id: k }, v));
+                    allProducts = Object.entries(val).map(([k, v]) => Object.assign({ _dbKey: k, id: k }, v));
                 }
+                productsLoaded = true;
+                syncRealSalesCounts();
                 allProducts.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
                 renderProductsTable();
             });
@@ -1138,7 +1188,10 @@
                 const val = snap.val();
                 allOrders = val ? Object.entries(val).map(([k, v]) => Object.assign({ id: k }, v)) : [];
                 allOrders.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+                ordersLoaded = true;
+                syncRealSalesCounts();
                 renderOrdersList();
+                if (productsLoaded) renderProductsTable();
             });
 
             onValue(ref(db, 'promo_codes'), (snap) => {
@@ -1220,10 +1273,15 @@
                 if (status === 'outofstock' && p.inStock !== false) return false;
                 if (status === 'sale' && !(p.onSale || Number(p.compareAtPrice) > Number(p.price))) return false;
                 if (status === 'new' && !p.isNew) return false;
+                if (status === 'bestsellers' && !(Number(p.salesCount) > 0 || p.isBestSeller)) return false;
                 if (status === 'featured' && !p.isFeatured) return false;
                 if (status === 'hidden' && !p.isHidden) return false;
                 return true;
             });
+
+            if (status === 'bestsellers') {
+                filtered.sort((a, b) => (Number(b.salesCount) || 0) - (Number(a.salesCount) || 0));
+            }
 
             if (!filtered.length) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
@@ -1240,7 +1298,9 @@
                     ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">نفذ</button>`
                     : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">متاح (${escapeHtml(qty)})</button>`;
 
+                const salesCount = Number(p.salesCount || 0);
                 const flags = [
+                    salesCount > 0 ? `<span class="badge bg-success-subtle text-success border ms-1">مبيعات: ${salesCount}</span>` : '',
                     hasDiscount || p.onSale ? '<span class="badge bg-danger ms-1">خصم</span>' : '',
                     p.isNew ? '<span class="badge bg-primary ms-1">جديد</span>' : '',
                     p.isFeatured ? '<span class="badge bg-warning text-dark ms-1">مميز</span>' : '',
@@ -1723,6 +1783,7 @@
                     price: (Number(s.price) > 0) ? Number(s.price) : null,
                     inStock: s.inStock !== false
                 })),
+                salesCount: existingProd ? (Number(existingProd.salesCount) || 0) : 0,
                 createdAt: existingProd && existingProd.createdAt ? existingProd.createdAt : Date.now()
             };
 
@@ -1986,15 +2047,34 @@
         });
 
         // ====== SLIDER EDITOR ======
+        function buildProductPickerOptions(selectedId) {
+            const opts = [`<option value="">— اختر منتجاً —</option>`];
+            allProducts.forEach(p => {
+                const sel = p.id === selectedId ? ' selected' : '';
+                opts.push(`<option value="${escapeHtml(p.id)}"${sel}>${escapeHtml(p.name)} — ${Number(p.price || 0).toLocaleString('ar-EG')} ج.م</option>`);
+            });
+            return opts.join('');
+        }
+
         function renderSlides() {
             const container = document.getElementById('slides-container');
-            container.innerHTML = sliderData.map((s, i) => `
-                <div class="slide-item">
+            container.innerHTML = sliderData.map((s, i) => {
+                const discPct = Number(s.discountPct || 0);
+                const origPrice = Number(s.originalPrice || 0);
+                const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+                return `
+                <div class="slide-item" data-slide-idx="${i}">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="fw-bold mb-0">شريحة رقم ${i + 1}</h6>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-slide="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
-                    <div class="row g-3">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold small"><i class="fas fa-box-open text-warning ms-1"></i> اختر منتجاً من المتجر (أو اكتب يدوياً)</label>
+                            <select class="form-select s-product-picker mb-2">
+                                ${buildProductPickerOptions(s.linkedProductId || '')}
+                            </select>
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold small">عنوان العرض</label>
                             <input type="text" class="form-control s-title" value="${escapeHtml(s.title)}">
@@ -2007,17 +2087,62 @@
                             <label class="form-label fw-bold small">الوصف</label>
                             <input type="text" class="form-control s-desc" value="${escapeHtml(s.desc)}">
                         </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">نسبة الخصم %</label>
+                            <input type="number" class="form-control s-disc text-start" dir="ltr" min="0" max="99" value="${discPct}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">السعر بعد الخصم</label>
+                            <input type="text" class="form-control s-final-price text-start bg-light" dir="ltr" readonly value="${finalPrice > 0 ? finalPrice + ' ج.م' : '—'}">
+                        </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold small">رابط الصورة</label>
+                            <label class="form-label fw-bold small">رابط الصورة (يتعبأ تلقائياً)</label>
                             <input type="text" class="form-control s-img text-start" dir="ltr" value="${escapeHtml(s.img || 'assets/img/banner_img_01.png')}">
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">رابط المنتج (يتعبأ تلقائياً)</label>
+                            <input type="text" class="form-control s-link text-start" dir="ltr" value="${escapeHtml(s.link || '')}">
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                </div>`;
+            }).join('');
+
+            // Product picker live logic
+            container.querySelectorAll('.s-product-picker').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    const item = sel.closest('.slide-item');
+                    const prod = allProducts.find(p => p.id === sel.value);
+                    if (!prod) return;
+                    item.querySelector('.s-title').value = prod.name;
+                    item.querySelector('.s-desc').value = prod.excerpt || prod.description || '';
+                    item.querySelector('.s-img').value = prod.image || '';
+                    item.querySelector('.s-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
+                    const discInput = item.querySelector('.s-disc');
+                    const disc = prod.compareAtPrice > prod.price ? Math.round((1 - prod.price / prod.compareAtPrice) * 100) : 0;
+                    discInput.value = disc;
+                    // store original price for recalc
+                    item.dataset.origPrice = prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price;
+                    updateSlideDiscountPreview(item);
+                });
+            });
+
+            container.querySelectorAll('.s-disc').forEach(inp => {
+                inp.addEventListener('input', () => updateSlideDiscountPreview(inp.closest('.slide-item')));
+            });
+        }
+
+        function updateSlideDiscountPreview(item) {
+            const discPct = Number(item.querySelector('.s-disc').value) || 0;
+            const origPrice = Number(item.dataset.origPrice) || 0;
+            const finalPreviewEl = item.querySelector('.s-final-price');
+            if (finalPreviewEl) {
+                const fp = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+                finalPreviewEl.value = fp > 0 ? fp + ' ج.م' : '—';
+            }
         }
 
         document.getElementById('add-slide-btn').addEventListener('click', () => {
-            sliderData.push({ title: 'عرض جديد', desc: 'تفاصيل العرض الخاص', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png' });
+            sliderData.push({ title: 'عرض جديد', desc: 'تفاصيل العرض الخاص', endDate: '2026-12-31T23:59:59', img: 'assets/img/banner_img_01.png', link: '', discountPct: 0, originalPrice: 0, linkedProductId: '' });
             renderSlides();
         });
         document.getElementById('slides-container').addEventListener('click', (e) => {
@@ -2027,12 +2152,24 @@
             renderSlides();
         });
         document.getElementById('save-slider-btn').addEventListener('click', async () => {
-            const nextSlides = Array.from(document.querySelectorAll('#slides-container .slide-item')).map(el => ({
-                title: el.querySelector('.s-title').value.trim(),
-                desc: el.querySelector('.s-desc').value.trim(),
-                endDate: el.querySelector('.s-end').value.trim(),
-                img: el.querySelector('.s-img').value.trim() || 'assets/img/banner_img_01.png'
-            }));
+            const nextSlides = Array.from(document.querySelectorAll('#slides-container .slide-item')).map(el => {
+                const pickerId = el.querySelector('.s-product-picker').value;
+                const prod = allProducts.find(p => p.id === pickerId);
+                const discPct = parseInt(el.querySelector('.s-disc').value, 10) || 0;
+                const origPrice = prod ? (prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price) : Number(el.dataset.origPrice || 0);
+                const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
+                return {
+                    title: el.querySelector('.s-title').value.trim(),
+                    desc: el.querySelector('.s-desc').value.trim(),
+                    endDate: el.querySelector('.s-end').value.trim(),
+                    img: el.querySelector('.s-img').value.trim() || 'assets/img/banner_img_01.png',
+                    link: el.querySelector('.s-link').value.trim(),
+                    linkedProductId: pickerId || '',
+                    discountPct: discPct,
+                    originalPrice: origPrice,
+                    finalPrice: finalPrice
+                };
+            });
             sliderData = nextSlides;
             await set(ref(db, 'offers_slider'), sliderData);
             toast('success', 'تم حفظ السلايدر بنجاح');
@@ -2041,44 +2178,94 @@
         // ====== LUCKY WHEEL EDITOR ======
         function renderWheelProducts() {
             const container = document.getElementById('wheel-products-container');
-            container.innerHTML = wheelData.map((w, i) => `
-                <div class="slide-item">
+            container.innerHTML = wheelData.map((w, i) => {
+                const origPrice = Number(w.originalPrice || 0);
+                const discPct = origPrice > 0 && Number(w.wheelPrice || 0) > 0
+                    ? Math.round((1 - Number(w.wheelPrice) / origPrice) * 100)
+                    : 0;
+                return `
+                <div class="slide-item" data-wheel-idx="${i}">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="fw-bold mb-0">جائزة رقم ${i + 1}</h6>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-wheel="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
-                    <div class="row g-3">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold small"><i class="fas fa-box-open text-warning ms-1"></i> اختر منتجاً من المتجر (أو اكتب يدوياً)</label>
+                            <select class="form-select wp-product-picker mb-2">
+                                ${buildProductPickerOptions(w.linkedProductId || '')}
+                            </select>
+                        </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold small">اسم المنتج / الجائزة</label>
                             <input type="text" class="form-control wp-name" value="${escapeHtml(w.name)}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold small">رابط الصورة</label>
-                            <input type="text" class="form-control wp-image text-start" dir="ltr" value="${escapeHtml(w.image || 'assets/img/product01.png')}">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold small">كود الخصم الفوري</label>
                             <input type="text" class="form-control wp-promo text-start" dir="ltr" value="${escapeHtml(w.promoCode)}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold small">السعر الأصلي</label>
-                            <input type="text" class="form-control wp-original" value="${escapeHtml(w.originalPrice)}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold small">سعر العجلة (المخفض)</label>
-                            <input type="text" class="form-control wp-wheel" value="${escapeHtml(w.wheelPrice)}">
-                        </div>
-                        <div class="col-md-4">
                             <label class="form-label fw-bold small">نسبة الظهور (%)</label>
                             <input type="number" class="form-control wp-weight" min="1" max="100" value="${escapeHtml(w.weight || 10)}">
                         </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">السعر الأصلي (ج.م)</label>
+                            <input type="number" class="form-control wp-original" min="0" value="${escapeHtml(w.originalPrice || '')}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">نسبة خصم العجلة %</label>
+                            <input type="number" class="form-control wp-disc text-start" dir="ltr" min="0" max="99" value="${discPct}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">سعر العجلة (بعد الخصم)</label>
+                            <input type="text" class="form-control wp-wheel bg-light" readonly value="${escapeHtml(w.wheelPrice || '')}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small">رابط المنتج (يتعبأ تلقائياً)</label>
+                            <input type="text" class="form-control wp-link text-start" dir="ltr" value="${escapeHtml(w.link || '')}">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold small">رابط الصورة (يتعبأ تلقائياً)</label>
+                            <input type="text" class="form-control wp-image text-start" dir="ltr" value="${escapeHtml(w.image || 'assets/img/product01.png')}">
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                </div>`;
+            }).join('');
+
+            // Product picker for wheel
+            container.querySelectorAll('.wp-product-picker').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    const item = sel.closest('.slide-item');
+                    const prod = allProducts.find(p => p.id === sel.value);
+                    if (!prod) return;
+                    item.querySelector('.wp-name').value = prod.name;
+                    item.querySelector('.wp-image').value = prod.image || '';
+                    item.querySelector('.wp-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
+                    const origPrice = prod.compareAtPrice > prod.price ? prod.compareAtPrice : prod.price;
+                    item.querySelector('.wp-original').value = origPrice;
+                    // auto compute discount if product has compareAtPrice
+                    const disc = prod.compareAtPrice > prod.price ? Math.round((1 - prod.price / prod.compareAtPrice) * 100) : 0;
+                    item.querySelector('.wp-disc').value = disc;
+                    updateWheelPricePreview(item);
+                });
+            });
+
+            container.querySelectorAll('.wp-disc, .wp-original').forEach(inp => {
+                inp.addEventListener('input', () => updateWheelPricePreview(inp.closest('.slide-item')));
+            });
+        }
+
+        function updateWheelPricePreview(item) {
+            const orig = Number(item.querySelector('.wp-original').value) || 0;
+            const disc = Number(item.querySelector('.wp-disc').value) || 0;
+            const wp = item.querySelector('.wp-wheel');
+            if (wp) {
+                wp.value = orig > 0 && disc > 0 ? Math.round(orig * (1 - disc / 100)) : (orig || '');
+            }
         }
 
         document.getElementById('add-wheel-btn').addEventListener('click', () => {
-            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '' });
+            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, promoCode: '', link: '', linkedProductId: '' });
             renderWheelProducts();
         });
         document.getElementById('wheel-products-container').addEventListener('click', (e) => {
@@ -2088,14 +2275,21 @@
             renderWheelProducts();
         });
         document.getElementById('save-wheel-btn').addEventListener('click', async () => {
-            const nextWheel = Array.from(document.querySelectorAll('#wheel-products-container .slide-item')).map(el => ({
-                name: el.querySelector('.wp-name').value.trim(),
-                image: el.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
-                originalPrice: el.querySelector('.wp-original').value.trim(),
-                wheelPrice: el.querySelector('.wp-wheel').value.trim(),
-                weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
-                promoCode: el.querySelector('.wp-promo').value.trim()
-            }));
+            const nextWheel = Array.from(document.querySelectorAll('#wheel-products-container .slide-item')).map(el => {
+                const orig = Number(el.querySelector('.wp-original').value) || 0;
+                const disc = Number(el.querySelector('.wp-disc').value) || 0;
+                const wheelPriceVal = orig > 0 && disc > 0 ? Math.round(orig * (1 - disc / 100)) : Number(el.querySelector('.wp-wheel').value) || '';
+                return {
+                    name: el.querySelector('.wp-name').value.trim(),
+                    image: el.querySelector('.wp-image').value.trim() || 'assets/img/logo.png',
+                    originalPrice: orig || '',
+                    wheelPrice: wheelPriceVal,
+                    weight: parseInt(el.querySelector('.wp-weight').value, 10) || 10,
+                    promoCode: el.querySelector('.wp-promo').value.trim(),
+                    link: el.querySelector('.wp-link').value.trim(),
+                    linkedProductId: el.querySelector('.wp-product-picker').value || ''
+                };
+            });
             wheelData = nextWheel;
             await set(ref(db, 'lucky_wheel'), wheelData);
             toast('success', 'تم حفظ عجلة الحظ بنجاح');

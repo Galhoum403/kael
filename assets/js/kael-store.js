@@ -198,8 +198,11 @@
             : raw.inStock !== false && (raw.stockQty === undefined || raw.stockQty === '' || Number(raw.stockQty) > 0);
 
         const discountPct = calcDiscount(price, compareAt);
+        const createdAt = Number(raw.createdAt) || 0;
+        const salesCount = Math.max(0, Number(raw.salesCount) || 0);
+        const isRecentlyAdded = createdAt > 0 && (Date.now() - createdAt) <= 14 * 86400000;
         const onSale = Boolean(raw.onSale) || discountPct > 0 || cats.includes('52135929');
-        const isNew = Boolean(raw.isNew) || cats.includes('74607950');
+        const isNew = Boolean(raw.isNew) || cats.includes('74607950') || isRecentlyAdded;
         const isFeatured = Boolean(raw.isFeatured) || cats.includes('52135929');
 
         return {
@@ -217,12 +220,13 @@
             categories: cats,
             inStock: inStock,
             stockQty: raw.stockQty !== undefined && raw.stockQty !== '' ? Number(raw.stockQty) : null,
+            salesCount: salesCount,
             isNew: isNew,
             isFeatured: isFeatured,
             onSale: onSale,
             badge: String(raw.badge || '').trim(),
             sku: String(raw.sku || '').trim(),
-            createdAt: Number(raw.createdAt) || 0
+            createdAt: createdAt
         };
     }
 
@@ -456,6 +460,7 @@
             if (currentState.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">خصم ${currentState.discountPct}%</span>`;
             else if (product.onSale) badgesHtml += '<span class="kael-badge kael-badge-sale">عرض خاص 🔥</span>';
             if (product.badge) badgesHtml += `<span class="kael-badge kael-badge-featured">${escapeHtml(product.badge)}</span>`;
+            else if (product.salesCount > 0) badgesHtml += '<span class="kael-badge kael-badge-featured">الأكثر طلباً 🔥</span>';
             else if (product.isNew) badgesHtml += '<span class="kael-badge kael-badge-new">جديد ✨</span>';
         }
 
@@ -594,43 +599,62 @@
         products.forEach(p => container.appendChild(buildProductCard(p)));
     }
 
+    // ========== DYNAMIC SECTION LISTS & SHARED FILTERING ==========
+    const HOME_PREVIEW_LIMIT = 4;
+
+    function getNewArrivalsList(products) {
+        const recent = products.filter(p => p.isNew || p.categories.includes('74607950') || (p.createdAt > 0 && (Date.now() - p.createdAt) <= 30 * 86400000));
+        const base = recent.length ? recent : products;
+        return [...base].sort((a, b) => (b.createdAt - a.createdAt) || (Number(b.isNew) - Number(a.isNew)));
+    }
+
+    function getBestSellersList(products) {
+        const withSales = products.filter(p => p.salesCount > 0);
+        const featured = products.filter(p => p.isFeatured);
+        const base = withSales.length ? products.filter(p => p.salesCount > 0 || p.isFeatured) : (featured.length ? featured : products);
+        return [...base].sort((a, b) => (b.salesCount - a.salesCount) || (Number(b.isFeatured) - Number(a.isFeatured)) || (b.createdAt - a.createdAt));
+    }
+
+    function getSaleDealsList(products) {
+        const deals = products.filter(p => p.compareAtPrice > p.price || p.onSale || p.categories.includes('52135929'));
+        return [...deals].sort((a, b) => (b.discountPct - a.discountPct) || (b.createdAt - a.createdAt));
+    }
+
+    function renderPreviewBlock(gridEl, moreBtnEl, list, limit, emptyMsg) {
+        if (!gridEl) return;
+        renderGrid(gridEl, list.slice(0, limit), emptyMsg);
+        if (moreBtnEl) {
+            const hasMore = list.length > limit;
+            moreBtnEl.classList.toggle('d-none', !hasMore);
+            if (hasMore) {
+                moreBtnEl.innerHTML = `عرض المزيد (${list.length}) <i class="fas fa-arrow-left ms-1"></i>`;
+            }
+        }
+    }
+
     // ========== PAGE RENDERERS ==========
     function renderHomeSections() {
         const newEl = document.getElementById('kael-new-arrivals');
         const bestEl = document.getElementById('kael-best-sellers');
         const saleEl = document.getElementById('kael-sale-products');
-        if (!newEl && !bestEl && !saleEl) return;
+        const allEl = document.getElementById('kael-all-products');
+        if (!newEl && !bestEl && !saleEl && !allEl) return;
 
         const all = state.products;
-        if (newEl) {
-            let arrivals = all.filter(p => p.isNew || p.categories.includes('74607950'));
-            if (!arrivals.length) arrivals = [...all].sort((a, b) => b.createdAt - a.createdAt);
-            renderGrid(newEl, arrivals.slice(0, 8), 'سيتم إضافة أحدث المنتجات قريباً');
-        }
-        if (bestEl) {
-            let best = all.filter(p => p.isFeatured);
-            if (!best.length) best = [...all].slice(0, 8);
-            renderGrid(bestEl, best.slice(0, 8), 'سيتم عرض المنتجات المميزة قريباً');
-        }
-        if (saleEl) {
-            let deals = all.filter(p => p.onSale || p.compareAtPrice > p.price || p.isFeatured || p.categories.includes('52135929'));
-            if (!deals.length) deals = all;
-            renderGrid(saleEl, deals.slice(0, 8), 'لا توجد عروض حالياً');
-        }
+        renderPreviewBlock(newEl, document.getElementById('kael-new-more-btn'), getNewArrivalsList(all), HOME_PREVIEW_LIMIT, 'سيتم إضافة أحدث المنتجات قريباً');
+        renderPreviewBlock(bestEl, document.getElementById('kael-best-more-btn'), getBestSellersList(all), HOME_PREVIEW_LIMIT, 'سيتم عرض المنتجات الأكثر مبيعاً قريباً');
+        renderPreviewBlock(saleEl, document.getElementById('kael-sale-more-btn'), getSaleDealsList(all), HOME_PREVIEW_LIMIT, 'لا توجد عروض حالياً');
+        renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => b.createdAt - a.createdAt), HOME_PREVIEW_LIMIT, 'لا توجد منتجات مضافة حالياً');
     }
 
-    function renderShopCatalog() {
-        const grid = document.getElementById('kael-shop-grid');
-        if (!grid) return;
-
+    function applyFilterBar(grid, baseList, config) {
         const urlParams = new URLSearchParams(window.location.search);
         const searchInput = document.getElementById('kael-shop-search');
         const catSelect = document.getElementById('lylix-category-select');
         const sortSelect = document.getElementById('kael-sort-select');
         const saleOnlyChk = document.getElementById('kael-only-sale');
+        const inStockChk = document.getElementById('kael-only-instock');
         const countBadge = document.getElementById('kael-shop-count');
-        const shopTitle = document.getElementById('lylix-shop-title');
-        const breadcrumb = document.getElementById('lylix-breadcrumb-current');
 
         const initialCat = resolveCategoryId(urlParams.get('category'));
         const initialSearch = (urlParams.get('search') || '').trim();
@@ -641,17 +665,22 @@
             if (searchInput && initialSearch) searchInput.value = initialSearch;
             if (saleOnlyChk && initialSale) saleOnlyChk.checked = true;
             if (catSelect && initialCat) catSelect.value = initialCat;
+            if (sortSelect && config.defaultSort) sortSelect.value = config.defaultSort;
 
-            const rerun = () => renderShopCatalog();
+            const rerun = config.onFilterChange;
             if (searchInput) searchInput.addEventListener('input', rerun);
             if (sortSelect) sortSelect.addEventListener('change', rerun);
             if (saleOnlyChk) saleOnlyChk.addEventListener('change', rerun);
+            if (inStockChk) inStockChk.addEventListener('change', rerun);
             if (catSelect) {
                 catSelect.addEventListener('change', () => {
                     const val = catSelect.value;
-                    const nextUrl = val ? ('shop.html?category=' + encodeURIComponent(val)) : 'shop.html';
+                    const params = new URLSearchParams(window.location.search);
+                    if (val) params.set('category', val); else params.delete('category');
+                    const qs = params.toString();
+                    const baseFile = window.location.pathname.includes('offers') ? 'offers.html' : 'shop.html';
                     if (window.history && window.history.replaceState) {
-                        window.history.replaceState({}, '', nextUrl);
+                        window.history.replaceState({}, '', qs ? (baseFile + '?' + qs) : baseFile);
                     }
                     rerun();
                 });
@@ -661,28 +690,11 @@
         const activeCat = catSelect ? catSelect.value : initialCat;
         const query = (searchInput ? searchInput.value : initialSearch).trim().toLowerCase();
         const onlySale = saleOnlyChk ? saleOnlyChk.checked : initialSale;
-        const sortBy = sortSelect ? sortSelect.value : 'newest';
+        const onlyInStock = inStockChk ? inStockChk.checked : false;
+        const sortBy = sortSelect ? sortSelect.value : (config.defaultSort || 'newest');
 
-        if (shopTitle && breadcrumb) {
-            if (query) {
-                shopTitle.textContent = 'نتائج البحث عن: ' + (searchInput ? searchInput.value : initialSearch);
-                breadcrumb.textContent = 'نتائج البحث';
-            } else if (onlySale && !activeCat) {
-                shopTitle.textContent = 'منتجات الخصومات والعروض';
-                breadcrumb.textContent = 'الخصومات';
-            } else if (activeCat) {
-                const lbl = getCategoryLabel(activeCat) || 'القسم المحدد';
-                shopTitle.textContent = lbl;
-                breadcrumb.textContent = lbl;
-            } else {
-                shopTitle.textContent = 'جميع المنتجات';
-                breadcrumb.textContent = 'جميع المنتجات';
-            }
-        }
-
-        let list = state.products.filter(p => {
+        let list = baseList.filter(p => {
             if (activeCat) {
-                // Support parent category groups seamlessly
                 const parentMap = {
                     '979852273': ['601704586', '766123984', '780330277', '607399455', '1052647750', '865502379'],
                     '888236600': ['1333493095', '1237856653', '1243649810'],
@@ -693,6 +705,7 @@
                 if (!match) return false;
             }
             if (onlySale && !(p.onSale || p.compareAtPrice > p.price || p.categories.includes('52135929'))) return false;
+            if (onlyInStock && !p.inStock) return false;
             if (query) {
                 const hay = (p.name + ' ' + p.excerpt + ' ' + p.description + ' ' + p.sku).toLowerCase();
                 if (!hay.includes(query)) return false;
@@ -702,11 +715,69 @@
 
         if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
         else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
-        else if (sortBy === 'discount') list.sort((a, b) => b.discountPct - a.discountPct);
+        else if (sortBy === 'discount') list.sort((a, b) => (b.discountPct - a.discountPct) || (b.createdAt - a.createdAt));
+        else if (sortBy === 'bestsellers') list.sort((a, b) => (b.salesCount - a.salesCount) || (Number(b.isFeatured) - Number(a.isFeatured)) || (b.createdAt - a.createdAt));
         else list.sort((a, b) => b.createdAt - a.createdAt);
 
         if (countBadge) countBadge.textContent = `${list.length} منتج`;
-        renderGrid(grid, list, 'لم نجد منتجات مطابقة للبحث أو القسم المحدد');
+        renderGrid(grid, list, config.emptyMsg || 'لم نجد منتجات مطابقة للبحث أو الفلتر المحدد');
+
+        return { activeCat, query, onlySale, list };
+    }
+
+    function renderShopCatalog() {
+        const grid = document.getElementById('kael-shop-grid');
+        if (!grid) return;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const sectionParam = (urlParams.get('section') || '').trim().toLowerCase();
+        const sectionKey = ['new', 'bestsellers', 'sale'].includes(sectionParam) ? sectionParam : 'all';
+
+        const tabs = document.querySelectorAll('#kael-section-tabs .kael-section-pill');
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.sec === sectionKey));
+
+        let baseList = state.products;
+        let defaultSort = 'newest';
+        let sectionTitle = 'جميع المنتجات';
+        if (sectionKey === 'new') {
+            baseList = getNewArrivalsList(state.products);
+            defaultSort = 'newest';
+            sectionTitle = 'وصل حديثاً ✨';
+        } else if (sectionKey === 'bestsellers') {
+            baseList = getBestSellersList(state.products);
+            defaultSort = 'bestsellers';
+            sectionTitle = 'الأكثر مبيعاً 🔥';
+        } else if (sectionKey === 'sale') {
+            baseList = getSaleDealsList(state.products);
+            defaultSort = 'discount';
+            sectionTitle = 'العروض والخصومات 🏷️';
+        }
+
+        const res = applyFilterBar(grid, baseList, {
+            defaultSort,
+            onFilterChange: renderShopCatalog,
+            emptyMsg: 'لم نجد منتجات مطابقة للبحث أو القسم المحدد'
+        });
+
+        const shopTitle = document.getElementById('lylix-shop-title');
+        const breadcrumb = document.getElementById('lylix-breadcrumb-current');
+        if (shopTitle && breadcrumb) {
+            if (res.query) {
+                const rawQ = document.getElementById('kael-shop-search') ? document.getElementById('kael-shop-search').value : res.query;
+                shopTitle.textContent = 'نتائج البحث عن: ' + rawQ;
+                breadcrumb.textContent = 'نتائج البحث';
+            } else if (res.onlySale && !res.activeCat && sectionKey === 'all') {
+                shopTitle.textContent = 'منتجات الخصومات والعروض';
+                breadcrumb.textContent = 'الخصومات';
+            } else if (res.activeCat) {
+                const lbl = getCategoryLabel(res.activeCat) || 'القسم المحدد';
+                shopTitle.textContent = lbl;
+                breadcrumb.textContent = lbl;
+            } else {
+                shopTitle.textContent = sectionTitle;
+                breadcrumb.textContent = sectionTitle;
+            }
+        }
 
         const recGrid = document.getElementById('kael-rec-grid');
         if (recGrid) {
@@ -719,15 +790,16 @@
         const grid = document.getElementById('kael-offers-grid');
         if (!grid) return;
 
-        const deals = state.products
-            .filter(p => p.compareAtPrice > p.price || p.onSale || p.categories.includes('52135929'))
-            .sort((a, b) => b.discountPct - a.discountPct);
-
-        renderGrid(grid, deals, 'لا توجد منتجات مخفضة حالياً، تصفح جميع الهدايا!');
+        const baseDeals = getSaleDealsList(state.products);
+        const res = applyFilterBar(grid, baseDeals, {
+            defaultSort: 'discount',
+            onFilterChange: renderOffersCatalog,
+            emptyMsg: 'لا توجد منتجات مخفضة مطابقة حالياً، تصفح جميع الهدايا!'
+        });
 
         const recGrid = document.getElementById('kael-rec-grid');
         if (recGrid) {
-            const others = state.products.filter(p => !deals.includes(p)).slice(0, 4);
+            const others = state.products.filter(p => !res.list.includes(p)).slice(0, 4);
             renderGrid(recGrid, others.length ? others : state.products.slice(0, 4));
         }
     }
@@ -1349,8 +1421,8 @@
         try {
             const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
             if (Array.isArray(cached) && cached.length) {
-                state.products = cached;
-                renderAllPageViews();
+                state.products = cached.map(p => normalizeProduct(p, p && p.id)).filter(Boolean);
+                if (state.products.length) renderAllPageViews();
             }
         } catch (e) {}
 

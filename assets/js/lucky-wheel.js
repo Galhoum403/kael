@@ -128,6 +128,7 @@
         var w = document.createElement('span'); w.className = 'wc-wheel'; w.textContent = p.wheelPrice + ' ' + CURRENCY;
         pr.appendChild(o); pr.appendChild(w);
         c.appendChild(img); c.appendChild(n); c.appendChild(pr);
+        if (p.link) { c.style.cursor = 'pointer'; c.title = 'عرض المنتج'; c.addEventListener('click', function() { window.location.href = p.link; }); }
         return c;
     }
 
@@ -238,6 +239,12 @@
         if(el('.wwp-deal')) el('.wwp-deal').textContent = product.wheelPrice + ' ' + CURRENCY;
         if(el('.wwp-code-value')) el('.wwp-code-value').textContent = code;
         if(el('.wwp-code-hint')) el('.wwp-code-hint').textContent = (product.promoCode && product.promoCode.trim()) ? 'استخدم هذا الكود عند إتمام الشراء للحصول على الخصم!' : 'أرسل هذا الكود عبر واتساب لتفعيل العرض';
+        // Add "shop product" button if link present
+        var shopBtnEl = el('.wwp-shop-btn');
+        if (shopBtnEl) {
+            if (product.link) { shopBtnEl.href = product.link; shopBtnEl.style.display = ''; }
+            else { shopBtnEl.style.display = 'none'; }
+        }
         if(el('.wwp-whatsapp')) {
             var num = '201113119058';
             try {
