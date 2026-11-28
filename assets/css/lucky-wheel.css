@@ -321,21 +321,51 @@
     font-weight: 800;
 }
 .wheel-win-popup .wwp-cta {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     background: linear-gradient(135deg, var(--wheel-gold), #d4af61);
     color: #fff;
-    padding: 12px 35px;
+    padding: 12px 24px;
     border-radius: 30px;
     text-decoration: none;
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.96rem;
     transition: 0.3s;
     border: none;
     cursor: pointer;
 }
 .wheel-win-popup .wwp-cta:hover {
-    transform: scale(1.05);
+    transform: scale(1.04);
     box-shadow: 0 5px 20px rgba(197, 160, 89, 0.4);
+}
+.wheel-win-popup .wwp-add-cart-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #d7b269, #b89143) !important;
+    color: #0e2419 !important;
+    border: 1.5px solid #ffe09e;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-family: 'Tajawal', sans-serif;
+    font-weight: 800;
+    font-size: 0.98rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(197, 160, 89, 0.38);
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.wheel-win-popup .wwp-add-cart-btn:hover:not(:disabled) {
+    transform: scale(1.04);
+    box-shadow: 0 8px 24px rgba(197, 160, 89, 0.52);
+}
+.wheel-win-popup .wwp-add-cart-btn.added-done {
+    background: linear-gradient(135deg, #25D366, #128C7E) !important;
+    color: #ffffff !important;
+    border-color: #25D366;
+    cursor: default;
 }
 .wheel-win-popup .wwp-close {
     position: absolute;

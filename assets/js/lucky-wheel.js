@@ -253,7 +253,7 @@
         if (addBtn) {
             var wpNum = Number(product.wheelPrice) || 0;
             addBtn.disabled = false;
-            addBtn.style.background = '';
+            if (addBtn.classList) addBtn.classList.remove('added-done');
             if (wpNum > 0) {
                 addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة (' + wpNum + ' ' + CURRENCY + ')';
                 addBtn.onclick = function() { wheelAddToCart(product); };
@@ -350,7 +350,7 @@
             var addBtn = document.querySelector('.wwp-add-cart-btn');
             if (addBtn) {
                 addBtn.innerHTML = '<i class="fas fa-check-circle"></i> تمت الإضافة بالسعر المخفض!';
-                addBtn.style.background = 'linear-gradient(135deg,#25D366,#128C7E)';
+                if (addBtn.classList) addBtn.classList.add('added-done');
                 addBtn.disabled = true;
             }
             var goCartEl = document.querySelector('.wwp-go-cart-btn');
