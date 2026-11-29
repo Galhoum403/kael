@@ -21,6 +21,9 @@
     const state = {
         products: [],
         promoCodes: [],
+        promoCodesLoaded: false,
+        wheelPrizes: [],
+        wheelPrizesLoaded: false,
         storeSettings: {
             transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '0111 311 9058'
         },
@@ -33,6 +36,38 @@
         const div = document.createElement('div');
         div.textContent = str == null ? '' : String(str);
         return div.innerHTML;
+    }
+
+    function safeUrl(rawUrl, fallback = '#', allowDataImage = false) {
+        const s = rawUrl == null ? '' : String(rawUrl).trim();
+        if (!s) return fallback;
+        if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s;
+        if (/^https?:\/\//i.test(s)) return s;
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && !s.startsWith('//')) return s;
+        return fallback;
+    }
+
+    function safeImageUrl(rawUrl, fallback = 'assets/img/logo.png') {
+        return safeUrl(rawUrl, fallback, true);
+    }
+
+    function safeCssColor(raw, fallback = '#103C2B') {
+        const s = raw == null ? '' : String(raw).trim();
+        return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
+    }
+
+    function generateSecureSuffix(len = 6) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        try {
+            if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+                const bytes = new Uint8Array(len);
+                crypto.getRandomValues(bytes);
+                let out = '';
+                for (let i = 0; i < len; i++) out += chars[bytes[i] % chars.length];
+                return out;
+            }
+        } catch (e) {}
+        return Math.random().toString(36).slice(2, 2 + len).toUpperCase();
     }
 
     function formatPrice(val) {
@@ -152,7 +187,7 @@
     function formatVariantTagsHtml(item) {
         const parts = [];
         if (item.color) {
-            parts.push(`<span class="kael-variant-pill"><span class="kael-variant-dot" style="background:${escapeHtml(item.colorHex || '#103C2B')};"></span>${escapeHtml(item.color)}</span>`);
+            parts.push(`<span class="kael-variant-pill"><span class="kael-variant-dot" style="background:${escapeHtml(safeCssColor(item.colorHex, '#103C2B'))};"></span>${escapeHtml(item.color)}</span>`);
         }
         if (item.size) {
             parts.push(`<span class="kael-variant-pill">${escapeHtml(item.size)}</span>`);
@@ -195,21 +230,26 @@
         let mainImg = 'assets/img/logo.png';
         let gallery = [];
         if (isReflow) {
-            mainImg = (raw.image && (raw.image.md || raw.image.lg || raw.image.sm)) || mainImg;
+            mainImg = safeImageUrl((raw.image && (raw.image.md || raw.image.lg || raw.image.sm)) || mainImg, 'assets/img/logo.png');
             if (Array.isArray(raw.media)) {
                 gallery = raw.media
                     .map(m => m && m.src && (m.src.lg || m.src.md || m.src.sm))
+                    .map(u => safeImageUrl(u, ''))
                     .filter(Boolean);
             }
         } else {
-            mainImg = raw.image || mainImg;
-            if (Array.isArray(raw.gallery)) gallery = raw.gallery.filter(Boolean);
+            mainImg = safeImageUrl(raw.image || mainImg, 'assets/img/logo.png');
+            if (Array.isArray(raw.gallery)) gallery = raw.gallery.map(u => safeImageUrl(u, '')).filter(Boolean);
             else if (typeof raw.gallery === 'string' && raw.gallery.trim()) {
-                gallery = raw.gallery.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+                gallery = raw.gallery.split(/[\n,]+/).map(x => safeImageUrl(x.trim(), '')).filter(Boolean);
             }
         }
 
-        const colors = normalizeColorList(raw.colors);
+        const colors = normalizeColorList(raw.colors).map(c => ({
+            ...c,
+            hex: safeCssColor(c.hex, '#103C2B'),
+            image: c.image ? safeImageUrl(c.image, '') : ''
+        }));
         const sizes = normalizeSizeList(raw.sizes);
 
         if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
@@ -502,7 +542,7 @@
                 const row = document.createElement('div');
                 row.className = 'kael-cart-dd-item';
                 row.innerHTML = `
-                    <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
+                    <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(item.name)}">
                     <div class="flex-grow-1" style="min-width:0;">
                         <a href="product.html?id=${encodeURIComponent(item.id)}" class="d-block fw-bold text-dark text-decoration-none text-truncate" style="font-size:13px;">${escapeHtml(item.name)}</a>
                         ${formatVariantTagsHtml(item)}
@@ -592,7 +632,7 @@
                     <i class="fab fa-whatsapp"></i>
                 </a>
                 <a href="${initialUrl}" class="kael-card-link d-flex align-items-center justify-content-center w-100 h-100">
-                    <img class="kael-card-img" src="${escapeHtml(currentState.image)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='assets/img/logo.png'">
+                    <img class="kael-card-img" src="${escapeHtml(safeImageUrl(currentState.image, 'assets/img/logo.png'))}" alt="${escapeHtml(product.name)}" loading="lazy">
                 </a>
             </div>
             <div class="kael-product-body">
@@ -608,6 +648,11 @@
                     <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
                 </button>
             </div>`;
+
+        const cardImgEl = card.querySelector('.kael-card-img');
+        if (cardImgEl) {
+            cardImgEl.addEventListener('error', () => { cardImgEl.src = 'assets/img/logo.png'; }, { once: true });
+        }
 
         const syncCardSelection = () => {
             currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
@@ -1278,24 +1323,133 @@
         const code = String(codeInput || '').trim().toUpperCase();
         if (!code) return null;
 
-        const match = state.promoCodes.find(c => c.active !== false && String(c.code || '').toUpperCase() === code);
-        if (match) return { code: match.code, type: match.type || 'percent', value: Number(match.value) || 0 };
+        const explicitMatch = state.promoCodes.find(c => String(c.code || '').trim().toUpperCase() === code);
+        if (explicitMatch) {
+            if (explicitMatch.active === false) return null;
+            const rawVal = Number(explicitMatch.value) || 0;
+            const type = explicitMatch.type === 'fixed' ? 'fixed' : 'percent';
+            const value = type === 'percent' ? Math.max(0, Math.min(100, rawVal)) : Math.max(0, rawVal);
+            return { code: explicitMatch.code, type, value };
+        }
+
+        if (state.promoCodesLoaded) return null;
 
         // Built-in fallback for common Kael promo format if rules are closed
         const builtIn = { 'KAEL10': { code: 'KAEL10', type: 'percent', value: 10 } };
         return builtIn[code] || null;
     }
 
+    function reconcilePackagingPrice(pkg) {
+        if (!pkg || typeof pkg !== 'object') return 0;
+        const boxPrices = { 'بوكس كلاسيك': 50, 'بوكس قطيفة': 150, 'بوكس قطيفة فاخر': 150, 'بوكس خشبي محفور': 300 };
+        const boxName = String(pkg.boxName || '').trim();
+        if (Object.prototype.hasOwnProperty.call(boxPrices, boxName)) {
+            let total = boxPrices[boxName];
+            const addonsStr = String(pkg.addons || '').trim();
+            if (addonsStr && addonsStr !== 'بدون') {
+                addonsStr.split(/\s*\+\s*/).forEach(part => {
+                    const p = part.trim();
+                    if (p === 'بابلز حماية') total += 20;
+                    else if (p === 'كارت إهداء') total += 30;
+                    else if (p.startsWith('حفر اسم:')) total += 50;
+                });
+            }
+            return total;
+        }
+        return Math.max(0, Number(pkg.totalPrice) || 0);
+    }
+
+    function reconcileCartLines(rawCart) {
+        if (!Array.isArray(rawCart)) return [];
+        const hasLiveCatalog = state.source === 'firebase' && state.products.length > 0;
+        return rawCart.map(item => {
+            if (!item || typeof item !== 'object') return null;
+            const cleanItem = Object.assign({}, item);
+            cleanItem.image = safeImageUrl(cleanItem.image, 'assets/img/logo.png');
+            cleanItem.colorHex = cleanItem.colorHex ? safeCssColor(cleanItem.colorHex, '#103C2B') : '';
+            cleanItem.qty = Math.max(1, parseInt(cleanItem.qty, 10) || 1);
+
+            const liveProd = state.products.find(p => String(p.id) === String(cleanItem.id));
+
+            if (cleanItem.wheelDeal) {
+                cleanItem.qty = 1;
+                if (state.wheelPrizesLoaded) {
+                    const prize = state.wheelPrizes.find(w => w && (
+                        (w.linkedProductId && String(w.linkedProductId) === String(cleanItem.id)) ||
+                        String(w.name || '').trim() === String(cleanItem.name || '').trim()
+                    ));
+                    if (prize && Number(prize.wheelPrice) > 0) {
+                        cleanItem.price = Number(prize.wheelPrice);
+                        cleanItem.wheelOrigPrice = Number(prize.originalPrice) || (liveProd ? liveProd.price : Number(cleanItem.wheelOrigPrice) || 0);
+                    } else if (liveProd) {
+                        cleanItem.wheelDeal = false;
+                        delete cleanItem.wheelOrigPrice;
+                        cleanItem.price = resolveVariantPrice(liveProd, cleanItem);
+                    }
+                }
+                if (cleanItem.wheelDeal) {
+                    cleanItem.price = Math.max(0, Number(cleanItem.price) || 0);
+                    return cleanItem;
+                }
+            }
+
+            if (hasLiveCatalog && liveProd) {
+                cleanItem.price = resolveVariantPrice(liveProd, cleanItem);
+                const maxCap = resolveVariantMaxStock(liveProd, cleanItem);
+                if (maxCap !== null && maxCap > 0 && cleanItem.qty > maxCap) {
+                    cleanItem.qty = maxCap;
+                    cleanItem.maxStock = maxCap;
+                }
+            } else {
+                cleanItem.price = Math.max(0, Number(cleanItem.price) || 0);
+            }
+            return cleanItem;
+        }).filter(Boolean);
+    }
+
+    function resolveVariantPrice(prod, lineItem) {
+        const cObj = lineItem.color && Array.isArray(prod.colors) ? prod.colors.find(c => c.name === lineItem.color) : null;
+        const sObj = lineItem.size && Array.isArray(prod.sizes) ? prod.sizes.find(s => s.name === lineItem.size) : null;
+        if (sObj && Number(sObj.price) > 0) return Number(sObj.price);
+        if (cObj && Number(cObj.price) > 0) return Number(cObj.price);
+        return Math.max(0, Number(prod.price) || 0);
+    }
+
+    function resolveVariantMaxStock(prod, lineItem) {
+        const cObj = lineItem.color && Array.isArray(prod.colors) ? prod.colors.find(c => c.name === lineItem.color) : null;
+        const sObj = lineItem.size && Array.isArray(prod.sizes) ? prod.sizes.find(s => s.name === lineItem.size) : null;
+        const cQ = cObj ? (cObj.inStock !== false ? parseStockQty(cObj.stockQty) : 0) : null;
+        const sQ = sObj ? (sObj.inStock !== false ? parseStockQty(sObj.stockQty) : 0) : null;
+        const lims = [cQ, sQ].filter(v => v !== null);
+        if (lims.length) return Math.min(...lims);
+        return (prod.stockQty !== null && prod.stockQty !== undefined) ? Math.max(0, Number(prod.stockQty) || 0) : null;
+    }
+
+    function computeVerifiedPricing(rawCart, rawPkg, rawPromo) {
+        const cart = reconcileCartLines(rawCart);
+        const subtotal = cart.reduce((sum, x) => sum + (Number(x.price) || 0) * (x.qty || 1), 0);
+        const pkgPrice = reconcilePackagingPrice(rawPkg);
+        const promo = (rawPromo && rawPromo.code) ? validatePromoCode(rawPromo.code) : null;
+        let discountAmount = 0;
+        if (promo) {
+            discountAmount = promo.type === 'fixed'
+                ? Math.min(subtotal, Math.max(0, Number(promo.value) || 0))
+                : Math.min(subtotal, Math.round((subtotal * Math.max(0, Math.min(100, Number(promo.value) || 0))) / 100));
+        }
+        const total = Math.max(0, subtotal + pkgPrice - discountAmount);
+        return { cart, subtotal, pkgPrice, promo, discountAmount, total };
+    }
+
     function renderCartPage() {
         const appEl = document.getElementById('kael-cart-app');
         if (!appEl) return;
 
-        const cart = getCart();
+        const rawCart = getCart();
         const pkg = getPackagingSelection();
-        const promo = getAppliedPromo();
+        const rawPromo = getAppliedPromo();
         const transferPhone = state.storeSettings.transferPhone || (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) || '0111 311 9058';
 
-        if (!cart.length) {
+        if (!rawCart.length) {
             appEl.innerHTML = `
                 <div class="kael-checkout-card text-center py-5">
                     <i class="fas fa-shopping-bag fa-4x mb-3" style="color:var(--kael-gold,#C5A059);opacity:0.55;"></i>
@@ -1306,16 +1460,7 @@
             return;
         }
 
-        const subtotal = cart.reduce((sum, x) => sum + (Number(x.price) || 0) * (x.qty || 1), 0);
-        const pkgPrice = pkg ? (Number(pkg.totalPrice) || 0) : 0;
-
-        let discountAmount = 0;
-        if (promo) {
-            discountAmount = promo.type === 'fixed'
-                ? Math.min(subtotal, Number(promo.value) || 0)
-                : Math.round((subtotal * (Number(promo.value) || 0)) / 100);
-        }
-        const total = Math.max(0, subtotal + pkgPrice - discountAmount);
+        const { cart, subtotal, pkgPrice, promo, discountAmount, total } = computeVerifiedPricing(rawCart, pkg, rawPromo);
 
         appEl.innerHTML = `
             <div class="row g-4" dir="rtl">
@@ -1431,7 +1576,7 @@
                 ? `<span class="text-muted text-decoration-line-through small ms-2">${formatPrice(item.wheelOrigPrice)}</span>`
                 : '';
             r.innerHTML = `
-                <img src="${escapeHtml(item.image || 'assets/img/logo.png')}" alt="${escapeHtml(item.name)}">
+                <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(item.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
                     <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
                     ${wheelBadge}
@@ -1484,8 +1629,19 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري تسجيل الطلب...';
 
-            const orderId = 'ORD-' + Date.now().toString().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase();
+            const latestPkg = getPackagingSelection();
+            const verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo());
+            const finalCart = verifiedNow.cart;
+            const finalSubtotal = verifiedNow.subtotal;
+            const finalPkgPrice = verifiedNow.pkgPrice;
+            const finalPromo = verifiedNow.promo;
+            const finalDiscount = verifiedNow.discountAmount;
+            const finalTotal = verifiedNow.total;
+
+            const orderId = 'ORD-' + Date.now().toString().slice(-6) + generateSecureSuffix(4);
             const payMethod = document.querySelector('input[name="co-payment"]:checked').value;
+
+            const safePkg = latestPkg ? Object.assign({}, latestPkg, { totalPrice: finalPkgPrice }) : null;
 
             const orderObj = {
                 id: orderId,
@@ -1496,12 +1652,12 @@
                 address: document.getElementById('co-address').value.trim(),
                 paymentMethod: payMethod === 'instapay' ? 'انستاباي / محفظة إلكترونية' : 'الدفع عند الاستلام',
                 notes: document.getElementById('co-notes').value.trim(),
-                items: cart,
-                packaging: pkg || null,
-                promoCode: promo ? promo.code : '',
-                discountAmount: discountAmount,
-                subtotal: subtotal,
-                total: total,
+                items: finalCart,
+                packaging: safePkg,
+                promoCode: finalPromo ? finalPromo.code : '',
+                discountAmount: finalDiscount,
+                subtotal: finalSubtotal,
+                total: finalTotal,
                 status: 'جديد',
                 stockPendingDeduct: true,
                 date: new Date().toISOString()
@@ -1516,15 +1672,15 @@
 
             // 2. Notify via Web3Forms email backup
             try {
-                const itemsText = cart.map(i => `${i.name}${formatVariantPlainText(i)} × ${i.qty} = ${i.price * i.qty} ج.م`).join('\n');
+                const itemsText = finalCart.map(i => `${i.name}${formatVariantPlainText(i)} × ${i.qty} = ${i.price * i.qty} ج.م`).join('\n');
                 const fd = new FormData();
                 fd.append('access_key', (typeof LylixConfig !== 'undefined' && LylixConfig.web3formsAccessKey) || '');
                 fd.append('subject', `طلب جديد #${orderId} من ${orderObj.customerName}`);
                 fd.append('message',
                     `رقم الطلب: ${orderId}\nالعميل: ${orderObj.customerName}\nالهاتف: ${orderObj.phone}\nالعنوان: ${orderObj.city} - ${orderObj.address} (${orderObj.landmark})\nالدفع: ${orderObj.paymentMethod}\nالمنتجات:\n${itemsText}\n` +
-                    (pkg ? `التغليف: ${pkg.code} - ${pkg.boxName} (${pkg.addons})\n` : '') +
-                    (promo ? `كود الخصم: ${promo.code} (-${discountAmount} ج.م)\n` : '') +
-                    `الإجمالي: ${total} ج.م\nملاحظات: ${orderObj.notes}`
+                    (safePkg ? `التغليف: ${safePkg.code} - ${safePkg.boxName} (${safePkg.addons})\n` : '') +
+                    (finalPromo ? `كود الخصم: ${finalPromo.code} (-${finalDiscount} ج.م)\n` : '') +
+                    `الإجمالي: ${finalTotal} ج.م\nملاحظات: ${orderObj.notes}`
                 );
                 await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
             } catch (err) {}
@@ -1538,9 +1694,9 @@
             const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
             const waText = encodeURIComponent(
                 `🛍️ طلب جديد من متجر Kael\nرقم الطلب: #${orderId}\nالاسم: ${orderObj.customerName}\nالموبايل: ${orderObj.phone}\nالعنوان: ${orderObj.city} - ${orderObj.address}\nالدفع: ${orderObj.paymentMethod}\n\nالمنتجات:\n` +
-                cart.map(i => `- ${i.name}${formatVariantPlainText(i)} (×${i.qty}) = ${i.price * i.qty} ج.م`).join('\n') +
-                (pkg ? `\n🎁 التغليف: ${pkg.boxName} (${pkg.code})` : '') +
-                `\n💰 الإجمالي: ${formatPrice(total)}`
+                finalCart.map(i => `- ${i.name}${formatVariantPlainText(i)} (×${i.qty}) = ${i.price * i.qty} ج.م`).join('\n') +
+                (safePkg ? `\n🎁 التغليف: ${safePkg.boxName} (${safePkg.code})` : '') +
+                `\n💰 الإجمالي: ${formatPrice(finalTotal)}`
             );
 
             appEl.innerHTML = `
@@ -1551,7 +1707,7 @@
                     ${payMethod === 'instapay' ? `
                     <div class="alert alert-warning mx-auto mb-4" style="max-width:460px;">
                         <strong>تعليمات التحويل (انستاباي / محفظة):</strong><br>
-                        يرجى تحويل مبلغ <strong>${formatPrice(total)}</strong> إلى الرقم:<br>
+                        يرجى تحويل مبلغ <strong>${formatPrice(finalTotal)}</strong> إلى الرقم:<br>
                         <strong class="fs-5" dir="ltr">${escapeHtml(transferPhone)}</strong><br>
                         <small>ثم إرسال صورة التحويل بالضغط على زر واتساب بالأسفل.</small>
                     </div>` : ''}
@@ -1610,6 +1766,15 @@
             fd.onValue(fd.ref(db, 'promo_codes'), snap => {
                 const v = snap.val();
                 state.promoCodes = v ? Object.values(v) : [];
+                state.promoCodesLoaded = true;
+                if (document.getElementById('kael-cart-app')) renderCartPage();
+            }, () => {});
+
+            fd.onValue(fd.ref(db, 'lucky_wheel'), snap => {
+                const d = snap.val();
+                state.wheelPrizes = Array.isArray(d) ? d : (d ? Object.values(d) : []);
+                state.wheelPrizesLoaded = true;
+                if (document.getElementById('kael-cart-app')) renderCartPage();
             }, () => {});
 
             fd.onValue(fd.ref(db, 'store_settings'), snap => {

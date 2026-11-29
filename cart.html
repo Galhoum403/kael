@@ -337,7 +337,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
             </div>
         </div>
     </footer>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="assets/js/bs-init.js"></script>
     <script src="assets/js/jquery.zoom.min.js"></script>
@@ -410,7 +410,17 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                     if(val === 'name') addons.push('حفر اسم: ' + $('#custom-name-input').val());
                 });
 
-                let code = 'PKG-' + Math.random().toString(36).substr(2, 4).toUpperCase();
+                const pkgChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+                let codeSuffix = '';
+                try {
+                    if (window.crypto && window.crypto.getRandomValues) {
+                        const b = new Uint8Array(6);
+                        window.crypto.getRandomValues(b);
+                        for (let i = 0; i < b.length; i++) codeSuffix += pkgChars[b[i] % pkgChars.length];
+                    }
+                } catch (e) {}
+                if (!codeSuffix) codeSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+                let code = 'PKG-' + codeSuffix;
                 const pkgPayload = {
                     code: code,
                     boxName: boxName,
@@ -423,7 +433,8 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 set(ref(db, 'custom_packaging/' + code), pkgPayload).catch(() => {});
 
                 $('#customPackagingModal').modal('hide');
-                $('#pkg-success-msg').html('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: <b style="color:#C5A059; font-size:1.15em;">' + code + '</b>)').slideDown();
+                const safeBadge = $('<b style="color:#C5A059; font-size:1.15em;"></b>').text(code);
+                $('#pkg-success-msg').empty().append('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: ', safeBadge, ')').slideDown();
                 if (window.KaelStore && window.KaelStore.refreshCartPage) {
                     window.KaelStore.refreshCartPage();
                 }
@@ -441,8 +452,8 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
     </script>
 
     <!-- Lylix Script Libraries & Logic -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
     <script src="assets/js/kael-store.js"></script>

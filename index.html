@@ -387,8 +387,8 @@
             </div>
         </div>
     </div>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js" integrity="sha384-YGnnOBKslPJVs35GG0TtAZ4uO7BHpHlqJhs0XK3k6cuVb6EBtl+8xcvIIOKV5wB+" crossorigin="anonymous"></script>
     <!-- 🎰 Lucky Wheel Section -->
     <div class="lucky-wheel-section" dir="rtl" data-aos="fade-up">
         <div class="container">
@@ -646,6 +646,14 @@
 
             const escSlide = (s) => String(s == null ? '' : s)
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const safeSlideUrl = (raw, fallback, allowDataImage = false) => {
+                const s = raw == null ? '' : String(raw).trim();
+                if (!s) return fallback;
+                if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s;
+                if (/^https?:\/\//i.test(s)) return s;
+                if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && !s.startsWith('//')) return s;
+                return fallback;
+            };
 
             // Inject slides
             let html = '';
@@ -667,11 +675,12 @@
                            <span style="color:#FFD700;font-weight:800;font-size:1.3rem;">${finalPrice.toLocaleString('ar-EG')} ج.م</span>
                        </div>`;
                 }
-                const ctaHref = slide.link || (slide.linkedProductId ? ('product.html?id=' + encodeURIComponent(slide.linkedProductId)) : 'offers.html');
+                const rawCtaHref = slide.link || (slide.linkedProductId ? ('product.html?id=' + encodeURIComponent(slide.linkedProductId)) : 'offers.html');
+                const ctaHref = safeSlideUrl(rawCtaHref, 'offers.html', false);
                 const ctaLabel = (slide.link || slide.linkedProductId) ? 'اشتري المنتج الآن 🛍️' : 'تسوق العروض 🛍️';
                 const safeTitle = escSlide(slide.title || '');
                 const safeDesc = escSlide(slide.desc || '');
-                const safeImg = escSlide(slide.img || 'assets/img/product01.png');
+                const safeImg = escSlide(safeSlideUrl(slide.img, 'assets/img/product01.png', true));
                 const safeHref = escSlide(ctaHref);
                 const safeEnd = escSlide(slide.endDate || '');
                 html += `
@@ -692,7 +701,7 @@
                             </div>
                             <div class="col-lg-6 text-center">
                                 <a href="${safeHref}" title="${safeTitle}">
-                                    <img src="${safeImg}" alt="${safeTitle}" class="offers-banner-img img-fluid" style="max-height: 350px; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+                                    <img src="${safeImg}" alt="${safeTitle}" class="offers-banner-img img-fluid" style="max-height: 350px;">
                                 </a>
                             </div>
                         </div>
@@ -753,8 +762,8 @@
     </a>
 
     <!-- Lylix Script Libraries & Logic -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
     <script src="assets/js/kael-store.js"></script>

@@ -503,7 +503,7 @@
                 <span class="fw-bold">إدارة كايل</span>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="index.html" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fas fa-external-link-alt"></i></a>
+                <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-warning"><i class="fas fa-external-link-alt"></i></a>
                 <button type="button" id="mobile-logout-btn" class="btn btn-sm btn-outline-light"><i class="fas fa-sign-out-alt"></i></button>
             </div>
         </div>
@@ -551,7 +551,7 @@
                     <span><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</span>
                 </a>
                 <hr class="border-secondary opacity-50 my-2">
-                <a href="shop.html" target="_blank" class="sidebar-link">
+                <a href="shop.html" target="_blank" rel="noopener noreferrer" class="sidebar-link">
                     <span><i class="fas fa-store ms-2 text-success"></i> معاينة المتجر</span>
                     <i class="fas fa-external-link-alt small opacity-75"></i>
                 </a>
@@ -1192,8 +1192,8 @@
     </div>
 
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
 
     <script type="module">
@@ -1215,24 +1215,34 @@
         const auth = getAuth(app);
         const db = getDatabase(app);
 
-        const DB_RULES_JSON = JSON.stringify({
-            rules: {
-                products: { ".read": true, ".write": "auth != null" },
-                promo_codes: { ".read": true, ".write": "auth != null" },
-                offers_slider: { ".read": true, ".write": "auth != null" },
-                lucky_wheel: { ".read": true, ".write": "auth != null" },
-                store_settings: { ".read": true, ".write": "auth != null" },
-                kael_config: { ".read": true, ".write": "auth != null" },
-                orders: {
-                    ".read": "auth != null",
-                    "$id": { ".write": "auth != null || !data.exists()" }
-                },
-                custom_packaging: {
-                    ".read": "auth != null",
-                    "$id": { ".write": "auth != null || !data.exists()" }
+        function getHardenedDbRulesJson() {
+            const adminUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '<REPLACE_WITH_ADMIN_UID>';
+            const isAdminExpr = `auth != null && auth.uid == '${adminUid}'`;
+            return JSON.stringify({
+                rules: {
+                    products: { ".read": true, ".write": isAdminExpr },
+                    promo_codes: { ".read": true, ".write": isAdminExpr },
+                    offers_slider: { ".read": true, ".write": isAdminExpr },
+                    lucky_wheel: { ".read": true, ".write": isAdminExpr },
+                    store_settings: { ".read": true, ".write": isAdminExpr },
+                    kael_config: { ".read": true, ".write": isAdminExpr },
+                    orders: {
+                        ".read": isAdminExpr,
+                        "$id": {
+                            ".write": `(${isAdminExpr}) || !data.exists()`,
+                            ".validate": "newData.hasChildren(['id', 'customerName', 'phone', 'city', 'address', 'items', 'total', 'date']) && newData.child('customerName').isString() && newData.child('customerName').val().length <= 120 && newData.child('phone').isString() && newData.child('phone').val().length <= 30 && newData.child('total').isNumber() && newData.child('total').val() >= 0"
+                        }
+                    },
+                    custom_packaging: {
+                        ".read": isAdminExpr,
+                        "$id": {
+                            ".write": `(${isAdminExpr}) || !data.exists()`,
+                            ".validate": "newData.hasChildren(['code', 'boxName', 'totalPrice', 'date']) && newData.child('code').isString() && newData.child('code').val().length <= 24 && newData.child('totalPrice').isNumber() && newData.child('totalPrice').val() >= 0"
+                        }
+                    }
                 }
-            }
-        }, null, 2);
+            }, null, 2);
+        }
 
         const CATEGORY_NAMES = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryNames) ? LylixConfig.categoryNames : {
             watches: 'ساعات',
@@ -1276,6 +1286,20 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function safePortalImgSrc(raw, fallback = 'assets/img/logo.png') {
+            const s = raw == null ? '' : String(raw).trim();
+            if (!s) return fallback;
+            if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s;
+            if (/^https?:\/\//i.test(s)) return s;
+            if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && !s.startsWith('//')) return s;
+            return fallback;
+        }
+
+        function safePortalCssColor(raw, fallback = '#103C2B') {
+            const s = raw == null ? '' : String(raw).trim();
+            return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
         }
 
         function toast(icon, title) {
@@ -1327,19 +1351,24 @@
             const banner = document.getElementById('rules-warning-banner');
             if (!banner) return;
             try {
-                const res = await fetch('https://kael-85f70-default-rtdb.firebaseio.com/products.json?shallow=true');
-                banner.classList.toggle('d-none', res.ok);
+                const [prodRes, ordersRes] = await Promise.all([
+                    fetch('https://kael-85f70-default-rtdb.firebaseio.com/products.json?shallow=true'),
+                    fetch('https://kael-85f70-default-rtdb.firebaseio.com/orders.json?shallow=true').catch(() => ({ ok: false }))
+                ]);
+                const needsFix = !prodRes.ok || Boolean(ordersRes && ordersRes.ok);
+                banner.classList.toggle('d-none', !needsFix);
             } catch (e) {
                 banner.classList.remove('d-none');
             }
         }
 
         document.getElementById('copy-rules-btn').addEventListener('click', async () => {
+            const rulesJson = getHardenedDbRulesJson();
             try {
-                await navigator.clipboard.writeText(DB_RULES_JSON);
-                toast('success', 'تم نسخ قواعد Firebase بنجاح! الصقها في صفحة Rules واضغط Publish');
+                await navigator.clipboard.writeText(rulesJson);
+                toast('success', 'تم نسخ قواعد Firebase المحصنة بمعرفك بنجاح! الصقها في Rules واضغط Publish');
             } catch (e) {
-                Swal.fire({ title: 'انسخ القواعد يدوياً', html: `<pre class="text-start small bg-light p-2 rounded" dir="ltr">${escapeHtml(DB_RULES_JSON)}</pre>`, width: 650 });
+                Swal.fire({ title: 'انسخ القواعد يدوياً', html: `<pre class="text-start small bg-light p-2 rounded" dir="ltr">${escapeHtml(rulesJson)}</pre>`, width: 650 });
             }
         });
         document.getElementById('recheck-rules-btn').addEventListener('click', async () => {
@@ -1631,7 +1660,7 @@
                 const prodColors = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
                 const prodSizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes && typeof p.sizes === 'object' ? Object.values(p.sizes) : []);
                 const colorDotsHtml = prodColors.slice(0, 6).map(c =>
-                    `<span class="quick-color-dot" style="width:12px;height:12px;background:${escapeHtml((c && c.hex) || '#103C2B')};" title="${escapeHtml((c && c.name) || '')}"></span>`
+                    `<span class="quick-color-dot" style="width:12px;height:12px;background:${escapeHtml(safePortalCssColor(c && c.hex, '#103C2B'))};" title="${escapeHtml((c && c.name) || '')}"></span>`
                 ).join('');
                 const variantMiniRow = (colorDotsHtml || prodSizes.length)
                     ? `<div class="d-flex align-items-center gap-1 mt-1 flex-wrap">${colorDotsHtml}${prodSizes.length ? `<span class="badge bg-light text-dark border" style="font-size:10px;">${prodSizes.length} مقاسات</span>` : ''}</div>`
@@ -1640,7 +1669,7 @@
                 return `<tr>
                     <td>
                         <div class="d-flex align-items-center gap-2">
-                            <img src="${escapeHtml(img)}" class="prod-thumb" alt="${escapeHtml(p.name)}">
+                            <img src="${escapeHtml(safePortalImgSrc(img, 'assets/img/logo.png'))}" class="prod-thumb" alt="${escapeHtml(p.name)}">
                             <div>
                                 <div class="fw-bold text-dark">${escapeHtml(p.name)}</div>
                                 <small class="text-muted">${p.sku ? 'SKU: ' + escapeHtml(p.sku) : '#' + escapeHtml(p.id)}</small>
@@ -1656,7 +1685,7 @@
                     <td>${stockBadge}</td>
                     <td>${flags || '<span class="text-muted small">-</span>'}</td>
                     <td class="text-center text-nowrap">
-                        <a href="product.html?id=${encodeURIComponent(p.id)}" target="_blank" class="btn btn-sm btn-light border" title="معاينة"><i class="fas fa-eye"></i></a>
+                        <a href="product.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border" title="معاينة"><i class="fas fa-eye"></i></a>
                         <button type="button" class="btn btn-sm btn-outline-primary" data-edit-prod="${escapeHtml(p.id)}" title="تعديل"><i class="fas fa-edit"></i></button>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-prod="${escapeHtml(p.id)}" title="حذف"><i class="fas fa-trash"></i></button>
                     </td>
@@ -1711,18 +1740,18 @@
                 return;
             }
             box.innerHTML = modalColors.map((c, idx) => {
-                const thumbSrc = c.image || 'assets/img/logo.png';
+                const thumbSrc = safePortalImgSrc(c.image, 'assets/img/logo.png');
                 const qty = parseVariantQty(c.stockQty);
                 const isAvail = c.inStock !== false && qty > 0;
                 const poolHtml = poolImgs.length ? `
                     <div class="d-flex align-items-center gap-1 flex-wrap mt-2">
                         <small class="text-muted ms-1">اختر من صور المنتج:</small>
-                        ${poolImgs.map((u, pi) => `<img src="${escapeHtml(u)}" class="vc-gal-mini ${c.image === u ? 'selected' : ''}" data-pick-pool="${idx}:${pi}" title="تعيين هذه الصورة للون">`).join('')}
+                        ${poolImgs.map((u, pi) => `<img src="${escapeHtml(safePortalImgSrc(u, 'assets/img/logo.png'))}" class="vc-gal-mini ${c.image === u ? 'selected' : ''}" data-pick-pool="${idx}:${pi}" title="تعيين هذه الصورة للون">`).join('')}
                     </div>` : '';
                 return `<div class="variant-row-card ${isAvail ? '' : 'border-danger-subtle bg-light'}" data-color-row="${idx}">
                     <div class="row g-2 align-items-end">
                         <div class="col-auto">
-                            <input type="color" class="form-control form-control-color vc-hex" value="${escapeHtml(c.hex || '#103C2B')}" data-ci="${idx}" title="اختر درجة اللون">
+                            <input type="color" class="form-control form-control-color vc-hex" value="${escapeHtml(safePortalCssColor(c.hex, '#103C2B'))}" data-ci="${idx}" title="اختر درجة اللون">
                         </div>
                         <div class="col-md-3 col-6">
                             <label class="form-label mb-0 text-muted" style="font-size:11px;">اسم اللون</label>
@@ -2829,7 +2858,7 @@
                                     `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`
                                 ).join('')}
                             </select>
-                            ${waPhone ? `<a href="https://wa.me/${escapeHtml(waPhone)}?text=${waText}" target="_blank" class="btn btn-sm btn-success fw-bold"><i class="fab fa-whatsapp ms-1"></i> واتساب</a>` : ''}
+                            ${waPhone ? `<a href="https://wa.me/${escapeHtml(waPhone)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-bold"><i class="fab fa-whatsapp ms-1"></i> واتساب</a>` : ''}
                             <button type="button" class="btn btn-sm btn-outline-danger" data-del-order="${escapeHtml(o.id)}"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
@@ -3133,7 +3162,7 @@
                 return `
                     <div class="col-md-6 col-lg-4">
                         <button type="button" class="w-100 spicker-prod-card ${isSelected ? 'selected' : ''}" data-spicker-pick="${escapeHtml(p.id)}">
-                            <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #eee;flex-shrink:0;" onerror="this.src='assets/img/logo.png'">
+                            <img src="${escapeHtml(safePortalImgSrc(img, 'assets/img/logo.png'))}" alt="${escapeHtml(p.name)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #eee;flex-shrink:0;">
                             <div class="flex-grow-1" style="min-width:0;">
                                 <div class="fw-bold text-dark text-truncate" style="font-size:0.93rem;">${escapeHtml(p.name)}</div>
                                 <div class="my-1">${catBadges}</div>
@@ -3289,7 +3318,7 @@
                     <!-- Visual Shopify Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
-                            <img src="${escapeHtml(imgSrc)}" alt="Product" class="shopify-picker-thumb s-preview-thumb" onerror="this.src='assets/img/logo.png'">
+                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Product" class="shopify-picker-thumb s-preview-thumb">
                             <div style="min-width:0;">
                                 <div class="fw-bold text-dark s-preview-name">${escapeHtml(prod ? prod.name : (s.linkedProductId ? s.title : 'عرض مخصص (يمكنك ربط منتج مباشرة)'))}</div>
                                 <div class="s-preview-prices mt-1">
@@ -3555,7 +3584,7 @@
                     <!-- Visual Shopify Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
-                            <img src="${escapeHtml(imgSrc)}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb" onerror="this.src='assets/img/product01.png'">
+                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb">
                             <div style="min-width:0;">
                                 <div class="fw-bold text-dark wp-preview-name">${escapeHtml(w.name || (prod && prod.name) || 'جائزة جديدة')}</div>
                                 <div class="wp-preview-prices mt-1">
@@ -3762,6 +3791,12 @@
                 btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ الإعدادات';
             }
         });
+        document.addEventListener('error', (e) => {
+            if (e.target && e.target.tagName === 'IMG' && !e.target.dataset.fallbackApplied) {
+                e.target.dataset.fallbackApplied = '1';
+                e.target.src = 'assets/img/logo.png';
+            }
+        }, true);
     </script>
 </body>
 

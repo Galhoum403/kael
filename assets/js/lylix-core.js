@@ -236,7 +236,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                 a.setAttribute('data-bs-toggle', 'dropdown');
                 a.setAttribute('aria-expanded', 'false');
                 a.style.cursor = 'pointer';
-                a.innerHTML = item.title + ' <i class="fas fa-chevron-down me-1" style="font-size: 11px;"></i>';
+                a.textContent = item.title + ' ';
+                const caretIcon = document.createElement('i');
+                caretIcon.className = 'fas fa-chevron-down me-1';
+                caretIcon.style.fontSize = '11px';
+                a.appendChild(caretIcon);
 
                 const ul = document.createElement('ul');
                 ul.className = isMobile
@@ -456,7 +460,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             row.className = 'kael-wishlist-item';
 
             const img = document.createElement('img');
-            img.src = item.image || 'assets/img/logo.png';
+            const rawImg = item.image == null ? '' : String(item.image).trim();
+            const isSafeImg = /^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(rawImg) || /^https?:\/\//i.test(rawImg) || (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawImg) && !rawImg.startsWith('//'));
+            img.src = (rawImg && isSafeImg) ? rawImg : 'assets/img/logo.png';
             img.alt = item.name;
 
             const info = document.createElement('div');

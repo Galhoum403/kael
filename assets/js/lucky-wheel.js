@@ -12,6 +12,26 @@
     var wheelProducts = [];
     var isSpinning = false;
     var audioCtx = null;
+
+    function safeWheelUrl(raw, fallback, allowDataImage) {
+        var s = raw == null ? '' : String(raw).trim();
+        if (!s) return fallback;
+        if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp|avif);base64,/i.test(s)) return s;
+        if (/^https?:\/\//i.test(s)) return s;
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && s.indexOf('//') !== 0) return s;
+        return fallback;
+    }
+
+    function secureRandomUnit() {
+        try {
+            if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+                var arr = new Uint32Array(1);
+                crypto.getRandomValues(arr);
+                return arr[0] / 4294967296;
+            }
+        } catch (e) {}
+        return Math.random();
+    }
     
     // We start at repetition 2 to give a buffer at the beginning
     var currentRep = 2; 
@@ -99,7 +119,7 @@
     }
     function pickWinner(products) {
         var tw = 0, i; for (i = 0; i < products.length; i++) tw += (parseInt(products[i].weight) || 1);
-        var r = Math.random() * tw, c = 0;
+        var r = secureRandomUnit() * tw, c = 0;
         for (i = 0; i < products.length; i++) { c += (parseInt(products[i].weight) || 1); if (r <= c) return i; }
         return products.length - 1;
     }
@@ -121,14 +141,15 @@
     // ===== CARD GENERATOR =====
     function makeCard(p) {
         var c = document.createElement('div'); c.className = 'wheel-card';
-        var img = document.createElement('img'); img.src = p.image || 'assets/img/logo.png'; img.alt = p.name; img.width = 90; img.height = 90;
+        var img = document.createElement('img'); img.src = safeWheelUrl(p.image, 'assets/img/logo.png', true); img.alt = p.name; img.width = 90; img.height = 90;
         var n = document.createElement('div'); n.className = 'wc-name'; n.textContent = p.name;
         var pr = document.createElement('div'); pr.className = 'wc-prices';
         var o = document.createElement('span'); o.className = 'wc-original'; o.textContent = p.originalPrice + ' ' + CURRENCY;
         var w = document.createElement('span'); w.className = 'wc-wheel'; w.textContent = p.wheelPrice + ' ' + CURRENCY;
         pr.appendChild(o); pr.appendChild(w);
         c.appendChild(img); c.appendChild(n); c.appendChild(pr);
-        if (p.link) { c.style.cursor = 'pointer'; c.title = 'عرض المنتج'; c.addEventListener('click', function() { window.location.href = p.link; }); }
+        var safeLink = safeWheelUrl(p.link, '', false);
+        if (safeLink) { c.style.cursor = 'pointer'; c.title = 'عرض المنتج'; c.addEventListener('click', function() { window.location.href = safeLink; }); }
         return c;
     }
 
@@ -233,14 +254,15 @@
     function showWinPopup(product) {
         var ov = document.getElementById('wheel-win-overlay'); if (!ov) return;
         var el = function(s) { return ov.querySelector(s); };
-        if(el('.wwp-img')) el('.wwp-img').src = product.image || 'assets/img/logo.png';
+        if(el('.wwp-img')) el('.wwp-img').src = safeWheelUrl(product.image, 'assets/img/logo.png', true);
         if(el('.wwp-name')) el('.wwp-name').textContent = product.name;
         if(el('.wwp-original')) el('.wwp-original').textContent = product.originalPrice + ' ' + CURRENCY;
         if(el('.wwp-deal')) el('.wwp-deal').textContent = product.wheelPrice + ' ' + CURRENCY;
 
         var shopBtnEl = el('.wwp-shop-btn');
         if (shopBtnEl) {
-            if (product.link) { shopBtnEl.href = product.link; shopBtnEl.style.display = ''; }
+            var safeShopLink = safeWheelUrl(product.link, '', false);
+            if (safeShopLink) { shopBtnEl.href = safeShopLink; shopBtnEl.style.display = ''; }
             else { shopBtnEl.style.display = 'none'; }
         }
 
@@ -287,12 +309,13 @@
         var origPrice  = Number(product.originalPrice) || 0;
         if (wheelPrice <= 0) return;
 
+        var safeImg = safeWheelUrl(product.image, 'assets/img/logo.png', true);
         // Build a minimal product object compatible with KaelStore.addToCart
         var cartProduct = {
             id: product.linkedProductId || ('wheel-' + (product.name || 'prize').replace(/\s+/g, '-')),
             name: product.name,
             price: wheelPrice,
-            image: product.image || 'assets/img/logo.png',
+            image: safeImg,
             inStock: true,
             colors: [],
             sizes: []
@@ -303,7 +326,7 @@
             window.KaelStore.addToCart(cartProduct, 1, {
                 price: wheelPrice,
                 wheelOrigPrice: origPrice,
-                image: product.image || 'assets/img/logo.png',
+                image: safeImg,
                 wheelDeal: true
             });
             added = true;
@@ -319,7 +342,7 @@
                     name: product.name,
                     price: wheelPrice,
                     wheelOrigPrice: origPrice,
-                    image: product.image || 'assets/img/logo.png',
+                    image: safeImg,
                     color: '', colorHex: '', size: '',
                     qty: 1,
                     wheelDeal: true
