@@ -351,10 +351,10 @@
             background: linear-gradient(to top left, transparent calc(50% - 1px), rgba(220, 53, 69, 0.85) 50%, transparent calc(50% + 1px)), #f5f3f0 !important;
         }
         .vc-gal-mini {
-            width: 34px;
-            height: 34px;
+            width: 40px;
+            height: 40px;
             object-fit: cover;
-            border-radius: 6px;
+            border-radius: 7px;
             border: 2px solid #dee2e6;
             cursor: pointer;
             transition: border-color 0.15s ease, transform 0.15s ease;
@@ -364,6 +364,81 @@
             border-color: var(--admin-gold);
             transform: scale(1.06);
         }
+        .vc-pool-chip {
+            position: relative;
+            display: inline-block;
+        }
+        .vc-pool-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            background: var(--admin-gold);
+            color: #0e2419;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            border: 1.5px solid #fff;
+            pointer-events: none;
+        }
+        .vc-assigned-item {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+            overflow: hidden;
+            background: #fff;
+        }
+        .vc-assigned-item.is-primary {
+            border-color: var(--admin-gold);
+            box-shadow: 0 2px 8px rgba(197, 160, 89, 0.35);
+        }
+        .vc-assigned-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .vc-assigned-tag {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            font-size: 9px;
+            font-weight: 800;
+            text-align: center;
+            background: rgba(16, 60, 43, 0.88);
+            color: #fff;
+            line-height: 14px;
+            pointer-events: none;
+        }
+        .vc-assigned-item.is-primary .vc-assigned-tag {
+            background: rgba(197, 160, 89, 0.95);
+            color: #0e2419;
+        }
+        .vc-assigned-rm,
+        .vc-assigned-star {
+            position: absolute;
+            top: 2px;
+            width: 17px;
+            height: 17px;
+            border: 0;
+            border-radius: 50%;
+            font-size: 10px;
+            line-height: 17px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .vc-assigned-rm { right: 2px; background: rgba(220, 53, 69, 0.92); color: #fff; }
+        .vc-assigned-star { left: 2px; background: rgba(16, 60, 43, 0.88); color: #ffd700; }
         .cat-pill-check:has(input:checked) {
             background: var(--admin-gold-light);
             border-color: var(--admin-gold);
@@ -1730,6 +1805,35 @@
                 : '<small class="text-muted">لم تتم إضافة ألوان أو مقاسات بعد</small>';
         }
 
+        function getColorImagesList(c) {
+            const imgs = [];
+            const pushUnique = (u) => {
+                const clean = String(u || '').trim();
+                if (clean && !imgs.includes(clean)) imgs.push(clean);
+            };
+            if (Array.isArray(c && c.images)) c.images.forEach(pushUnique);
+            else if (c && c.images && typeof c.images === 'object') Object.values(c.images).forEach(pushUnique);
+            if (c && c.image) {
+                const mainClean = String(c.image).trim();
+                if (mainClean) {
+                    const exIdx = imgs.indexOf(mainClean);
+                    if (exIdx > 0) imgs.splice(exIdx, 1);
+                    if (exIdx !== 0) imgs.unshift(mainClean);
+                }
+            }
+            return imgs;
+        }
+
+        function syncColorImages(colorObj, nextList) {
+            const deduped = [];
+            (Array.isArray(nextList) ? nextList : []).forEach(u => {
+                const clean = String(u || '').trim();
+                if (clean && !deduped.includes(clean)) deduped.push(clean);
+            });
+            colorObj.images = deduped;
+            colorObj.image = deduped[0] || '';
+        }
+
         function renderColorsBuilder() {
             const box = document.getElementById('prod-colors-list');
             if (!box) return;
@@ -1740,13 +1844,37 @@
                 return;
             }
             box.innerHTML = modalColors.map((c, idx) => {
+                const cImgs = getColorImagesList(c);
+                c.images = cImgs;
+                c.image = cImgs[0] || '';
                 const thumbSrc = safePortalImgSrc(c.image, 'assets/img/logo.png');
                 const qty = parseVariantQty(c.stockQty);
                 const isAvail = c.inStock !== false && qty > 0;
+                const assignedHtml = cImgs.length ? `
+                    <div class="mt-2 pt-2 border-top">
+                        <small class="text-muted d-block mb-1 fw-bold">صور هذا اللون (${cImgs.length}) — الأولى تظهر كرئيسية كبيرة:</small>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            ${cImgs.map((u, k) => `
+                                <div class="vc-assigned-item ${k === 0 ? 'is-primary' : ''}">
+                                    <img src="${escapeHtml(safePortalImgSrc(u, 'assets/img/logo.png'))}" alt="صورة ${k + 1}">
+                                    ${k > 0 ? `<button type="button" class="vc-assigned-star" data-clr-main="${idx}:${k}" title="تعيين كرئيسية أولى">★</button>` : ''}
+                                    <button type="button" class="vc-assigned-rm" data-clr-rm="${idx}:${k}" title="إزالة من هذا اللون">&times;</button>
+                                    <span class="vc-assigned-tag">${k === 0 ? '1 رئيسية' : `#${k + 1}`}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>` : '';
                 const poolHtml = poolImgs.length ? `
-                    <div class="d-flex align-items-center gap-1 flex-wrap mt-2">
-                        <small class="text-muted ms-1">اختر من صور المنتج:</small>
-                        ${poolImgs.map((u, pi) => `<img src="${escapeHtml(safePortalImgSrc(u, 'assets/img/logo.png'))}" class="vc-gal-mini ${c.image === u ? 'selected' : ''}" data-pick-pool="${idx}:${pi}" title="تعيين هذه الصورة للون">`).join('')}
+                    <div class="d-flex align-items-center gap-2 flex-wrap mt-2">
+                        <small class="text-muted ms-1">اختر صور اللون من معرض المنتج (الأولى تختارها تصبح الرئيسية):</small>
+                        ${poolImgs.map((u, pi) => {
+                            const orderIdx = cImgs.indexOf(u);
+                            const isPicked = orderIdx >= 0;
+                            return `<span class="vc-pool-chip">
+                                <img src="${escapeHtml(safePortalImgSrc(u, 'assets/img/logo.png'))}" class="vc-gal-mini ${isPicked ? 'selected' : ''}" data-pick-pool="${idx}:${pi}" title="${isPicked ? 'إلغاء تحديد الصورة' : 'إضافة الصورة لهذا اللون'}">
+                                ${isPicked ? `<span class="vc-pool-badge">${orderIdx + 1}</span>` : ''}
+                            </span>`;
+                        }).join('')}
                     </div>` : '';
                 return `<div class="variant-row-card ${isAvail ? '' : 'border-danger-subtle bg-light'}" data-color-row="${idx}">
                     <div class="row g-2 align-items-end">
@@ -1780,15 +1908,16 @@
                             <img src="${escapeHtml(thumbSrc)}" class="prod-thumb vc-preview-img" style="width:42px;height:42px;" alt="صورة اللون">
                         </div>
                         <div class="col">
-                            <input type="text" class="form-control form-control-sm text-start vc-img" dir="ltr" value="${escapeHtml(c.image || '')}" data-ci="${idx}" placeholder="رابط صورة هذا اللون مباشرة (عند الضغط على اللون تظهر هذه الصورة فوراً)">
+                            <input type="text" class="form-control form-control-sm text-start vc-img" dir="ltr" value="${escapeHtml(c.image || '')}" data-ci="${idx}" placeholder="رابط الصورة الرئيسية للون (أو ارفع/اختر عدة صور بالأسفل)">
                         </div>
                         <div class="col-auto">
                             <label class="btn btn-sm btn-outline-dark fw-bold mb-0" style="cursor:pointer;">
-                                <i class="fas fa-camera ms-1"></i> رفع صورة اللون
-                                <input type="file" accept="image/*" class="vc-upload" data-ci="${idx}" hidden>
+                                <i class="fas fa-images ms-1"></i> رفع صور للون
+                                <input type="file" accept="image/*" multiple class="vc-upload" data-ci="${idx}" hidden>
                             </label>
                         </div>
                     </div>
+                    ${assignedHtml}
                     ${poolHtml}
                 </div>`;
             }).join('');
@@ -1838,12 +1967,12 @@
             if (!btn) return;
             const preset = QUICK_COLORS[Number(btn.dataset.quickColorIdx)];
             if (!preset) return;
-            modalColors.push({ name: preset.name, hex: preset.hex, image: '', price: null, stockQty: 0, inStock: false });
+            modalColors.push({ name: preset.name, hex: preset.hex, image: '', images: [], price: null, stockQty: 0, inStock: false });
             renderColorsBuilder();
         });
 
         document.getElementById('add-custom-color-btn').addEventListener('click', () => {
-            modalColors.push({ name: '', hex: '#C5A059', image: '', price: null, stockQty: 0, inStock: false });
+            modalColors.push({ name: '', hex: '#C5A059', image: '', images: [], price: null, stockQty: 0, inStock: false });
             renderColorsBuilder();
         });
 
@@ -1872,9 +2001,11 @@
                     }
                 }
             } else if (e.target.classList.contains('vc-img')) {
-                modalColors[i].image = e.target.value.trim();
+                const nextPrimary = e.target.value.trim();
+                const rest = getColorImagesList(modalColors[i]).slice(1);
+                syncColorImages(modalColors[i], nextPrimary ? [nextPrimary, ...rest] : rest);
                 const thumb = row && row.querySelector('.vc-preview-img');
-                if (thumb) thumb.src = modalColors[i].image || 'assets/img/logo.png';
+                if (thumb) thumb.src = safePortalImgSrc(modalColors[i].image, 'assets/img/logo.png');
             }
             renderVariantLivePreview();
         });
@@ -1892,15 +2023,35 @@
                 }
                 renderColorsBuilder();
             } else if (e.target.classList.contains('vc-upload')) {
-                const file = e.target.files && e.target.files[0];
-                if (!file) return;
-                toast('info', 'جاري ضغط صورة اللون...');
-                try {
-                    const dataUrl = await compressImageFile(file);
-                    modalColors[i].image = dataUrl;
-                    renderColorsBuilder();
-                    toast('success', 'تم ربط الصورة باللون بنجاح');
-                } catch (err) {
+                const files = Array.from(e.target.files || []);
+                if (!files.length) return;
+                toast('info', `جاري تجهيز ${files.length} صورة للون...`);
+                const galEl = document.getElementById('prod-gallery');
+                const mainImgInp = document.getElementById('prod-image');
+                const addedUrls = [];
+                for (const file of files) {
+                    try {
+                        const dataUrl = await compressImageFile(file);
+                        addedUrls.push(dataUrl);
+                        if (galEl) {
+                            const existingPool = collectAvailableImages();
+                            if (!existingPool.includes(dataUrl)) {
+                                if (mainImgInp && !mainImgInp.value.trim()) {
+                                    mainImgInp.value = dataUrl;
+                                    const mainPrev = document.getElementById('prod-main-preview');
+                                    if (mainPrev) mainPrev.src = dataUrl;
+                                } else {
+                                    galEl.value = (galEl.value.trim() ? galEl.value.trim() + '\n' : '') + dataUrl;
+                                }
+                            }
+                        }
+                    } catch (err) {}
+                }
+                if (addedUrls.length) {
+                    syncColorImages(modalColors[i], [...getColorImagesList(modalColors[i]), ...addedUrls]);
+                    refreshGalleryPreview();
+                    toast('success', `تم إضافة ${addedUrls.length} صورة للون بنجاح`);
+                } else {
                     toast('error', 'تعذر قراءة الصورة');
                 }
             }
@@ -1912,13 +2063,43 @@
                 renderColorsBuilder();
                 return;
             }
+            const starBtn = e.target.closest('[data-clr-main]');
+            if (starBtn) {
+                const [ciStr, kStr] = starBtn.dataset.clrMain.split(':');
+                const ci = Number(ciStr), k = Number(kStr);
+                const list = getColorImagesList(modalColors[ci]);
+                if (modalColors[ci] && k > 0 && list[k]) {
+                    const chosen = list.splice(k, 1)[0];
+                    list.unshift(chosen);
+                    syncColorImages(modalColors[ci], list);
+                    renderColorsBuilder();
+                }
+                return;
+            }
+            const rmBtn = e.target.closest('[data-clr-rm]');
+            if (rmBtn) {
+                const [ciStr, kStr] = rmBtn.dataset.clrRm.split(':');
+                const ci = Number(ciStr), k = Number(kStr);
+                const list = getColorImagesList(modalColors[ci]);
+                if (modalColors[ci] && list[k] !== undefined) {
+                    list.splice(k, 1);
+                    syncColorImages(modalColors[ci], list);
+                    renderColorsBuilder();
+                }
+                return;
+            }
             const pickImg = e.target.closest('[data-pick-pool]');
             if (pickImg) {
                 const [ciStr, piStr] = pickImg.dataset.pickPool.split(':');
                 const ci = Number(ciStr);
                 const pool = collectAvailableImages();
-                if (modalColors[ci] && pool[Number(piStr)]) {
-                    modalColors[ci].image = pool[Number(piStr)];
+                const chosenUrl = pool[Number(piStr)];
+                if (modalColors[ci] && chosenUrl) {
+                    const list = getColorImagesList(modalColors[ci]);
+                    const pos = list.indexOf(chosenUrl);
+                    if (pos >= 0) list.splice(pos, 1);
+                    else list.push(chosenUrl);
+                    syncColorImages(modalColors[ci], list);
                     renderColorsBuilder();
                 }
             }
@@ -2141,10 +2322,12 @@
             const rawColors = isEdit && prod.colors ? (Array.isArray(prod.colors) ? prod.colors : Object.values(prod.colors)) : [];
             modalColors = rawColors.filter(Boolean).map(c => {
                 const qty = parseVariantQty(c.stockQty);
+                const cImgs = getColorImagesList(c);
                 return {
                     name: c.name || '',
                     hex: c.hex || '#103C2B',
-                    image: c.image || '',
+                    image: cImgs[0] || '',
+                    images: cImgs,
                     price: Number(c.price) > 0 ? Number(c.price) : null,
                     stockQty: qty,
                     inStock: c.inStock !== false && qty > 0
@@ -2259,10 +2442,12 @@
                 gallery: gallery,
                 colors: modalColors.filter(c => String(c.name || '').trim()).map(c => {
                     const q = parseVariantQty(c.stockQty);
+                    const cImgs = getColorImagesList(c);
                     return {
                         name: String(c.name).trim(),
                         hex: String(c.hex || '#103C2B').trim(),
-                        image: String(c.image || '').trim(),
+                        image: cImgs[0] || '',
+                        images: cImgs,
                         price: (Number(c.price) > 0) ? Number(c.price) : null,
                         stockQty: q,
                         inStock: q > 0 && c.inStock !== false

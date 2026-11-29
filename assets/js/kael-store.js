@@ -104,15 +104,31 @@
         const list = Array.isArray(rawColors) ? rawColors : (rawColors && typeof rawColors === 'object' ? Object.values(rawColors) : []);
         return list.map(c => {
             if (!c) return null;
-            if (typeof c === 'string') return { name: c.trim(), hex: '#103C2B', image: '', price: 0, stockQty: 0, inStock: false };
+            if (typeof c === 'string') return { name: c.trim(), hex: '#103C2B', image: '', images: [], price: 0, stockQty: 0, inStock: false };
             const name = String(c.name || '').trim();
             if (!name) return null;
             const stockQty = parseStockQty(c.stockQty);
             const cPrice = parseNumericPrice(c.price);
+            const imgs = [];
+            const pushImg = (u) => {
+                const s = String(u || '').trim();
+                if (s && !imgs.includes(s)) imgs.push(s);
+            };
+            if (Array.isArray(c.images)) c.images.forEach(pushImg);
+            else if (c.images && typeof c.images === 'object') Object.values(c.images).forEach(pushImg);
+            if (c.image) {
+                const mainC = String(c.image).trim();
+                if (mainC) {
+                    const exIdx = imgs.indexOf(mainC);
+                    if (exIdx > 0) imgs.splice(exIdx, 1);
+                    if (exIdx !== 0) imgs.unshift(mainC);
+                }
+            }
             return {
                 name,
                 hex: String(c.hex || '#103C2B').trim(),
-                image: String(c.image || '').trim(),
+                image: imgs[0] || '',
+                images: imgs,
                 price: cPrice > 0 ? cPrice : 0,
                 stockQty,
                 inStock: c.inStock !== false && stockQty > 0
@@ -151,7 +167,8 @@
         if (activeColor && activeColor.price > 0) effectivePrice = activeColor.price;
         if (activeSize && activeSize.price > 0) effectivePrice = activeSize.price;
 
-        const effectiveImage = (activeColor && activeColor.image) ? activeColor.image : product.image;
+        const activeColorHero = activeColor ? ((Array.isArray(activeColor.images) && activeColor.images[0]) || activeColor.image) : '';
+        const effectiveImage = activeColorHero || product.image;
         const prodQty = (product.stockQty !== undefined && product.stockQty !== null && product.stockQty !== '')
             ? Math.max(0, Number(product.stockQty) || 0)
             : null;
@@ -245,16 +262,24 @@
             }
         }
 
-        const colors = normalizeColorList(raw.colors).map(c => ({
-            ...c,
-            hex: safeCssColor(c.hex, '#103C2B'),
-            image: c.image ? safeImageUrl(c.image, '') : ''
-        }));
+        const colors = normalizeColorList(raw.colors).map(c => {
+            const safeImgs = (Array.isArray(c.images) ? c.images : (c.image ? [c.image] : []))
+                .map(u => safeImageUrl(u, ''))
+                .filter(Boolean);
+            return {
+                ...c,
+                hex: safeCssColor(c.hex, '#103C2B'),
+                image: safeImgs[0] || '',
+                images: safeImgs
+            };
+        });
         const sizes = normalizeSizeList(raw.sizes);
 
         if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
         colors.forEach(c => {
-            if (c.image && !gallery.includes(c.image)) gallery.push(c.image);
+            (c.images || []).forEach(u => {
+                if (u && !gallery.includes(u)) gallery.push(u);
+            });
         });
 
         let cats = [];
@@ -681,8 +706,9 @@
             dot.addEventListener('click', pickColor);
             dot.addEventListener('mouseenter', () => {
                 const c = product.colors[Number(dot.dataset.colorIdx)];
+                const cHero = c && ((Array.isArray(c.images) && c.images[0]) || c.image);
                 const imgEl = card.querySelector('.kael-card-img');
-                if (c && c.image && imgEl) imgEl.src = c.image;
+                if (cHero && imgEl) imgEl.src = cHero;
             });
             dot.addEventListener('mouseleave', () => {
                 const imgEl = card.querySelector('.kael-card-img');
@@ -1008,16 +1034,46 @@
         if (crumb) crumb.textContent = product.name;
 
         const colorParam = urlParams.get('color');
+        const hasExplicitColorParam = colorParam !== null && colorParam !== '' && !isNaN(Number(colorParam)) && Boolean(product.colors[Number(colorParam)]);
         let selColorIdx = -1;
         if (product.colors.length) {
-            if (colorParam !== null && colorParam !== '' && !isNaN(Number(colorParam)) && product.colors[Number(colorParam)]) {
+            if (hasExplicitColorParam) {
                 selColorIdx = Number(colorParam);
             } else {
                 selColorIdx = Math.max(0, product.colors.findIndex(c => c.inStock !== false));
             }
         }
+        let galleryFilterByColor = hasExplicitColorParam;
         let selSizeIdx = product.sizes.length ? Math.max(0, product.sizes.findIndex(s => s.inStock !== false)) : -1;
         let currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
+
+        const getColorGalleryImages = (c) => {
+            if (!c) return [];
+            const arr = (Array.isArray(c.images) && c.images.length) ? c.images : (c.image ? [c.image] : []);
+            return arr.filter(Boolean);
+        };
+
+        const buildThumbsInnerHtml = (activeMainSrc) => {
+            const activeColor = selColorIdx >= 0 ? product.colors[selColorIdx] : null;
+            const colorImgs = getColorGalleryImages(activeColor);
+            const showFiltered = galleryFilterByColor && colorImgs.length > 0;
+            const listToShow = showFiltered ? colorImgs : product.gallery;
+            const filterHeader = (showFiltered && product.gallery.length > listToShow.length)
+                ? `<div class="w-100 d-flex justify-content-between align-items-center mb-1 px-1">
+                        <small class="fw-bold" style="color:#103C2B;">صور لون ${escapeHtml(activeColor.name)} (${listToShow.length})</small>
+                        <button type="button" id="pd-show-all-imgs" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11.5px;border-radius:999px;">عرض كل الصور (${product.gallery.length})</button>
+                   </div>`
+                : '';
+            return filterHeader + listToShow.map((g, i) => {
+                const matchedColorIdx = showFiltered ? selColorIdx : product.colors.findIndex(c => getColorGalleryImages(c).includes(g));
+                const matchedColorName = matchedColorIdx >= 0 ? product.colors[matchedColorIdx].name : '';
+                return `
+                <div class="text-center">
+                    <img src="${escapeHtml(g)}" data-thumb-src="${escapeHtml(g)}" data-thumb-idx="${i}" data-color-match="${matchedColorIdx}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${g === activeMainSrc ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="${escapeHtml(matchedColorName || ('صورة ' + (i + 1)))}">
+                    ${matchedColorName ? `<div style="font-size:11px;font-weight:700;color:#103C2B;margin-top:3px;">${escapeHtml(matchedColorName)}</div>` : ''}
+                </div>`;
+            }).join('');
+        };
 
         const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
         const makeWaHref = (v) => 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(
@@ -1073,15 +1129,7 @@
                     </div>
                     ${product.gallery.length > 1 ? `
                     <div class="d-flex gap-2 mt-3 flex-wrap justify-content-center" id="kael-pd-thumbs-wrap">
-                        ${product.gallery.map((g, i) => {
-                            const matchedColorIdx = product.colors.findIndex(c => c.image && c.image === g);
-                            const matchedColorName = matchedColorIdx >= 0 ? product.colors[matchedColorIdx].name : '';
-                            return `
-                            <div class="text-center">
-                                <img src="${escapeHtml(g)}" data-thumb-idx="${i}" data-color-match="${matchedColorIdx}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${g === currentState.image ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="${escapeHtml(matchedColorName || ('صورة ' + (i + 1)))}">
-                                ${matchedColorName ? `<div style="font-size:11px;font-weight:700;color:#103C2B;margin-top:3px;">${escapeHtml(matchedColorName)}</div>` : ''}
-                            </div>`;
-                        }).join('')}
+                        ${buildThumbsInnerHtml(currentState.image)}
                     </div>` : ''}
                 </div>
                 <div class="col-lg-6">
@@ -1137,14 +1185,20 @@
                 </div>
             </div>`;
 
-        function syncProductDetailUI() {
+        function syncProductDetailUI(opts) {
             currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
             const mainImgEl = document.getElementById('kael-pd-main-img');
-            if (mainImgEl && currentState.image) mainImgEl.src = currentState.image;
+            const desiredMainSrc = (opts && opts.customMainImg) ? opts.customMainImg : currentState.image;
+            if (mainImgEl && desiredMainSrc) mainImgEl.src = desiredMainSrc;
 
-            wrap.querySelectorAll('.kael-pd-thumb').forEach(t => {
-                t.classList.toggle('border-warning', t.src === mainImgEl.src || t.getAttribute('src') === currentState.image);
-            });
+            const thumbsWrap = document.getElementById('kael-pd-thumbs-wrap');
+            if (thumbsWrap) {
+                thumbsWrap.innerHTML = buildThumbsInnerHtml(desiredMainSrc);
+            } else {
+                wrap.querySelectorAll('.kael-pd-thumb').forEach(t => {
+                    t.classList.toggle('border-warning', t.src === desiredMainSrc || t.getAttribute('data-thumb-src') === desiredMainSrc || t.getAttribute('src') === desiredMainSrc);
+                });
+            }
 
             const colorLabel = document.getElementById('pd-selected-color-name');
             if (colorLabel && currentState.activeColor) colorLabel.textContent = currentState.activeColor.name;
@@ -1221,6 +1275,7 @@
         wrap.querySelectorAll('.kael-pd-swatch-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 selColorIdx = Number(btn.dataset.colorIdx);
+                galleryFilterByColor = true;
                 syncProductDetailUI();
             });
         });
@@ -1229,23 +1284,37 @@
             btn.addEventListener('click', () => {
                 if (btn.disabled) return;
                 selSizeIdx = Number(btn.dataset.sizeIdx);
-                syncProductDetailUI();
+                syncProductDetailUI({ customMainImg: (document.getElementById('kael-pd-main-img') && document.getElementById('kael-pd-main-img').getAttribute('src')) || currentState.image });
             });
         });
 
-        wrap.querySelectorAll('.kael-pd-thumb').forEach(thumb => {
-            thumb.addEventListener('click', () => {
+        const thumbsWrapEl = document.getElementById('kael-pd-thumbs-wrap');
+        if (thumbsWrapEl) {
+            thumbsWrapEl.addEventListener('click', (e) => {
+                const showAllBtn = e.target.closest('#pd-show-all-imgs');
+                if (showAllBtn) {
+                    galleryFilterByColor = false;
+                    const curMain = (document.getElementById('kael-pd-main-img') && document.getElementById('kael-pd-main-img').getAttribute('src')) || currentState.image;
+                    thumbsWrapEl.innerHTML = buildThumbsInnerHtml(curMain);
+                    return;
+                }
+                const thumb = e.target.closest('.kael-pd-thumb');
+                if (!thumb) return;
+                const thumbSrc = thumb.getAttribute('data-thumb-src') || thumb.getAttribute('src') || thumb.src;
                 const matchIdx = Number(thumb.dataset.colorMatch);
                 if (!isNaN(matchIdx) && matchIdx >= 0 && product.colors[matchIdx]) {
-                    selColorIdx = matchIdx;
-                    syncProductDetailUI();
+                    if (selColorIdx !== matchIdx) {
+                        selColorIdx = matchIdx;
+                    }
+                    syncProductDetailUI({ customMainImg: thumbSrc });
                 } else {
-                    document.getElementById('kael-pd-main-img').src = thumb.getAttribute('src') || thumb.src;
-                    wrap.querySelectorAll('.kael-pd-thumb').forEach(t => t.classList.remove('border-warning'));
+                    const mEl = document.getElementById('kael-pd-main-img');
+                    if (mEl) mEl.src = thumbSrc;
+                    thumbsWrapEl.querySelectorAll('.kael-pd-thumb').forEach(t => t.classList.remove('border-warning'));
                     thumb.classList.add('border-warning');
                 }
             });
-        });
+        }
 
         let qty = 1;
         const qtySpan = document.getElementById('pd-qty-val');
