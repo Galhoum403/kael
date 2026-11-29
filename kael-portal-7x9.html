@@ -2732,7 +2732,7 @@
             if (!file) return;
             try {
                 let rawRows = [];
-                if (/\.csv$/i.test(file.name) && typeof XLSX === 'undefined') {
+                if (/\.csv$/i.test(file.name)) {
                     rawRows = parseCsvTextFallback(await file.text());
                 } else if (typeof XLSX !== 'undefined') {
                     const buf = await file.arrayBuffer();
@@ -2740,8 +2740,6 @@
                     const sheetName = wb.SheetNames.includes('المنتجات') ? 'المنتجات' : wb.SheetNames[0];
                     const ws = wb.Sheets[sheetName];
                     rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
-                } else if (/\.csv$/i.test(file.name)) {
-                    rawRows = parseCsvTextFallback(await file.text());
                 } else {
                     Swal.fire('مكتبة الإكسيل غير متاحة', 'تعذر تحميل مكتبة قراءة .xlsx من الإنترنت؛ يمكنك حفظ الملف بصيغة CSV ثم رفعه.', 'warning');
                     return;
