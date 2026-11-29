@@ -761,6 +761,7 @@
                                     <th>المنتج</th>
                                     <th>الأقسام</th>
                                     <th>السعر</th>
+                                    <th>الكمية</th>
                                     <th>المخزون</th>
                                     <th>الشارات</th>
                                     <th class="text-center">إجراءات</th>
@@ -768,7 +769,7 @@
                             </thead>
                             <tbody id="products-table-body">
                                 <tr>
-                                    <td colspan="6" class="text-center py-5 text-muted">
+                                    <td colspan="7" class="text-center py-5 text-muted">
                                         <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
                                         <div>جاري تحميل المنتجات...</div>
                                     </td>
@@ -1709,7 +1710,7 @@
             }
 
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-muted">
                     <div class="mb-2">لا توجد منتجات مطابقة${total === 0 ? ' — يمكنك إضافة منتج جديد أو استيراد ملف إكسيل الآن' : ''}</div>
                 </td></tr>`;
                 return;
@@ -1718,10 +1719,11 @@
             tbody.innerHTML = filtered.map(p => {
                 const hasDiscount = Number(p.compareAtPrice) > Number(p.price);
                 const img = p.image || 'assets/img/logo.png';
-                const qty = p.stockQty != null ? p.stockQty : 'غير محدد';
-                const stockBadge = p.inStock === false
+                const hasNumQty = p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '';
+                const qtyNum = hasNumQty ? Math.max(0, Number(p.stockQty) || 0) : null;
+                const stockBadge = (p.inStock === false || qtyNum === 0)
                     ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">نفذ</button>`
-                    : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">متاح (${escapeHtml(qty)})</button>`;
+                    : `<button type="button" class="btn btn-sm btn-outline-success py-0 px-2" data-toggle-stock="${escapeHtml(p.id)}">متاح</button>`;
 
                 const salesCount = Number(p.salesCount || 0);
                 const flags = [
@@ -1734,6 +1736,19 @@
 
                 const prodColors = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
                 const prodSizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes && typeof p.sizes === 'object' ? Object.values(p.sizes) : []);
+                const colorQtySum = prodColors.reduce((sum, c) => sum + (c && c.inStock !== false ? parseVariantQty(c.stockQty) : 0), 0);
+                const sizeQtySum = prodSizes.reduce((sum, s) => sum + (s && typeof s === 'object' && s.inStock !== false ? parseVariantQty(s.stockQty) : 0), 0);
+                let qtyBadgeHtml = '<span class="text-muted small">غير محدد</span>';
+                if (qtyNum !== null) {
+                    const qtyCls = qtyNum === 0
+                        ? 'bg-danger-subtle text-danger border-danger-subtle'
+                        : (qtyNum <= 3 ? 'bg-warning-subtle text-dark border-warning-subtle' : 'bg-success-subtle text-success border-success-subtle');
+                    qtyBadgeHtml = `<span class="badge border fw-bold ${qtyCls}" style="font-size:0.82rem;">${qtyNum} قطعة</span>`;
+                }
+                const variantQtyNote = (prodColors.length || prodSizes.length)
+                    ? `<div class="text-muted mt-1" style="font-size:10.5px;">${prodColors.length ? `ألوان: ${colorQtySum}` : ''}${prodColors.length && prodSizes.length ? ' | ' : ''}${prodSizes.length ? `مقاسات: ${sizeQtySum}` : ''}</div>`
+                    : '';
+
                 const colorDotsHtml = prodColors.slice(0, 6).map(c =>
                     `<span class="quick-color-dot" style="width:12px;height:12px;background:${escapeHtml(safePortalCssColor(c && c.hex, '#103C2B'))};" title="${escapeHtml((c && c.name) || '')}"></span>`
                 ).join('');
@@ -1757,6 +1772,7 @@
                         <div class="fw-bold" style="color:#103C2B;">${Number(p.price || 0)} ج.م</div>
                         ${hasDiscount ? `<small class="text-muted text-decoration-line-through">${Number(p.compareAtPrice)} ج.م</small>` : ''}
                     </td>
+                    <td class="text-nowrap">${qtyBadgeHtml}${variantQtyNote}</td>
                     <td>${stockBadge}</td>
                     <td>${flags || '<span class="text-muted small">-</span>'}</td>
                     <td class="text-center text-nowrap">
@@ -2371,8 +2387,14 @@
             if (toggleBtn) {
                 const prod = allProducts.find(p => String(p.id) === String(toggleBtn.dataset.toggleStock));
                 if (!prod) return;
+                const curQty = (prod.stockQty !== undefined && prod.stockQty !== null && prod.stockQty !== '') ? Number(prod.stockQty) : null;
                 const nextState = prod.inStock === false;
-                await update(ref(db, 'products/' + prod.id), { inStock: nextState });
+                if (nextState && curQty !== null && curQty <= 0) {
+                    toast('warning', 'الكمية 0 حالياً — زِد الكمية من تعديل المنتج أولاً ليظهر متاحاً');
+                    return;
+                }
+                const dbKey = prod._dbKey != null ? String(prod._dbKey) : String(prod.id);
+                await update(ref(db, 'products/' + dbKey), { inStock: nextState });
                 toast('success', nextState ? 'تم تفعيل التوافر في المتجر' : 'تم تحويل المنتج إلى نفذ');
                 return;
             }
