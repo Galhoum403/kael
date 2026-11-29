@@ -596,8 +596,17 @@
                         <small class="text-muted">أضف، عدل، خصص الأسعار والخصومات والكميات بسهولة تامة</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-success fw-bold" id="export-excel-btn">
+                            <i class="fas fa-file-excel ms-1"></i> تصدير إكسيل
+                        </button>
+                        <button type="button" class="btn btn-outline-primary fw-bold" id="import-excel-btn">
+                            <i class="fas fa-file-import ms-1"></i> استيراد إكسيل
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary fw-bold" id="download-excel-template-btn">
+                            <i class="fas fa-download ms-1"></i> قالب فارغ
+                        </button>
                         <button type="button" class="btn btn-outline-dark fw-bold" id="import-reflow-btn">
-                            <i class="fas fa-cloud-download-alt ms-1"></i> استيراد منتجات Reflow
+                            <i class="fas fa-cloud-download-alt ms-1"></i> استيراد Reflow
                         </button>
                         <button type="button" class="btn fw-bold text-white" style="background: #103C2B;" id="add-product-btn">
                             <i class="fas fa-plus ms-1"></i> إضافة منتج جديد
@@ -1092,8 +1101,102 @@
         </div>
     </div>
 
+    <!-- Modal: Excel Import & Preview -->
+    <div class="modal fade" id="excelImportModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #103C2B; color: #fff;">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0"><i class="fas fa-file-excel text-warning ms-2"></i> استيراد وتحديث المنتجات من ملف Excel</h5>
+                        <small class="text-white-50">يدعم ملفات .xlsx و .xls و .csv باللغة العربية مع معاينة قبل الحفظ</small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="p-3 rounded border bg-light mb-3">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">1) اختر ملف الإكسيل (.xlsx / .xls / .csv)</label>
+                                <input type="file" id="excel-file-input" class="form-control" accept=".xlsx,.xls,.csv">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small">2) طريقة الاستيراد</label>
+                                <select id="excel-import-mode" class="form-select">
+                                    <option value="upsert">تحديث المنتجات المطابقة (بالـ ID أو SKU) وإضافة الجديدة</option>
+                                    <option value="insert-only">إضافة جميع الصفوف كمنتجات جديدة فقط</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-2 small text-muted d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span>لتفادي الأخطاء، صدّر منتجاتك الحالية أو حمّل القالب الفارغ أولاً وعدّل عليه بنفس الأعمدة. أي لون أو مقاس بدون كمية يصبح <strong>0 (غير متوفر)</strong> تلقائياً.</span>
+                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" id="excel-modal-template-btn">
+                                <i class="fas fa-download ms-1"></i> تحميل القالب الجاهز
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="excel-preview-summary" class="d-none mb-3">
+                        <div class="row g-2 text-center">
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 rounded border bg-white">
+                                    <div class="small text-muted">إجمالي الصالح</div>
+                                    <div class="fw-bold fs-5 text-dark" id="xl-stat-total">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 rounded border bg-white">
+                                    <div class="small text-muted">منتجات جديدة</div>
+                                    <div class="fw-bold fs-5 text-success" id="xl-stat-new">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 rounded border bg-white">
+                                    <div class="small text-muted">سيتم تحديثها</div>
+                                    <div class="fw-bold fs-5 text-primary" id="xl-stat-update">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 rounded border bg-white">
+                                    <div class="small text-muted">صفوف غير صالحة</div>
+                                    <div class="fw-bold fs-5 text-danger" id="xl-stat-invalid">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="excel-preview-table-wrap" class="table-responsive d-none" style="max-height: 360px;">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>الإجراء</th>
+                                    <th>الاسم</th>
+                                    <th>SKU</th>
+                                    <th>السعر</th>
+                                    <th>الأقسام</th>
+                                    <th>الألوان والمقاسات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="excel-preview-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <small class="text-muted" id="excel-footer-hint">اختر ملفاً للمعاينة أولاً، ولن يتم تعديل المتجر قبل الضغط على اعتماد.</small>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="button" id="confirm-excel-import-btn" class="btn fw-bold text-white px-4" style="background: #103C2B;" disabled>
+                            <i class="fas fa-check-circle ms-1"></i> اعتماد وحفظ في المتجر
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="assets/js/lylix-config.js"></script>
 
     <script type="module">
@@ -2197,7 +2300,564 @@
                 Swal.fire('تعذر الاستيراد', 'تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.', 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-cloud-download-alt ms-1"></i> استيراد منتجات Reflow';
+                btn.innerHTML = '<i class="fas fa-cloud-download-alt ms-1"></i> استيراد Reflow';
+            }
+        });
+
+        // ====== EXCEL (.XLSX / .CSV) EXPORT & IMPORT ENGINE ======
+        const STORED_IMG_MARKER = '[محفوظة_بالمتجر]';
+        const excelImportModalEl = document.getElementById('excelImportModal');
+        const excelImportModalInstance = excelImportModalEl ? new bootstrap.Modal(excelImportModalEl) : null;
+        let pendingExcelRows = [];
+        let parsedExcelValidCount = 0;
+
+        function cleanCellText(val) {
+            return val == null ? '' : String(val).trim();
+        }
+
+        function parseExcelNumber(raw, fallback = 0) {
+            if (typeof raw === 'number') return Number.isFinite(raw) ? raw : fallback;
+            const s = cleanCellText(raw).replace(/,/g, '').replace(/[^\d.-]/g, '');
+            if (!s) return fallback;
+            const n = parseFloat(s);
+            return Number.isFinite(n) ? n : fallback;
+        }
+
+        function parseExcelBool(raw, defaultVal = false) {
+            const s = cleanCellText(raw).toLowerCase();
+            if (!s) return defaultVal;
+            if (['نعم', 'أه', 'اه', 'متاح', 'yes', 'true', '1', 'y', 'on', 'active', '✓', '✔'].includes(s)) return true;
+            if (['لا', 'لأ', 'غير متاح', 'نفذ', 'نفد', 'no', 'false', '0', 'n', 'off', 'inactive'].includes(s)) return false;
+            return defaultVal;
+        }
+
+        function formatCategoriesForExcel(cats) {
+            if (!Array.isArray(cats) || !cats.length) return '';
+            return cats.map(c => CATEGORY_NAMES[String(c)] || String(c)).join('، ');
+        }
+
+        function parseExcelCategories(raw) {
+            const text = cleanCellText(raw);
+            if (!text) return [];
+            const aliases = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryAliases) || {};
+            const reverseMap = {};
+            Object.entries(CATEGORY_NAMES).forEach(([id, label]) => {
+                reverseMap[String(id).toLowerCase()] = String(id);
+                reverseMap[String(label).trim().toLowerCase()] = String(id);
+            });
+            Object.entries(aliases).forEach(([alias, id]) => {
+                reverseMap[String(alias).trim().toLowerCase()] = String(id);
+            });
+            return Array.from(new Set(
+                text.split(/[،,|\n]+/).map(tok => tok.trim()).filter(Boolean).map(tok => {
+                    const low = tok.toLowerCase();
+                    return reverseMap[low] || tok;
+                })
+            ));
+        }
+
+        function formatColorsForExcel(rawColors) {
+            const list = Array.isArray(rawColors) ? rawColors : (rawColors && typeof rawColors === 'object' ? Object.values(rawColors) : []);
+            return list.filter(Boolean).map(c => {
+                const name = cleanCellText(c.name);
+                if (!name) return '';
+                const hex = cleanCellText(c.hex || '#103C2B');
+                const qty = c.inStock === false ? 0 : parseVariantQty(c.stockQty);
+                const price = Number(c.price) > 0 ? Number(c.price) : '';
+                return price !== '' ? `${name}:${hex}:${qty}:${price}` : `${name}:${hex}:${qty}`;
+            }).filter(Boolean).join(' | ');
+        }
+
+        function parseExcelColors(raw, existingColors = []) {
+            const text = cleanCellText(raw);
+            if (!text) return [];
+            if (text.startsWith('[')) {
+                try {
+                    const arr = JSON.parse(text);
+                    if (Array.isArray(arr)) {
+                        return arr.filter(Boolean).map(c => {
+                            const name = cleanCellText(c.name);
+                            if (!name) return null;
+                            const qty = parseVariantQty(c.stockQty);
+                            return {
+                                name,
+                                hex: cleanCellText(c.hex || '#103C2B'),
+                                image: cleanCellText(c.image),
+                                price: Number(c.price) > 0 ? Number(c.price) : null,
+                                stockQty: qty,
+                                inStock: qty > 0 && c.inStock !== false
+                            };
+                        }).filter(Boolean);
+                    }
+                } catch (e) {}
+            }
+            const quickHexByName = {};
+            QUICK_COLORS.forEach(qc => { quickHexByName[qc.name.toLowerCase()] = qc.hex; });
+            const existingByName = {};
+            (Array.isArray(existingColors) ? existingColors : []).forEach(ec => {
+                if (ec && ec.name) existingByName[String(ec.name).trim().toLowerCase()] = ec;
+            });
+
+            return text.split(/[|\n،,]+/).map(part => part.trim()).filter(Boolean).map(part => {
+                const segs = part.split(':').map(x => x.trim());
+                const name = segs[0] || '';
+                if (!name) return null;
+                let hex = quickHexByName[name.toLowerCase()] || '#103C2B';
+                let qty = 0;
+                let price = null;
+                if (segs.length >= 2) {
+                    if (/^#[0-9a-fA-F]{3,8}$/.test(segs[1])) {
+                        hex = segs[1];
+                        qty = segs[2] !== undefined ? parseVariantQty(segs[2]) : 0;
+                        price = segs[3] ? (parseExcelNumber(segs[3], 0) || null) : null;
+                    } else {
+                        qty = parseVariantQty(segs[1]);
+                        price = segs[2] ? (parseExcelNumber(segs[2], 0) || null) : null;
+                    }
+                }
+                const prev = existingByName[name.toLowerCase()];
+                return {
+                    name,
+                    hex,
+                    image: prev && prev.image ? prev.image : '',
+                    price: price && price > 0 ? price : null,
+                    stockQty: qty,
+                    inStock: qty > 0
+                };
+            }).filter(Boolean);
+        }
+
+        function formatSizesForExcel(rawSizes) {
+            const list = Array.isArray(rawSizes) ? rawSizes : (rawSizes && typeof rawSizes === 'object' ? Object.values(rawSizes) : []);
+            return list.filter(Boolean).map(s => {
+                if (typeof s === 'string') return `${s.trim()}:0`;
+                const name = cleanCellText(s.name || s.label);
+                if (!name) return '';
+                const qty = s.inStock === false ? 0 : parseVariantQty(s.stockQty);
+                const price = Number(s.price) > 0 ? Number(s.price) : '';
+                return price !== '' ? `${name}:${qty}:${price}` : `${name}:${qty}`;
+            }).filter(Boolean).join(' | ');
+        }
+
+        function parseExcelSizes(raw) {
+            const text = cleanCellText(raw);
+            if (!text) return [];
+            if (text.startsWith('[')) {
+                try {
+                    const arr = JSON.parse(text);
+                    if (Array.isArray(arr)) {
+                        return arr.filter(Boolean).map(s => {
+                            if (typeof s === 'string') return { name: s.trim(), price: null, stockQty: 0, inStock: false };
+                            const name = cleanCellText(s.name || s.label);
+                            if (!name) return null;
+                            const qty = parseVariantQty(s.stockQty);
+                            return { name, price: Number(s.price) > 0 ? Number(s.price) : null, stockQty: qty, inStock: qty > 0 && s.inStock !== false };
+                        }).filter(Boolean);
+                    }
+                } catch (e) {}
+            }
+            return text.split(/[|\n،,]+/).map(part => part.trim()).filter(Boolean).map(part => {
+                const segs = part.split(':').map(x => x.trim());
+                const name = segs[0] || '';
+                if (!name) return null;
+                const qty = segs[1] !== undefined ? parseVariantQty(segs[1]) : 0;
+                const price = segs[2] ? (parseExcelNumber(segs[2], 0) || null) : null;
+                return {
+                    name,
+                    price: price && price > 0 ? price : null,
+                    stockQty: qty,
+                    inStock: qty > 0
+                };
+            }).filter(Boolean);
+        }
+
+        function sanitizeExcelCell(str) {
+            const s = cleanCellText(str);
+            if (!s) return '';
+            if (s.startsWith('data:image/') || s.length > 32000) return STORED_IMG_MARKER;
+            return s;
+        }
+
+        function buildProductExcelRow(p) {
+            const galleryArr = Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : [];
+            const hasBase64Gallery = galleryArr.some(g => String(g).startsWith('data:image/') || String(g).length > 30000);
+            const galleryCell = !galleryArr.length
+                ? ''
+                : (hasBase64Gallery ? STORED_IMG_MARKER : galleryArr.join(' | ').slice(0, 32000));
+
+            return {
+                'معرف_المنتج_ID': cleanCellText(p.id),
+                'كود_المنتج_SKU': cleanCellText(p.sku),
+                'اسم_المنتج': cleanCellText(p.name),
+                'السعر_الحالي': Number(p.price || 0),
+                'السعر_قبل_الخصم': Number(p.compareAtPrice) > 0 ? Number(p.compareAtPrice) : '',
+                'الكمية_الاجمالية': p.stockQty !== undefined && p.stockQty !== null ? Number(p.stockQty) : 10,
+                'متاح_للبيع': p.inStock !== false ? 'نعم' : 'لا',
+                'الاقسام': formatCategoriesForExcel(p.categories),
+                'وصل_حديثا': p.isNew ? 'نعم' : 'لا',
+                'منتج_مميز': p.isFeatured ? 'نعم' : 'لا',
+                'عرض_خاص': (p.onSale || Number(p.compareAtPrice) > Number(p.price)) ? 'نعم' : 'لا',
+                'مخفي': p.isHidden ? 'نعم' : 'لا',
+                'شارة_مخصصة': cleanCellText(p.badge),
+                'وصف_قصير': cleanCellText(p.excerpt),
+                'الوصف_التفصيلي': cleanCellText(p.description).slice(0, 32000),
+                'رابط_الصورة_الرئيسية': sanitizeExcelCell(p.image || 'assets/img/product01.png'),
+                'صور_المعرض': galleryCell,
+                'الالوان_والكميات': formatColorsForExcel(p.colors),
+                'المقاسات_والكميات': formatSizesForExcel(p.sizes),
+                'عدد_المبيعات': Number(p.salesCount || 0)
+            };
+        }
+
+        function buildGuideSheetRows() {
+            const rows = [
+                { 'البند': 'شرح الألوان والكميات', 'الصيغة / القيمة': 'الاسم:كود_اللون:الكمية:السعر_الخاص (يفصل بين الألوان بعلامة | )', 'مثال عملي': 'أسود:#111111:5 | ذهبي:#C5A059:0:650' },
+                { 'البند': 'شرح المقاسات والكميات', 'الصيغة / القيمة': 'المقاس:الكمية:السعر_الخاص (يفصل بين المقاسات بعلامة | )', 'مثال عملي': '40mm:4 | 42mm:0:700' },
+                { 'البند': 'ملحوظة الكمية الصفرية', 'الصيغة / القيمة': 'أي لون أو مقاس بدون عدد أو بكمية 0 يصبح غير متوفر وعليه شرطة مائلة تلقائياً', 'مثال عملي': 'أحمر:0 أو S' },
+                { 'البند': 'حماية الصور المرفوعة', 'الصيغة / القيمة': `إذا كانت الخلية تحتوي على ${STORED_IMG_MARKER} اتركها كما هي للحفاظ على الصورة الأصلية عند التحديث`, 'مثال عملي': STORED_IMG_MARKER },
+                { 'البند': '---', 'الصيغة / القيمة': '--- قائمة الأقسام المتاحة بالمتجر ---', 'مثال عملي': '---' }
+            ];
+            Object.entries(CATEGORY_NAMES).forEach(([id, label]) => {
+                rows.push({ 'البند': 'قسم بالمتجر', 'الصيغة / القيمة': label, 'مثال عملي': id });
+            });
+            return rows;
+        }
+
+        function downloadCsvFallback(rows, filename) {
+            if (!rows.length) return;
+            const headers = Object.keys(rows[0]);
+            const escCsv = (v) => {
+                const s = String(v == null ? '' : v);
+                return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+            };
+            const csvLines = [
+                headers.map(escCsv).join(','),
+                ...rows.map(r => headers.map(h => escCsv(r[h])).join(','))
+            ];
+            const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename.replace(/\.xlsx$/i, '.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportExcelWorkbook(rows, baseFilename) {
+            if (typeof XLSX !== 'undefined') {
+                const wb = XLSX.utils.book_new();
+                wb.Workbook = { Views: [{ RTL: true }] };
+                const wsProducts = XLSX.utils.json_to_sheet(rows);
+                wsProducts['!cols'] = [
+                    { wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 12 }, { wch: 14 },
+                    { wch: 12 }, { wch: 10 }, { wch: 26 }, { wch: 10 }, { wch: 10 },
+                    { wch: 10 }, { wch: 8 }, { wch: 16 }, { wch: 26 }, { wch: 32 },
+                    { wch: 32 }, { wch: 32 }, { wch: 34 }, { wch: 28 }, { wch: 12 }
+                ];
+                XLSX.utils.book_append_sheet(wb, wsProducts, 'المنتجات');
+
+                const wsGuide = XLSX.utils.json_to_sheet(buildGuideSheetRows());
+                wsGuide['!cols'] = [{ wch: 22 }, { wch: 48 }, { wch: 36 }];
+                XLSX.utils.book_append_sheet(wb, wsGuide, 'الأقسام_والتعليمات');
+
+                XLSX.writeFile(wb, baseFilename);
+                return 'xlsx';
+            }
+            downloadCsvFallback(rows, baseFilename);
+            return 'csv';
+        }
+
+        document.getElementById('export-excel-btn').addEventListener('click', () => {
+            if (!allProducts.length) {
+                toast('info', 'لا توجد منتجات حالياً للتصدير');
+                return;
+            }
+            const rows = allProducts.map(buildProductExcelRow);
+            const dateTag = new Date().toISOString().slice(0, 10);
+            const fmt = exportExcelWorkbook(rows, `kael-products-${dateTag}.xlsx`);
+            toast('success', `تم تصدير ${rows.length} منتج بصيغة ${fmt.toUpperCase()} بنجاح`);
+        });
+
+        function handleDownloadExcelTemplate() {
+            const sampleRows = [
+                {
+                    'معرف_المنتج_ID': '',
+                    'كود_المنتج_SKU': 'KL-NEW-01',
+                    'اسم_المنتج': 'ساعة كايل كلاسيك (مثال)',
+                    'السعر_الحالي': 650,
+                    'السعر_قبل_الخصم': 850,
+                    'الكمية_الاجمالية': 12,
+                    'متاح_للبيع': 'نعم',
+                    'الاقسام': 'ساعات فاخرة، عروض مميزة',
+                    'وصل_حديثا': 'نعم',
+                    'منتج_مميز': 'نعم',
+                    'عرض_خاص': 'نعم',
+                    'مخفي': 'لا',
+                    'شارة_مخصصة': 'إصدار محدود',
+                    'وصف_قصير': 'ساعة فاخرة بتغليف هدايا أنيق',
+                    'الوصف_التفصيلي': 'ضمان عام كامل ضد عيوب الصناعة مع بوكس كايل الفاخر',
+                    'رابط_الصورة_الرئيسية': 'assets/img/product01.png',
+                    'صور_المعرض': 'assets/img/product01.png | assets/img/product02.png',
+                    'الالوان_والكميات': 'أسود:#111111:5 | ذهبي:#C5A059:3:680 | فضي:#C0C4CC:0',
+                    'المقاسات_والكميات': '40mm:5 | 42mm:3:690 | 44mm:0',
+                    'عدد_المبيعات': 0
+                }
+            ];
+            exportExcelWorkbook(sampleRows, 'kael-products-template.xlsx');
+            toast('success', 'تم تحميل قالب الإكسيل الجاهز للتعبئة');
+        }
+        document.getElementById('download-excel-template-btn').addEventListener('click', handleDownloadExcelTemplate);
+        document.getElementById('excel-modal-template-btn').addEventListener('click', handleDownloadExcelTemplate);
+
+        function parseCsvTextFallback(csvStr) {
+            const rows = [];
+            let cur = [], field = '', inQuotes = false;
+            const text = String(csvStr || '').replace(/^\uFEFF/, '');
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (inQuotes) {
+                    if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+                    else if (ch === '"') inQuotes = false;
+                    else field += ch;
+                } else {
+                    if (ch === '"') inQuotes = true;
+                    else if (ch === ',') { cur.push(field); field = ''; }
+                    else if (ch === '\n' || ch === '\r') {
+                        if (ch === '\r' && text[i + 1] === '\n') i++;
+                        cur.push(field);
+                        if (cur.some(c => c.trim() !== '')) rows.push(cur);
+                        cur = []; field = '';
+                    } else field += ch;
+                }
+            }
+            if (field !== '' || cur.length) {
+                cur.push(field);
+                if (cur.some(c => c.trim() !== '')) rows.push(cur);
+            }
+            if (rows.length < 2) return [];
+            const headers = rows[0].map(h => cleanCellText(h));
+            return rows.slice(1).map(r => {
+                const obj = {};
+                headers.forEach((h, idx) => { if (h) obj[h] = r[idx] != null ? r[idx] : ''; });
+                return obj;
+            });
+        }
+
+        function getRowCell(row, keys) {
+            if (!row || typeof row !== 'object') return '';
+            for (const k of keys) {
+                if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== '') return row[k];
+            }
+            const norm = s => String(s || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+            const wanted = keys.map(norm);
+            for (const [k, v] of Object.entries(row)) {
+                if (wanted.includes(norm(k)) && v !== undefined && v !== null && String(v).trim() !== '') return v;
+            }
+            return '';
+        }
+
+        function buildImportPreviewFromRawRows(rawRows) {
+            const mode = document.getElementById('excel-import-mode').value;
+            const byId = new Map(allProducts.map(p => [String(p.id).trim(), p]));
+            const bySku = new Map(allProducts.filter(p => p.sku).map(p => [String(p.sku).trim().toLowerCase(), p]));
+
+            let countNew = 0, countUpdate = 0, countInvalid = 0;
+            pendingExcelRows = rawRows.map((row, idx) => {
+                const rowId = cleanCellText(getRowCell(row, ['معرف_المنتج_ID', 'id', 'ID', 'المعرف']));
+                const sku = cleanCellText(getRowCell(row, ['كود_المنتج_SKU', 'sku', 'SKU', 'كود_المنتج']));
+                const name = cleanCellText(getRowCell(row, ['اسم_المنتج', 'الاسم', 'name', 'title']));
+                const price = parseExcelNumber(getRowCell(row, ['السعر_الحالي', 'السعر', 'price']), 0);
+
+                if (!name) {
+                    countInvalid++;
+                    return { valid: false, rowNum: idx + 2, reason: 'ناقص اسم المنتج', name: '—', sku, price };
+                }
+                if (!(price > 0)) {
+                    countInvalid++;
+                    return { valid: false, rowNum: idx + 2, reason: 'السعر يجب أن يكون أكبر من 0', name, sku, price };
+                }
+
+                let existingProd = null;
+                if (mode === 'upsert') {
+                    if (rowId && byId.has(rowId)) existingProd = byId.get(rowId);
+                    else if (sku && bySku.has(sku.toLowerCase())) existingProd = bySku.get(sku.toLowerCase());
+                }
+
+                const safeRowKey = rowId ? rowId.replace(/[.#$\[\]\/\\]/g, '_').trim() : '';
+                const finalId = existingProd
+                    ? String(existingProd._dbKey || existingProd.id)
+                    : (mode === 'upsert' && safeRowKey ? safeRowKey : ('prod_' + Date.now() + '_' + idx));
+
+                const compareRaw = parseExcelNumber(getRowCell(row, ['السعر_قبل_الخصم', 'السعر قبل الخصم', 'compareAtPrice', 'originalPrice']), 0);
+                const compareAtPrice = compareRaw > price ? compareRaw : null;
+                const stockRaw = getRowCell(row, ['الكمية_الاجمالية', 'الكمية', 'stockQty']);
+                const stockQty = stockRaw !== '' ? Math.max(0, parseInt(parseExcelNumber(stockRaw, 10), 10) || 0) : (existingProd && existingProd.stockQty != null ? Number(existingProd.stockQty) : 10);
+                const inStock = parseExcelBool(getRowCell(row, ['متاح_للبيع', 'متاح', 'الحالة', 'inStock']), true) && stockQty > 0;
+                const categories = parseExcelCategories(getRowCell(row, ['الاقسام', 'الأقسام', 'categories', 'category']));
+
+                const imgRaw = cleanCellText(getRowCell(row, ['رابط_الصورة_الرئيسية', 'رابط_الصورة', 'الصورة', 'image']));
+                const image = (imgRaw === STORED_IMG_MARKER || imgRaw === '')
+                    ? ((existingProd && existingProd.image) || 'assets/img/product01.png')
+                    : imgRaw;
+
+                const galRaw = cleanCellText(getRowCell(row, ['صور_المعرض', 'المعرض', 'gallery']));
+                let gallery = [];
+                if (galRaw === STORED_IMG_MARKER) {
+                    gallery = existingProd && Array.isArray(existingProd.gallery) ? existingProd.gallery : [];
+                } else if (galRaw) {
+                    gallery = galRaw.split(/[|\n]+/).map(s => s.trim()).filter(Boolean);
+                } else if (existingProd && Array.isArray(existingProd.gallery)) {
+                    gallery = existingProd.gallery;
+                }
+
+                const colorsRaw = getRowCell(row, ['الالوان_والكميات', 'الألوان_والكميات', 'الالوان', 'الألوان', 'colors']);
+                const colors = colorsRaw !== ''
+                    ? parseExcelColors(colorsRaw, existingProd ? existingProd.colors : [])
+                    : (existingProd && Array.isArray(existingProd.colors) ? existingProd.colors : []);
+
+                const sizesRaw = getRowCell(row, ['المقاسات_والكميات', 'المقاسات', 'sizes']);
+                const sizes = sizesRaw !== ''
+                    ? parseExcelSizes(sizesRaw)
+                    : (existingProd && Array.isArray(existingProd.sizes) ? existingProd.sizes : []);
+
+                const payload = {
+                    id: existingProd ? String(existingProd.id) : finalId,
+                    name,
+                    sku,
+                    price,
+                    compareAtPrice,
+                    stockQty,
+                    inStock,
+                    isNew: parseExcelBool(getRowCell(row, ['وصل_حديثا', 'وصل حديثاً', 'جديد', 'isNew']), false),
+                    isFeatured: parseExcelBool(getRowCell(row, ['منتج_مميز', 'مميز', 'isFeatured']), false),
+                    onSale: parseExcelBool(getRowCell(row, ['عرض_خاص', 'خصم', 'onSale']), false) || Boolean(compareAtPrice),
+                    isHidden: parseExcelBool(getRowCell(row, ['مخفي', 'hidden', 'isHidden']), false),
+                    badge: cleanCellText(getRowCell(row, ['شارة_مخصصة', 'الشارة', 'badge'])),
+                    excerpt: cleanCellText(getRowCell(row, ['وصف_قصير', 'excerpt'])),
+                    description: cleanCellText(getRowCell(row, ['الوصف_التفصيلي', 'الوصف', 'description'])),
+                    categories: categories.length ? categories : (existingProd && Array.isArray(existingProd.categories) ? existingProd.categories : []),
+                    image,
+                    gallery,
+                    colors,
+                    sizes,
+                    salesCount: existingProd ? (Number(existingProd.salesCount) || 0) : Math.max(0, parseInt(parseExcelNumber(getRowCell(row, ['عدد_المبيعات', 'salesCount']), 0), 10) || 0),
+                    createdAt: existingProd && existingProd.createdAt ? existingProd.createdAt : (Date.now() - idx * 50)
+                };
+
+                if (existingProd) countUpdate++;
+                else countNew++;
+
+                return { valid: true, isUpdate: Boolean(existingProd), dbKey: finalId, rowNum: idx + 2, payload };
+            });
+
+            parsedExcelValidCount = countNew + countUpdate;
+            document.getElementById('xl-stat-total').textContent = parsedExcelValidCount;
+            document.getElementById('xl-stat-new').textContent = countNew;
+            document.getElementById('xl-stat-update').textContent = countUpdate;
+            document.getElementById('xl-stat-invalid').textContent = countInvalid;
+            document.getElementById('excel-preview-summary').classList.remove('d-none');
+            document.getElementById('excel-preview-table-wrap').classList.remove('d-none');
+
+            const tbody = document.getElementById('excel-preview-tbody');
+            tbody.innerHTML = pendingExcelRows.slice(0, 100).map(item => {
+                if (!item.valid) {
+                    return `<tr class="table-danger">
+                        <td>${item.rowNum}</td>
+                        <td><span class="badge bg-danger">تجاهل: ${escapeHtml(item.reason)}</span></td>
+                        <td>${escapeHtml(item.name)}</td>
+                        <td dir="ltr">${escapeHtml(item.sku || '—')}</td>
+                        <td>${escapeHtml(item.price || 0)}</td>
+                        <td colspan="2" class="text-danger small">${escapeHtml(item.reason)}</td>
+                    </tr>`;
+                }
+                const p = item.payload;
+                return `<tr>
+                    <td>${item.rowNum}</td>
+                    <td>${item.isUpdate ? '<span class="badge bg-primary">تحديث</span>' : '<span class="badge bg-success">جديد</span>'}</td>
+                    <td class="fw-bold">${escapeHtml(p.name)}</td>
+                    <td dir="ltr">${escapeHtml(p.sku || '—')}</td>
+                    <td><strong style="color:#103C2B;">${p.price} ج.م</strong>${p.compareAtPrice ? ` <small class="text-muted text-decoration-line-through">${p.compareAtPrice}</small>` : ''}</td>
+                    <td><small>${escapeHtml(formatCategoriesForExcel(p.categories) || 'عام')}</small></td>
+                    <td><small>${p.colors.length} لون / ${p.sizes.length} مقاس</small></td>
+                </tr>`;
+            }).join('');
+
+            const confirmBtn = document.getElementById('confirm-excel-import-btn');
+            confirmBtn.disabled = parsedExcelValidCount === 0;
+            document.getElementById('excel-footer-hint').textContent = parsedExcelValidCount > 0
+                ? `جاهز لحفظ ${parsedExcelValidCount} منتج (${countNew} جديد، ${countUpdate} تحديث).`
+                : 'لا توجد صفوف صالحة للاستيراد.';
+        }
+
+        let lastExcelRawRows = [];
+        document.getElementById('import-excel-btn').addEventListener('click', () => {
+            lastExcelRawRows = [];
+            pendingExcelRows = [];
+            parsedExcelValidCount = 0;
+            const inp = document.getElementById('excel-file-input');
+            if (inp) inp.value = '';
+            document.getElementById('excel-preview-summary').classList.add('d-none');
+            document.getElementById('excel-preview-table-wrap').classList.add('d-none');
+            document.getElementById('confirm-excel-import-btn').disabled = true;
+            document.getElementById('excel-footer-hint').textContent = 'اختر ملفاً للمعاينة أولاً، ولن يتم تعديل المتجر قبل الضغط على اعتماد.';
+            if (excelImportModalInstance) excelImportModalInstance.show();
+        });
+
+        document.getElementById('excel-import-mode').addEventListener('change', () => {
+            if (lastExcelRawRows.length) buildImportPreviewFromRawRows(lastExcelRawRows);
+        });
+
+        document.getElementById('excel-file-input').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            try {
+                let rawRows = [];
+                if (/\.csv$/i.test(file.name) && typeof XLSX === 'undefined') {
+                    rawRows = parseCsvTextFallback(await file.text());
+                } else if (typeof XLSX !== 'undefined') {
+                    const buf = await file.arrayBuffer();
+                    const wb = XLSX.read(buf, { type: 'array' });
+                    const sheetName = wb.SheetNames.includes('المنتجات') ? 'المنتجات' : wb.SheetNames[0];
+                    const ws = wb.Sheets[sheetName];
+                    rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+                } else if (/\.csv$/i.test(file.name)) {
+                    rawRows = parseCsvTextFallback(await file.text());
+                } else {
+                    Swal.fire('مكتبة الإكسيل غير متاحة', 'تعذر تحميل مكتبة قراءة .xlsx من الإنترنت؛ يمكنك حفظ الملف بصيغة CSV ثم رفعه.', 'warning');
+                    return;
+                }
+                if (!rawRows.length) {
+                    toast('warning', 'الملف فارغ أو لا يحتوي على صفوف منتجات');
+                    return;
+                }
+                lastExcelRawRows = rawRows;
+                buildImportPreviewFromRawRows(rawRows);
+            } catch (err) {
+                Swal.fire('تعذر قراءة الملف', 'تأكد أن الملف بصيغة .xlsx أو .xls أو .csv صالحة.', 'error');
+            }
+        });
+
+        document.getElementById('confirm-excel-import-btn').addEventListener('click', async () => {
+            const validItems = pendingExcelRows.filter(x => x.valid);
+            if (!validItems.length) return;
+            const btn = document.getElementById('confirm-excel-import-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري الحفظ...';
+            try {
+                const updates = {};
+                validItems.forEach(item => {
+                    updates['products/' + item.dbKey] = item.payload;
+                });
+                await update(ref(db), updates);
+                if (excelImportModalInstance) excelImportModalInstance.hide();
+                toast('success', `تم حفظ ${validItems.length} منتج في المتجر بنجاح!`);
+            } catch (err) {
+                Swal.fire('خطأ أثناء الحفظ', 'تعذر تحديث قاعدة البيانات — تأكد من الصلاحيات وحجم البيانات.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check-circle ms-1"></i> اعتماد وحفظ في المتجر';
             }
         });
 
