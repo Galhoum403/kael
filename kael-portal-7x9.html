@@ -605,9 +605,6 @@
                         <button type="button" class="btn btn-outline-secondary fw-bold" id="download-excel-template-btn">
                             <i class="fas fa-download ms-1"></i> قالب فارغ
                         </button>
-                        <button type="button" class="btn btn-outline-dark fw-bold" id="import-reflow-btn">
-                            <i class="fas fa-cloud-download-alt ms-1"></i> استيراد Reflow
-                        </button>
                         <button type="button" class="btn fw-bold text-white" style="background: #103C2B;" id="add-product-btn">
                             <i class="fas fa-plus ms-1"></i> إضافة منتج جديد
                         </button>
@@ -1609,7 +1606,7 @@
 
             if (!filtered.length) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-muted">
-                    <div class="mb-2">لا توجد منتجات مطابقة${total === 0 ? ' — يمكنك إضافة منتج جديد أو استيراد منتجات Reflow الآن' : ''}</div>
+                    <div class="mb-2">لا توجد منتجات مطابقة${total === 0 ? ' — يمكنك إضافة منتج جديد أو استيراد ملف إكسيل الآن' : ''}</div>
                 </td></tr>`;
                 return;
             }
@@ -2267,86 +2264,6 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ المنتج';
-            }
-        });
-
-        // ====== Reflow One-Click Importer ======
-        document.getElementById('import-reflow-btn').addEventListener('click', async () => {
-            const btn = document.getElementById('import-reflow-btn');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الاستيراد...';
-            try {
-                const res = await fetch('https://api.reflowhq.com/v2/projects/1911270116/products?perpage=50');
-                const json = await res.json();
-                const list = Array.isArray(json.data) ? json.data : [];
-                if (!list.length) {
-                    toast('info', 'لم يتم العثور على منتجات في Reflow');
-                    return;
-                }
-                const updates = {};
-                let imported = 0;
-                const usedSkus = buildUsedSkuSet();
-                const aliases = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryAliases) || {};
-                list.forEach((item, idx) => {
-                    const pid = String(item.id);
-                    const existing = allProducts.find(p => String(p.id) === pid);
-                    const rawSku = String(item.sku || (existing && existing.sku) || '').trim();
-                    const finalSku = rawSku || generateUniqueSku(usedSkus);
-                    usedSkus.add(finalSku.toLowerCase());
-                    const isReflowObj = item.object === 'product';
-                    const mediaImgs = Array.isArray(item.media)
-                        ? item.media.map(m => m && m.src && (m.src.lg || m.src.md || m.src.sm || (typeof m.src === 'string' ? m.src : ''))).filter(Boolean)
-                        : [];
-                    const mainImg = (item.image && (item.image.lg || item.image.md || item.image.sm)) || mediaImgs[0] || 'assets/img/product01.png';
-                    const gallery = mediaImgs.filter(src => src !== mainImg);
-                    const rawCats = Array.isArray(item.categories) ? item.categories : [];
-                    const cats = rawCats.map(c => {
-                        if (c && typeof c === 'object' && c.id != null) return String(c.id);
-                        const raw = String(c && typeof c === 'object' ? (c.slug || c.name || '') : (c || '')).trim();
-                        return aliases[raw.toLowerCase()] || raw;
-                    }).filter(Boolean);
-
-                    const priceVal = isReflowObj ? ((Number(item.price) || 0) / 100) : (Number(item.price) || 0);
-                    const compareAtVal = (item.on_sale && item.on_sale.enabled && item.on_sale.original_price)
-                        ? ((Number(item.on_sale.original_price) || 0) / 100)
-                        : null;
-                    const saleFlag = Boolean((item.on_sale && (item.on_sale === true || item.on_sale.enabled)) || cats.includes('52135929') || (compareAtVal && compareAtVal > priceVal));
-                    const cleanDesc = String(item.description_html || item.excerpt || '')
-                        .replace(/<br\s*\/?>/gi, '\n')
-                        .replace(/<\/p>/gi, '\n')
-                        .replace(/<[^>]+>/g, '')
-                        .replace(/\n{3,}/g, '\n\n')
-                        .trim();
-
-                    updates['products/' + pid] = {
-                        id: pid,
-                        name: item.name || 'منتج كايل',
-                        sku: finalSku,
-                        price: priceVal || 100,
-                        compareAtPrice: (compareAtVal && compareAtVal > priceVal) ? compareAtVal : null,
-                        stockQty: item.inventory_quantity != null ? Number(item.inventory_quantity) : 10,
-                        inStock: item.in_stock !== false,
-                        isNew: cats.includes('74607950') || idx < 2,
-                        isFeatured: cats.includes('52135929') || idx === 0,
-                        onSale: saleFlag,
-                        isHidden: false,
-                        badge: '',
-                        excerpt: item.excerpt || '',
-                        description: cleanDesc,
-                        categories: cats,
-                        image: mainImg,
-                        gallery: gallery,
-                        createdAt: Date.now() - (idx * 1000)
-                    };
-                    imported++;
-                });
-                await update(ref(db), updates);
-                toast('success', `تم استيراد ${imported} منتجات بنجاح من Reflow`);
-            } catch (err) {
-                Swal.fire('تعذر الاستيراد', 'تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-cloud-download-alt ms-1"></i> استيراد Reflow';
             }
         });
 
