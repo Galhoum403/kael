@@ -1122,8 +1122,8 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-bold small">2) طريقة الاستيراد</label>
                                 <select id="excel-import-mode" class="form-select">
-                                    <option value="upsert">تحديث المنتجات المطابقة (بالـ ID أو SKU) وإضافة الجديدة</option>
-                                    <option value="insert-only">إضافة جميع الصفوف كمنتجات جديدة فقط</option>
+                                    <option value="upsert">الوضع الذكي: إضافة الجديد + تحديث المعدّل + اجتياز المتطابق بدون تغيير</option>
+                                    <option value="insert-only">إضافة المنتجات الجديدة فقط (اجتياز كل الأكواد الموجودة مسبقاً)</option>
                                 </select>
                             </div>
                         </div>
@@ -1139,20 +1139,20 @@
                         <div class="row g-2 text-center">
                             <div class="col-6 col-md-3">
                                 <div class="p-2 rounded border bg-white">
-                                    <div class="small text-muted">إجمالي الصالح</div>
-                                    <div class="fw-bold fs-5 text-dark" id="xl-stat-total">0</div>
-                                </div>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <div class="p-2 rounded border bg-white">
-                                    <div class="small text-muted">منتجات جديدة</div>
+                                    <div class="small text-muted">إضافة جديدة</div>
                                     <div class="fw-bold fs-5 text-success" id="xl-stat-new">0</div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-2 rounded border bg-white">
-                                    <div class="small text-muted">سيتم تحديثها</div>
+                                    <div class="small text-muted">تحديث (معدّلة)</div>
                                     <div class="fw-bold fs-5 text-primary" id="xl-stat-update">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-2 rounded border bg-white">
+                                    <div class="small text-muted">اجتياز (بدون تعديل)</div>
+                                    <div class="fw-bold fs-5 text-secondary" id="xl-stat-skip">0</div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
@@ -2058,6 +2058,35 @@
             toast('success', 'تمت إضافة الصور المضغوطة بنجاح');
         });
 
+        function buildUsedSkuSet(excludeProductId) {
+            const set = new Set();
+            allProducts.forEach(p => {
+                if (!p || !p.sku) return;
+                if (excludeProductId && String(p.id) === String(excludeProductId)) return;
+                set.add(String(p.sku).trim().toLowerCase());
+            });
+            return set;
+        }
+
+        function generateUniqueSku(usedSet) {
+            const used = usedSet || buildUsedSkuSet();
+            let maxSeq = 1000;
+            allProducts.forEach(p => {
+                const m = String(p && p.sku || '').trim().match(/^KL-(\d+)$/i);
+                if (m) {
+                    const num = parseInt(m[1], 10);
+                    if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+                }
+            });
+            let candidate;
+            do {
+                maxSeq++;
+                candidate = 'KL-' + maxSeq;
+            } while (used.has(candidate.toLowerCase()));
+            used.add(candidate.toLowerCase());
+            return candidate;
+        }
+
         function openProductModal(prod) {
             initAdminUI();
             const isEdit = Boolean(prod);
@@ -2067,7 +2096,7 @@
 
             document.getElementById('prod-id').value = isEdit ? prod.id : '';
             document.getElementById('prod-name').value = isEdit ? (prod.name || '') : '';
-            document.getElementById('prod-sku').value = isEdit ? (prod.sku || '') : '';
+            document.getElementById('prod-sku').value = (isEdit && prod.sku && String(prod.sku).trim()) ? String(prod.sku).trim() : generateUniqueSku();
             document.getElementById('prod-price').value = isEdit ? (prod.price || '') : '';
             document.getElementById('prod-compare-price').value = isEdit && prod.compareAtPrice ? prod.compareAtPrice : '';
             document.getElementById('prod-stock-qty').value = isEdit && prod.stockQty != null ? prod.stockQty : 10;
@@ -2164,6 +2193,18 @@
             const existingProd = existingId ? allProducts.find(p => String(p.id) === existingId) : null;
             const id = existingId || ('prod_' + Date.now());
 
+            let skuVal = document.getElementById('prod-sku').value.trim();
+            if (!skuVal) {
+                skuVal = generateUniqueSku(buildUsedSkuSet(id));
+                document.getElementById('prod-sku').value = skuVal;
+            } else {
+                const duplicateProd = allProducts.find(p => p && p.sku && String(p.id) !== String(id) && String(p.sku).trim().toLowerCase() === skuVal.toLowerCase());
+                if (duplicateProd) {
+                    Swal.fire('كود المنتج مكرر', `الكود "${skuVal}" مستخدم بالفعل للمنتج "${duplicateProd.name}". يرجى اختيار كود مميز آخر.`, 'warning');
+                    return;
+                }
+            }
+
             const price = parseFloat(document.getElementById('prod-price').value) || 0;
             const compareRaw = parseFloat(document.getElementById('prod-compare-price').value);
             const compareAtPrice = (compareRaw && compareRaw > price) ? compareRaw : null;
@@ -2175,7 +2216,7 @@
             const payload = {
                 id: id,
                 name: document.getElementById('prod-name').value.trim(),
-                sku: document.getElementById('prod-sku').value.trim(),
+                sku: skuVal,
                 price: price,
                 compareAtPrice: compareAtPrice,
                 stockQty: isNaN(stockQty) ? 10 : stockQty,
@@ -2244,9 +2285,14 @@
                 }
                 const updates = {};
                 let imported = 0;
+                const usedSkus = buildUsedSkuSet();
                 const aliases = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryAliases) || {};
                 list.forEach((item, idx) => {
                     const pid = String(item.id);
+                    const existing = allProducts.find(p => String(p.id) === pid);
+                    const rawSku = String(item.sku || (existing && existing.sku) || '').trim();
+                    const finalSku = rawSku || generateUniqueSku(usedSkus);
+                    usedSkus.add(finalSku.toLowerCase());
                     const isReflowObj = item.object === 'product';
                     const mediaImgs = Array.isArray(item.media)
                         ? item.media.map(m => m && m.src && (m.src.lg || m.src.md || m.src.sm || (typeof m.src === 'string' ? m.src : ''))).filter(Boolean)
@@ -2275,7 +2321,7 @@
                     updates['products/' + pid] = {
                         id: pid,
                         name: item.name || 'منتج كايل',
-                        sku: item.sku || '',
+                        sku: finalSku,
                         price: priceVal || 100,
                         compareAtPrice: (compareAtVal && compareAtVal > priceVal) ? compareAtVal : null,
                         stockQty: item.inventory_quantity != null ? Number(item.inventory_quantity) : 10,
@@ -2569,15 +2615,29 @@
             return 'csv';
         }
 
-        document.getElementById('export-excel-btn').addEventListener('click', () => {
+        document.getElementById('export-excel-btn').addEventListener('click', async () => {
             if (!allProducts.length) {
                 toast('info', 'لا توجد منتجات حالياً للتصدير');
                 return;
             }
+            // Auto-assign unique SKUs to any existing products missing one so re-imports match cleanly
+            const usedSkus = buildUsedSkuSet();
+            const skuUpdates = {};
+            allProducts.forEach(p => {
+                if (!cleanCellText(p.sku)) {
+                    const nextSku = generateUniqueSku(usedSkus);
+                    p.sku = nextSku;
+                    const dbKey = p._dbKey != null ? String(p._dbKey) : String(p.id);
+                    skuUpdates[`products/${dbKey}/sku`] = nextSku;
+                }
+            });
+            if (Object.keys(skuUpdates).length > 0) {
+                try { await update(ref(db), skuUpdates); } catch (e) {}
+            }
             const rows = allProducts.map(buildProductExcelRow);
             const dateTag = new Date().toISOString().slice(0, 10);
             const fmt = exportExcelWorkbook(rows, `kael-products-${dateTag}.xlsx`);
-            toast('success', `تم تصدير ${rows.length} منتج بصيغة ${fmt.toUpperCase()} بنجاح`);
+            toast('success', `تم تصدير ${rows.length} منتج بأكواد مميزة (${fmt.toUpperCase()}) بنجاح`);
         });
 
         function handleDownloadExcelTemplate() {
@@ -2658,74 +2718,192 @@
             return '';
         }
 
+        function normalizeProductForDiff(p) {
+            const price = Math.round(Number(p.price || 0) * 100) / 100;
+            const compareRaw = Number(p.compareAtPrice || 0);
+            const compareAtPrice = compareRaw > price ? (Math.round(compareRaw * 100) / 100) : 0;
+            const stockQty = (p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '') ? Math.max(0, parseInt(p.stockQty, 10) || 0) : 10;
+
+            const rawColors = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
+            const colors = rawColors.filter(Boolean).map(c => {
+                const qty = parseVariantQty(c.stockQty);
+                return {
+                    name: cleanCellText(c.name),
+                    hex: cleanCellText(c.hex || '#103C2B').toLowerCase(),
+                    image: cleanCellText(c.image),
+                    price: Number(c.price) > 0 ? Math.round(Number(c.price) * 100) / 100 : 0,
+                    stockQty: qty,
+                    inStock: qty > 0 && c.inStock !== false
+                };
+            }).filter(c => c.name);
+
+            const rawSizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes && typeof p.sizes === 'object' ? Object.values(p.sizes) : []);
+            const sizes = rawSizes.filter(Boolean).map(s => {
+                if (typeof s === 'string') return { name: cleanCellText(s), price: 0, stockQty: 0, inStock: false };
+                const qty = parseVariantQty(s.stockQty);
+                return {
+                    name: cleanCellText(s.name || s.label),
+                    price: Number(s.price) > 0 ? Math.round(Number(s.price) * 100) / 100 : 0,
+                    stockQty: qty,
+                    inStock: qty > 0 && s.inStock !== false
+                };
+            }).filter(s => s.name);
+
+            const cats = Array.isArray(p.categories) ? [...new Set(p.categories.map(String))].sort() : [];
+            const gallery = Array.isArray(p.gallery) ? p.gallery.map(cleanCellText).filter(Boolean) : [];
+
+            return {
+                name: cleanCellText(p.name),
+                sku: cleanCellText(p.sku),
+                price,
+                compareAtPrice,
+                stockQty,
+                inStock: p.inStock !== false,
+                isNew: Boolean(p.isNew),
+                isFeatured: Boolean(p.isFeatured),
+                onSale: Boolean(p.onSale) || compareAtPrice > 0,
+                isHidden: Boolean(p.isHidden),
+                badge: cleanCellText(p.badge),
+                excerpt: cleanCellText(p.excerpt),
+                description: cleanCellText(p.description),
+                categories: cats,
+                image: cleanCellText(p.image || 'assets/img/product01.png'),
+                gallery,
+                colors,
+                sizes
+            };
+        }
+
+        function getChangedProductFields(existingProd, nextPayload) {
+            const a = normalizeProductForDiff(existingProd);
+            const b = normalizeProductForDiff(nextPayload);
+            const changed = [];
+            if (a.name !== b.name) changed.push('الاسم');
+            if (a.sku.toLowerCase() !== b.sku.toLowerCase()) changed.push('الكود');
+            if (a.price !== b.price) changed.push('السعر');
+            if (a.compareAtPrice !== b.compareAtPrice) changed.push('السعر قبل الخصم');
+            if (a.stockQty !== b.stockQty) changed.push('الكمية');
+            if (a.inStock !== b.inStock) changed.push('الحالة');
+            if (a.isNew !== b.isNew) changed.push('وصل حديثاً');
+            if (a.isFeatured !== b.isFeatured) changed.push('مميز');
+            if (a.onSale !== b.onSale) changed.push('عرض خاص');
+            if (a.isHidden !== b.isHidden) changed.push('الإخفاء');
+            if (a.badge !== b.badge) changed.push('الشارة');
+            if (a.excerpt !== b.excerpt) changed.push('الوصف القصير');
+            if (a.description !== b.description) changed.push('الوصف');
+            if (JSON.stringify(a.categories) !== JSON.stringify(b.categories)) changed.push('الأقسام');
+            if (a.image !== b.image) changed.push('الصورة');
+            if (JSON.stringify(a.gallery) !== JSON.stringify(b.gallery)) changed.push('المعرض');
+            if (JSON.stringify(a.colors) !== JSON.stringify(b.colors)) changed.push('الألوان');
+            if (JSON.stringify(a.sizes) !== JSON.stringify(b.sizes)) changed.push('المقاسات');
+            return changed;
+        }
+
         function buildImportPreviewFromRawRows(rawRows) {
             const mode = document.getElementById('excel-import-mode').value;
             const byId = new Map(allProducts.map(p => [String(p.id).trim(), p]));
             const bySku = new Map(allProducts.filter(p => p.sku).map(p => [String(p.sku).trim().toLowerCase(), p]));
+            const usedSkus = buildUsedSkuSet();
+            const seenSheetSkus = new Set();
+            const seenSheetIds = new Set();
 
-            let countNew = 0, countUpdate = 0, countInvalid = 0;
+            let countNew = 0, countUpdate = 0, countSkip = 0, countInvalid = 0;
             pendingExcelRows = rawRows.map((row, idx) => {
                 const rowId = cleanCellText(getRowCell(row, ['معرف_المنتج_ID', 'id', 'ID', 'المعرف']));
-                const sku = cleanCellText(getRowCell(row, ['كود_المنتج_SKU', 'sku', 'SKU', 'كود_المنتج']));
+                const rawSku = cleanCellText(getRowCell(row, ['كود_المنتج_SKU', 'sku', 'SKU', 'كود_المنتج']));
                 const name = cleanCellText(getRowCell(row, ['اسم_المنتج', 'الاسم', 'name', 'title']));
                 const price = parseExcelNumber(getRowCell(row, ['السعر_الحالي', 'السعر', 'price']), 0);
 
                 if (!name) {
                     countInvalid++;
-                    return { valid: false, rowNum: idx + 2, reason: 'ناقص اسم المنتج', name: '—', sku, price };
+                    return { action: 'invalid', valid: false, rowNum: idx + 2, reason: 'ناقص اسم المنتج', name: '—', sku: rawSku, price };
                 }
                 if (!(price > 0)) {
                     countInvalid++;
-                    return { valid: false, rowNum: idx + 2, reason: 'السعر يجب أن يكون أكبر من 0', name, sku, price };
+                    return { action: 'invalid', valid: false, rowNum: idx + 2, reason: 'السعر يجب أن يكون أكبر من 0', name, sku: rawSku, price };
                 }
 
+                // Deduplicate identical SKU / ID inside the uploaded spreadsheet itself
+                if (rawSku && seenSheetSkus.has(rawSku.toLowerCase())) {
+                    countSkip++;
+                    return { action: 'skip', valid: true, rowNum: idx + 2, skipReason: 'تكرار لنفس الكود داخل الشيت', payload: { name, sku: rawSku, price, categories: [], colors: [], sizes: [] } };
+                }
+                if (rowId && seenSheetIds.has(rowId)) {
+                    countSkip++;
+                    return { action: 'skip', valid: true, rowNum: idx + 2, skipReason: 'تكرار لنفس المعرف داخل الشيت', payload: { name, sku: rawSku, price, categories: [], colors: [], sizes: [] } };
+                }
+                if (rawSku) seenSheetSkus.add(rawSku.toLowerCase());
+                if (rowId) seenSheetIds.add(rowId);
+
                 let existingProd = null;
-                if (mode === 'upsert') {
-                    if (rowId && byId.has(rowId)) existingProd = byId.get(rowId);
-                    else if (sku && bySku.has(sku.toLowerCase())) existingProd = bySku.get(sku.toLowerCase());
+                if (rawSku && bySku.has(rawSku.toLowerCase())) existingProd = bySku.get(rawSku.toLowerCase());
+                else if (rowId && byId.has(rowId)) existingProd = byId.get(rowId);
+
+                if (mode === 'insert-only' && existingProd) {
+                    countSkip++;
+                    return {
+                        action: 'skip',
+                        valid: true,
+                        rowNum: idx + 2,
+                        skipReason: 'الكود موجود مسبقاً',
+                        payload: existingProd
+                    };
+                }
+
+                // Prevent reassigning an existing product's row to another product's SKU
+                if (existingProd && rawSku) {
+                    const owner = bySku.get(rawSku.toLowerCase());
+                    if (owner && String(owner.id) !== String(existingProd.id)) {
+                        countInvalid++;
+                        return { action: 'invalid', valid: false, rowNum: idx + 2, reason: `الكود "${rawSku}" مملوك لمنتج آخر`, name, sku: rawSku, price };
+                    }
                 }
 
                 const safeRowKey = rowId ? rowId.replace(/[.#$\[\]\/\\]/g, '_').trim() : '';
-                const finalId = existingProd
+                const finalId = (mode === 'upsert' && existingProd)
                     ? String(existingProd._dbKey || existingProd.id)
-                    : (mode === 'upsert' && safeRowKey ? safeRowKey : ('prod_' + Date.now() + '_' + idx));
+                    : (mode === 'upsert' && safeRowKey && !byId.has(safeRowKey) ? safeRowKey : ('prod_' + Date.now() + '_' + idx));
+
+                const targetExisting = mode === 'upsert' ? existingProd : null;
+                const finalSku = rawSku || (targetExisting && cleanCellText(targetExisting.sku)) || generateUniqueSku(usedSkus);
+                usedSkus.add(finalSku.toLowerCase());
 
                 const compareRaw = parseExcelNumber(getRowCell(row, ['السعر_قبل_الخصم', 'السعر قبل الخصم', 'compareAtPrice', 'originalPrice']), 0);
                 const compareAtPrice = compareRaw > price ? compareRaw : null;
                 const stockRaw = getRowCell(row, ['الكمية_الاجمالية', 'الكمية', 'stockQty']);
-                const stockQty = stockRaw !== '' ? Math.max(0, parseInt(parseExcelNumber(stockRaw, 10), 10) || 0) : (existingProd && existingProd.stockQty != null ? Number(existingProd.stockQty) : 10);
+                const stockQty = stockRaw !== '' ? Math.max(0, parseInt(parseExcelNumber(stockRaw, 10), 10) || 0) : (targetExisting && targetExisting.stockQty != null ? Number(targetExisting.stockQty) : 10);
                 const inStock = parseExcelBool(getRowCell(row, ['متاح_للبيع', 'متاح', 'الحالة', 'inStock']), true) && stockQty > 0;
                 const categories = parseExcelCategories(getRowCell(row, ['الاقسام', 'الأقسام', 'categories', 'category']));
 
                 const imgRaw = cleanCellText(getRowCell(row, ['رابط_الصورة_الرئيسية', 'رابط_الصورة', 'الصورة', 'image']));
                 const image = (imgRaw === STORED_IMG_MARKER || imgRaw === '')
-                    ? ((existingProd && existingProd.image) || 'assets/img/product01.png')
+                    ? ((targetExisting && targetExisting.image) || 'assets/img/product01.png')
                     : imgRaw;
 
                 const galRaw = cleanCellText(getRowCell(row, ['صور_المعرض', 'المعرض', 'gallery']));
                 let gallery = [];
                 if (galRaw === STORED_IMG_MARKER) {
-                    gallery = existingProd && Array.isArray(existingProd.gallery) ? existingProd.gallery : [];
-                } else if (galRaw) {
+                    gallery = targetExisting && Array.isArray(targetExisting.gallery) ? targetExisting.gallery : [];
+                } else if (galRaw && !['بدون', 'none'].includes(galRaw.toLowerCase())) {
                     gallery = galRaw.split(/[|\n]+/).map(s => s.trim()).filter(Boolean);
-                } else if (existingProd && Array.isArray(existingProd.gallery)) {
-                    gallery = existingProd.gallery;
+                } else if (!galRaw && targetExisting && Array.isArray(targetExisting.gallery)) {
+                    gallery = targetExisting.gallery;
                 }
 
                 const colorsRaw = getRowCell(row, ['الالوان_والكميات', 'الألوان_والكميات', 'الالوان', 'الألوان', 'colors']);
-                const colors = colorsRaw !== ''
-                    ? parseExcelColors(colorsRaw, existingProd ? existingProd.colors : [])
-                    : (existingProd && Array.isArray(existingProd.colors) ? existingProd.colors : []);
+                const colors = cleanCellText(colorsRaw) !== ''
+                    ? (['بدون', 'none'].includes(cleanCellText(colorsRaw).toLowerCase()) ? [] : parseExcelColors(colorsRaw, targetExisting ? targetExisting.colors : []))
+                    : (targetExisting && Array.isArray(targetExisting.colors) ? targetExisting.colors : []);
 
                 const sizesRaw = getRowCell(row, ['المقاسات_والكميات', 'المقاسات', 'sizes']);
-                const sizes = sizesRaw !== ''
-                    ? parseExcelSizes(sizesRaw)
-                    : (existingProd && Array.isArray(existingProd.sizes) ? existingProd.sizes : []);
+                const sizes = cleanCellText(sizesRaw) !== ''
+                    ? (['بدون', 'none'].includes(cleanCellText(sizesRaw).toLowerCase()) ? [] : parseExcelSizes(sizesRaw))
+                    : (targetExisting && Array.isArray(targetExisting.sizes) ? targetExisting.sizes : []);
 
                 const payload = {
-                    id: existingProd ? String(existingProd.id) : finalId,
+                    id: targetExisting ? String(targetExisting.id) : finalId,
                     name,
-                    sku,
+                    sku: finalSku,
                     price,
                     compareAtPrice,
                     stockQty,
@@ -2737,35 +2915,43 @@
                     badge: cleanCellText(getRowCell(row, ['شارة_مخصصة', 'الشارة', 'badge'])),
                     excerpt: cleanCellText(getRowCell(row, ['وصف_قصير', 'excerpt'])),
                     description: cleanCellText(getRowCell(row, ['الوصف_التفصيلي', 'الوصف', 'description'])),
-                    categories: categories.length ? categories : (existingProd && Array.isArray(existingProd.categories) ? existingProd.categories : []),
+                    categories: categories.length ? categories : (targetExisting && Array.isArray(targetExisting.categories) ? targetExisting.categories : []),
                     image,
                     gallery,
                     colors,
                     sizes,
-                    salesCount: existingProd ? (Number(existingProd.salesCount) || 0) : Math.max(0, parseInt(parseExcelNumber(getRowCell(row, ['عدد_المبيعات', 'salesCount']), 0), 10) || 0),
-                    createdAt: existingProd && existingProd.createdAt ? existingProd.createdAt : (Date.now() - idx * 50)
+                    salesCount: targetExisting ? (Number(targetExisting.salesCount) || 0) : Math.max(0, parseInt(parseExcelNumber(getRowCell(row, ['عدد_المبيعات', 'salesCount']), 0), 10) || 0),
+                    createdAt: targetExisting && targetExisting.createdAt ? targetExisting.createdAt : (Date.now() - idx * 50)
                 };
 
-                if (existingProd) countUpdate++;
-                else countNew++;
+                if (targetExisting) {
+                    const changedFields = getChangedProductFields(targetExisting, payload);
+                    if (!changedFields.length) {
+                        countSkip++;
+                        return { action: 'skip', valid: true, rowNum: idx + 2, skipReason: 'متطابق بدون تعديل', payload };
+                    }
+                    countUpdate++;
+                    return { action: 'update', valid: true, dbKey: finalId, rowNum: idx + 2, changedFields, payload };
+                }
 
-                return { valid: true, isUpdate: Boolean(existingProd), dbKey: finalId, rowNum: idx + 2, payload };
+                countNew++;
+                return { action: 'new', valid: true, dbKey: finalId, rowNum: idx + 2, payload };
             });
 
             parsedExcelValidCount = countNew + countUpdate;
-            document.getElementById('xl-stat-total').textContent = parsedExcelValidCount;
             document.getElementById('xl-stat-new').textContent = countNew;
             document.getElementById('xl-stat-update').textContent = countUpdate;
+            document.getElementById('xl-stat-skip').textContent = countSkip;
             document.getElementById('xl-stat-invalid').textContent = countInvalid;
             document.getElementById('excel-preview-summary').classList.remove('d-none');
             document.getElementById('excel-preview-table-wrap').classList.remove('d-none');
 
             const tbody = document.getElementById('excel-preview-tbody');
-            tbody.innerHTML = pendingExcelRows.slice(0, 100).map(item => {
-                if (!item.valid) {
+            tbody.innerHTML = pendingExcelRows.slice(0, 120).map(item => {
+                if (item.action === 'invalid') {
                     return `<tr class="table-danger">
                         <td>${item.rowNum}</td>
-                        <td><span class="badge bg-danger">تجاهل: ${escapeHtml(item.reason)}</span></td>
+                        <td><span class="badge bg-danger">غير صالح: ${escapeHtml(item.reason)}</span></td>
                         <td>${escapeHtml(item.name)}</td>
                         <td dir="ltr">${escapeHtml(item.sku || '—')}</td>
                         <td>${escapeHtml(item.price || 0)}</td>
@@ -2773,22 +2959,34 @@
                     </tr>`;
                 }
                 const p = item.payload;
-                return `<tr>
+                let badgeHtml = '<span class="badge bg-success">إضافة جديدة</span>';
+                let rowCls = '';
+                if (item.action === 'update') {
+                    badgeHtml = `<span class="badge bg-primary">تحديث</span><div class="text-primary mt-1" style="font-size:11px;">${escapeHtml((item.changedFields || []).slice(0, 3).join('، '))}</div>`;
+                } else if (item.action === 'skip') {
+                    rowCls = 'table-light text-muted';
+                    badgeHtml = `<span class="badge bg-secondary">اجتياز (Skip)</span><div class="text-muted mt-1" style="font-size:11px;">${escapeHtml(item.skipReason || 'بدون تعديل')}</div>`;
+                }
+                return `<tr class="${rowCls}">
                     <td>${item.rowNum}</td>
-                    <td>${item.isUpdate ? '<span class="badge bg-primary">تحديث</span>' : '<span class="badge bg-success">جديد</span>'}</td>
+                    <td>${badgeHtml}</td>
                     <td class="fw-bold">${escapeHtml(p.name)}</td>
                     <td dir="ltr">${escapeHtml(p.sku || '—')}</td>
                     <td><strong style="color:#103C2B;">${p.price} ج.م</strong>${p.compareAtPrice ? ` <small class="text-muted text-decoration-line-through">${p.compareAtPrice}</small>` : ''}</td>
                     <td><small>${escapeHtml(formatCategoriesForExcel(p.categories) || 'عام')}</small></td>
-                    <td><small>${p.colors.length} لون / ${p.sizes.length} مقاس</small></td>
+                    <td><small>${(p.colors || []).length} لون / ${(p.sizes || []).length} مقاس</small></td>
                 </tr>`;
             }).join('');
 
             const confirmBtn = document.getElementById('confirm-excel-import-btn');
             confirmBtn.disabled = parsedExcelValidCount === 0;
-            document.getElementById('excel-footer-hint').textContent = parsedExcelValidCount > 0
-                ? `جاهز لحفظ ${parsedExcelValidCount} منتج (${countNew} جديد، ${countUpdate} تحديث).`
-                : 'لا توجد صفوف صالحة للاستيراد.';
+            if (parsedExcelValidCount > 0) {
+                document.getElementById('excel-footer-hint').textContent = `جاهز للحفظ: إضافة ${countNew}، تحديث ${countUpdate}، واجتياز ${countSkip} منتج متطابق.`;
+            } else if (countSkip > 0) {
+                document.getElementById('excel-footer-hint').textContent = `جميع الصفوف الصالحة (${countSkip}) مطابقة بالفعل — تم اجتياز الكل دون تعديل.`;
+            } else {
+                document.getElementById('excel-footer-hint').textContent = 'لا توجد صفوف صالحة للاستيراد.';
+            }
         }
 
         let lastExcelRawRows = [];
@@ -2840,19 +3038,32 @@
         });
 
         document.getElementById('confirm-excel-import-btn').addEventListener('click', async () => {
-            const validItems = pendingExcelRows.filter(x => x.valid);
-            if (!validItems.length) return;
+            const toWrite = pendingExcelRows.filter(x => x.action === 'new' || x.action === 'update');
+            const newCnt = pendingExcelRows.filter(x => x.action === 'new').length;
+            const updCnt = pendingExcelRows.filter(x => x.action === 'update').length;
+            const skipCnt = pendingExcelRows.filter(x => x.action === 'skip').length;
+            if (!toWrite.length) return;
             const btn = document.getElementById('confirm-excel-import-btn');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري الحفظ...';
             try {
                 const updates = {};
-                validItems.forEach(item => {
+                toWrite.forEach(item => {
                     updates['products/' + item.dbKey] = item.payload;
                 });
                 await update(ref(db), updates);
                 if (excelImportModalInstance) excelImportModalInstance.hide();
-                toast('success', `تم حفظ ${validItems.length} منتج في المتجر بنجاح!`);
+                Swal.fire({
+                    icon: 'success',
+                    title: 'تم استيراد الشيت بنجاح',
+                    html: `<div class="text-end" style="line-height:2;">
+                        <div class="text-success fw-bold">• تم إضافة: ${newCnt} منتج جديد</div>
+                        <div class="text-primary fw-bold">• تم تحديث: ${updCnt} منتج معدّل</div>
+                        <div class="text-secondary fw-bold">• تم اجتياز: ${skipCnt} منتج (نفس الكود والبيانات بدون تعديل)</div>
+                    </div>`,
+                    confirmButtonColor: '#103C2B',
+                    confirmButtonText: 'حسناً'
+                });
             } catch (err) {
                 Swal.fire('خطأ أثناء الحفظ', 'تعذر تحديث قاعدة البيانات — تأكد من الصلاحيات وحجم البيانات.', 'error');
             } finally {
