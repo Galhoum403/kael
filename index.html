@@ -354,80 +354,88 @@
                 </div>
             </div>
 
-            <!-- Browse by Product Type Showcase -->
+            <!-- Browse by Product Type Showcase (Portrait Slider) -->
             <div class="kael-type-showcase mt-4" dir="rtl">
                 <div class="kael-type-showcase-head">
                     <div>
                         <h2 class="kael-type-kicker mb-1"><i class="fas fa-gem ms-2" style="color: var(--kael-gold, #C5A059);"></i>أقسام الهدايا والمنتجات</h2>
-                        <p class="kael-type-subtitle mb-0">اكتشف كل قسم بتشكيلة مختارة وهدايا تناسب كل ذوق ومناسبة</p>
+                        <p class="kael-type-subtitle mb-0">اسحب يميناً ويساراً لتصفح جميع الأقسام بتشكيلات مختارة لكل مناسبة</p>
                     </div>
-                    <a href="shop.html" class="kael-type-viewall">عرض كل المنتجات <i class="fas fa-arrow-left ms-1"></i></a>
+                    <div class="kael-type-actions">
+                        <div class="kael-type-nav" aria-label="تحريك سلايدر الأقسام">
+                            <button type="button" class="kael-type-nav-btn" id="kael-type-prev" aria-label="الأقسام السابقة"><i class="fas fa-chevron-right"></i></button>
+                            <button type="button" class="kael-type-nav-btn" id="kael-type-next" aria-label="الأقسام التالية"><i class="fas fa-chevron-left"></i></button>
+                        </div>
+                        <a href="shop.html" class="kael-type-viewall">عرض كل المنتجات <i class="fas fa-arrow-left ms-1"></i></a>
+                    </div>
                 </div>
-                <div class="kael-type-grid">
-                    <a href="shop.html?category=wallets" class="kael-type-card">
-                        <img src="assets/img/cat-wallets.jpg" alt="محافظ وكراته" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">محافظ وكراته</span>
-                            <span class="kael-type-subline">جلد طبيعي، معدن وفلات أنيقة</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=bags" class="kael-type-card">
-                        <img src="assets/img/cat-bags.jpg" alt="شنط وهاند باج" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">شنط وهاند باج</span>
-                            <span class="kael-type-subline">شنط يد وكتف وسفر بتصميم فاخر</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=watches" class="kael-type-card">
-                        <img src="assets/img/cat-watches.jpg" alt="ساعات فاخرة" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">ساعات فاخرة</span>
-                            <span class="kael-type-subline">موديلات كلاسيك وعصرية راقية</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=perfumes" class="kael-type-card">
-                        <img src="assets/img/cat-perfumes.jpg" alt="عطور وبرفانات" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">عطور وبرفانات</span>
-                            <span class="kael-type-subline">روائح شرقية وعالمية مميزة</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=accessories" class="kael-type-card">
-                        <img src="assets/img/cat-accessories.jpg" alt="إكسسوارات" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">إكسسوارات</span>
-                            <span class="kael-type-subline">أقلام، أساور وإكسسوارات راقية</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=sunglasses" class="kael-type-card">
-                        <img src="assets/img/cat-sunglasses.jpg" alt="نظارات شمسية" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">نظارات شمسية</span>
-                            <span class="kael-type-subline">إطارات عصرية وحماية متكاملة</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=giftboxes" class="kael-type-card">
-                        <img src="assets/img/cat-giftboxes.jpg" alt="بوكسات هدايا" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">بوكسات هدايا</span>
-                            <span class="kael-type-subline">أطقم جاهزة وتغليف يليق بمناسبتك</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
-                    <a href="shop.html?category=custom" class="kael-type-card">
-                        <img src="assets/img/cat-custom.jpg" alt="مخصصة بالاسم" class="kael-type-img" loading="lazy">
-                        <div class="kael-type-overlay">
-                            <span class="kael-type-label">مخصصة بالاسم</span>
-                            <span class="kael-type-subline">حفر وتجهيز خاص باسم من تحب</span>
-                            <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
-                        </div>
-                    </a>
+                <div class="kael-type-slider-wrap">
+                    <div class="kael-type-grid" id="kael-type-slider">
+                        <a href="shop.html?category=wallets" class="kael-type-card">
+                            <img src="assets/img/cat-wallets.jpg" alt="محافظ وكراته" class="kael-type-img" style="object-position: 56% center;" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">محافظ وكراته</span>
+                                <span class="kael-type-subline">جلد طبيعي، معدن وفلات أنيقة</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=bags" class="kael-type-card">
+                            <img src="assets/img/cat-bags.jpg" alt="شنط وهاند باج" class="kael-type-img" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">شنط وهاند باج</span>
+                                <span class="kael-type-subline">شنط يد وكتف وسفر بتصميم فاخر</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=watches" class="kael-type-card">
+                            <img src="assets/img/cat-watches.jpg" alt="ساعات فاخرة" class="kael-type-img" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">ساعات فاخرة</span>
+                                <span class="kael-type-subline">موديلات كلاسيك وعصرية راقية</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=perfumes" class="kael-type-card">
+                            <img src="assets/img/cat-perfumes.jpg" alt="عطور وبرفانات" class="kael-type-img" style="object-position: 62% center;" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">عطور وبرفانات</span>
+                                <span class="kael-type-subline">روائح شرقية وعالمية مميزة</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=accessories" class="kael-type-card">
+                            <img src="assets/img/cat-accessories.jpg" alt="إكسسوارات" class="kael-type-img" style="object-position: 48% center;" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">إكسسوارات</span>
+                                <span class="kael-type-subline">أقلام، أساور وإكسسوارات راقية</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=sunglasses" class="kael-type-card">
+                            <img src="assets/img/cat-sunglasses.jpg" alt="نظارات شمسية" class="kael-type-img" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">نظارات شمسية</span>
+                                <span class="kael-type-subline">إطارات عصرية وحماية متكاملة</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=giftboxes" class="kael-type-card">
+                            <img src="assets/img/cat-giftboxes.jpg" alt="بوكسات هدايا" class="kael-type-img" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">بوكسات هدايا</span>
+                                <span class="kael-type-subline">أطقم جاهزة وتغليف يليق بمناسبتك</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                        <a href="shop.html?category=custom" class="kael-type-card">
+                            <img src="assets/img/cat-custom.jpg" alt="مخصصة بالاسم" class="kael-type-img" style="object-position: 55% center;" loading="lazy">
+                            <div class="kael-type-overlay">
+                                <span class="kael-type-label">مخصصة بالاسم</span>
+                                <span class="kael-type-subline">حفر وتجهيز خاص باسم من تحب</span>
+                                <span class="kael-type-cta">تصفح القسم <i class="fas fa-arrow-left"></i></span>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
             
@@ -855,6 +863,55 @@
     <script src="assets/js/lylix-core.js"></script>
     <script src="assets/js/kael-store.js"></script>
     <script src="assets/js/lucky-wheel.js"></script>
+    <script>
+        (function () {
+            const track = document.getElementById('kael-type-slider');
+            const prevBtn = document.getElementById('kael-type-prev');
+            const nextBtn = document.getElementById('kael-type-next');
+            if (!track) return;
+
+            function getSlideStep() {
+                const card = track.querySelector('.kael-type-card');
+                return card ? (card.offsetWidth + 16) * 2 : Math.max(260, track.clientWidth * 0.72);
+            }
+
+            if (prevBtn) {
+                prevBtn.addEventListener('click', function () {
+                    track.scrollBy({ left: getSlideStep(), behavior: 'smooth' });
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener('click', function () {
+                    track.scrollBy({ left: -getSlideStep(), behavior: 'smooth' });
+                });
+            }
+
+            let isDown = false, moved = false, startX = 0, startScroll = 0;
+            track.addEventListener('mousedown', function (e) {
+                if (e.button !== 0) return;
+                isDown = true;
+                moved = false;
+                startX = e.pageX;
+                startScroll = track.scrollLeft;
+                track.classList.add('is-dragging');
+            });
+            window.addEventListener('mousemove', function (e) {
+                if (!isDown) return;
+                const dx = e.pageX - startX;
+                if (Math.abs(dx) > 6) moved = true;
+                track.scrollLeft = startScroll - dx;
+            });
+            window.addEventListener('mouseup', function () {
+                if (!isDown) return;
+                isDown = false;
+                track.classList.remove('is-dragging');
+                if (moved) setTimeout(function () { moved = false; }, 60);
+            });
+            track.addEventListener('click', function (e) {
+                if (moved) e.preventDefault();
+            });
+        })();
+    </script>
 </body>
 </html>
 
