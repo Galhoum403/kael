@@ -53,6 +53,11 @@ const LylixConfig = {
         men: "1237856653",
         women: "1243649810",
         departments: "1079230708",
+        wallets: "1601001001",
+        bags: "1601001002",
+        perfumes: "1601001003",
+        giftboxes: "1601001004",
+        sunglasses: "1601001005",
         accessories: "1501892014",
         watches: "1152034393",
         custom: "1524486963"
@@ -73,6 +78,11 @@ const LylixConfig = {
         "1237856653": "هدايا رجالي",
         "1243649810": "هدايا نسائي",
         "1079230708": "الأقسام العامة",
+        "1601001001": "محافظ وكراته",
+        "1601001002": "شنط وهاند باج",
+        "1601001003": "عطور وبرفانات",
+        "1601001004": "بوكسات وأطقم هدايا",
+        "1601001005": "نظارات شمسية",
         "1501892014": "إكسسوارات",
         "1152034393": "ساعات فاخرة",
         "1524486963": "هدايا مخصصة بالاسم"
@@ -97,8 +107,13 @@ const LylixConfig = {
             { title: "أطفال", url: "shop.html?category=1333493095" }
         ]},
         { title: "الأقسام 💎", isDropdown: true, items: [
+            { title: "محافظ وكراته", url: "shop.html?category=1601001001" },
+            { title: "شنط وهاند باج", url: "shop.html?category=1601001002" },
             { title: "ساعات فاخرة", url: "shop.html?category=1152034393" },
+            { title: "عطور وبرفانات", url: "shop.html?category=1601001003" },
             { title: "إكسسوارات", url: "shop.html?category=1501892014" },
+            { title: "نظارات شمسية", url: "shop.html?category=1601001005" },
+            { title: "بوكسات وأطقم هدايا", url: "shop.html?category=1601001004" },
             { title: "مخصصة بالاسم", url: "shop.html?category=1524486963" }
         ]},
         { title: "اعرض منتجاتك 🤝", url: "partners.html", highlight: true },
