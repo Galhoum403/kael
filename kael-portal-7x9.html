@@ -155,6 +155,37 @@
             border: 1px solid #dee2e6;
             background: #f8f9fa;
         }
+        .kael-bulk-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #f8f9fa;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 9px 14px;
+            margin-bottom: 12px;
+            transition: all 0.2s ease;
+        }
+        .kael-bulk-bar.is-active {
+            background: #fff8eb;
+            border-color: var(--admin-gold);
+            box-shadow: 0 3px 10px rgba(197, 160, 89, 0.14);
+        }
+        .prod-row-selected > td {
+            background-color: rgba(197, 160, 89, 0.11) !important;
+        }
+        #prod-select-all, .prod-row-chk {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            border-color: #9aa5b1;
+        }
+        #prod-select-all:checked, .prod-row-chk:checked, #prod-select-all:indeterminate {
+            background-color: var(--admin-green);
+            border-color: var(--admin-green);
+        }
         .slide-item {
             border: 1px solid #e2e6ea;
             border-radius: 12px;
@@ -754,10 +785,28 @@
                         </div>
                     </div>
 
+                    <div id="prod-bulk-bar" class="kael-bulk-bar">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-dark fw-bold" id="prod-select-all-btn">
+                                <i class="far fa-check-square ms-1"></i> تحديد الكل (<span id="prod-visible-count">0</span>)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border fw-bold d-none" id="prod-clear-selection-btn">
+                                إلغاء التحديد
+                            </button>
+                            <span class="small text-muted fw-semibold" id="prod-selection-status">حدد أكثر من منتج للحذف الجماعي</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-danger fw-bold" id="bulk-delete-prods-btn" disabled>
+                            <i class="fas fa-trash-alt ms-1"></i> حذف المحدد (<span id="prod-selected-count">0</span>)
+                        </button>
+                    </div>
+
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
+                                    <th style="width: 42px;" class="text-center">
+                                        <input type="checkbox" id="prod-select-all" class="form-check-input m-0" title="تحديد الكل" aria-label="تحديد كل المنتجات المعروضة">
+                                    </th>
                                     <th>المنتج</th>
                                     <th>الأقسام</th>
                                     <th>السعر</th>
@@ -769,7 +818,7 @@
                             </thead>
                             <tbody id="products-table-body">
                                 <tr>
-                                    <td colspan="7" class="text-center py-5 text-muted">
+                                    <td colspan="8" class="text-center py-5 text-muted">
                                         <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
                                         <div>جاري تحميل المنتجات...</div>
                                     </td>
@@ -1354,6 +1403,8 @@
         let modalColors = [];
         let modalSizes = [];
         let productModalInstance = null;
+        const selectedProdIds = new Set();
+        let lastFilteredProducts = [];
 
         function escapeHtml(val) {
             return String(val == null ? '' : val)
@@ -1670,6 +1721,67 @@
         }
 
         // ====== PRODUCTS CRUD ======
+        function getProductDbKey(prod) {
+            if (!prod) return '';
+            return prod._dbKey != null ? String(prod._dbKey) : String(prod.id || '');
+        }
+
+        function syncProductSelectionUI() {
+            const visibleCountEl = document.getElementById('prod-visible-count');
+            const selectedCountEl = document.getElementById('prod-selected-count');
+            const bulkBar = document.getElementById('prod-bulk-bar');
+            const statusEl = document.getElementById('prod-selection-status');
+            const selectAllChk = document.getElementById('prod-select-all');
+            const selectAllBtn = document.getElementById('prod-select-all-btn');
+            const clearBtn = document.getElementById('prod-clear-selection-btn');
+            const bulkDelBtn = document.getElementById('bulk-delete-prods-btn');
+
+            const visibleCount = lastFilteredProducts.length;
+            const visibleSelectedCount = lastFilteredProducts.filter(p => selectedProdIds.has(String(p.id))).length;
+            const totalSelected = selectedProdIds.size;
+            const allVisibleSelected = visibleCount > 0 && visibleSelectedCount === visibleCount;
+
+            if (visibleCountEl) visibleCountEl.textContent = visibleCount;
+            if (selectedCountEl) selectedCountEl.textContent = totalSelected;
+            if (bulkBar) bulkBar.classList.toggle('is-active', totalSelected > 0);
+            if (clearBtn) clearBtn.classList.toggle('d-none', totalSelected === 0);
+            if (bulkDelBtn) bulkDelBtn.disabled = totalSelected === 0;
+
+            if (selectAllChk) {
+                selectAllChk.disabled = visibleCount === 0;
+                selectAllChk.checked = allVisibleSelected;
+                selectAllChk.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < visibleCount;
+            }
+            if (selectAllBtn) {
+                selectAllBtn.innerHTML = allVisibleSelected
+                    ? `<i class="far fa-minus-square ms-1"></i> إلغاء تحديد الكل (<span id="prod-visible-count">${visibleCount}</span>)`
+                    : `<i class="far fa-check-square ms-1"></i> تحديد الكل (<span id="prod-visible-count">${visibleCount}</span>)`;
+                selectAllBtn.disabled = visibleCount === 0;
+            }
+            if (statusEl) {
+                statusEl.textContent = totalSelected > 0
+                    ? `تم تحديد ${totalSelected} ${totalSelected === 1 ? 'منتج' : (totalSelected === 2 ? 'منتجين' : (totalSelected <= 10 ? 'منتجات' : 'منتج'))} للحذف`
+                    : 'حدد أكثر من منتج للحذف الجماعي';
+                statusEl.className = totalSelected > 0 ? 'small fw-bold text-dark' : 'small text-muted fw-semibold';
+            }
+        }
+
+        function setFilteredProductsSelection(shouldSelect) {
+            lastFilteredProducts.forEach(p => {
+                const pid = String(p.id);
+                if (shouldSelect) selectedProdIds.add(pid);
+                else selectedProdIds.delete(pid);
+            });
+            document.querySelectorAll('#products-table-body .prod-row-chk').forEach(chk => {
+                const pid = String(chk.dataset.prodId || '');
+                const checked = selectedProdIds.has(pid);
+                chk.checked = checked;
+                const tr = chk.closest('tr');
+                if (tr) tr.classList.toggle('prod-row-selected', checked);
+            });
+            syncProductSelectionUI();
+        }
+
         function getCatLabels(cats) {
             if (!Array.isArray(cats) || !cats.length) return '<span class="badge bg-light text-muted">عام</span>';
             return cats.map(c => `<span class="badge bg-light text-dark border ms-1">${escapeHtml(CATEGORY_NAMES[c] || c)}</span>`).join('');
@@ -1678,6 +1790,11 @@
         function renderProductsTable() {
             const tbody = document.getElementById('products-table-body');
             const total = allProducts.length;
+            const validIds = new Set(allProducts.map(p => String(p.id)));
+            for (const sid of Array.from(selectedProdIds)) {
+                if (!validIds.has(sid)) selectedProdIds.delete(sid);
+            }
+
             const inStockCount = allProducts.filter(p => p.inStock !== false && (p.stockQty == null || Number(p.stockQty) > 0)).length;
             const saleCount = allProducts.filter(p => p.onSale || (Number(p.compareAtPrice) > Number(p.price))).length;
             const featCount = allProducts.filter(p => p.isFeatured).length;
@@ -1708,11 +1825,13 @@
             if (status === 'bestsellers') {
                 filtered.sort((a, b) => (Number(b.salesCount) || 0) - (Number(a.salesCount) || 0));
             }
+            lastFilteredProducts = filtered;
 
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-muted">
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-5 text-muted">
                     <div class="mb-2">لا توجد منتجات مطابقة${total === 0 ? ' — يمكنك إضافة منتج جديد أو استيراد ملف إكسيل الآن' : ''}</div>
                 </td></tr>`;
+                syncProductSelectionUI();
                 return;
             }
 
@@ -1756,7 +1875,11 @@
                     ? `<div class="d-flex align-items-center gap-1 mt-1 flex-wrap">${colorDotsHtml}${prodSizes.length ? `<span class="badge bg-light text-dark border" style="font-size:10px;">${prodSizes.length} مقاسات</span>` : ''}</div>`
                     : '';
 
-                return `<tr>
+                const isSelected = selectedProdIds.has(String(p.id));
+                return `<tr class="${isSelected ? 'prod-row-selected' : ''}">
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input prod-row-chk m-0" data-prod-id="${escapeHtml(p.id)}" ${isSelected ? 'checked' : ''} aria-label="تحديد ${escapeHtml(p.name)}">
+                    </td>
                     <td>
                         <div class="d-flex align-items-center gap-2">
                             <img src="${escapeHtml(safePortalImgSrc(img, 'assets/img/logo.png'))}" class="prod-thumb" alt="${escapeHtml(p.name)}">
@@ -1782,6 +1905,7 @@
                     </td>
                 </tr>`;
             }).join('');
+            syncProductSelectionUI();
         }
 
         document.getElementById('prod-search').addEventListener('input', renderProductsTable);
@@ -2376,6 +2500,79 @@
 
         document.getElementById('add-product-btn').addEventListener('click', () => openProductModal(null));
 
+        document.getElementById('products-table-body').addEventListener('change', (e) => {
+            const chk = e.target.closest('.prod-row-chk');
+            if (!chk) return;
+            const pid = String(chk.dataset.prodId || '');
+            if (!pid) return;
+            if (chk.checked) selectedProdIds.add(pid);
+            else selectedProdIds.delete(pid);
+            const tr = chk.closest('tr');
+            if (tr) tr.classList.toggle('prod-row-selected', chk.checked);
+            syncProductSelectionUI();
+        });
+
+        document.getElementById('prod-select-all').addEventListener('change', (e) => {
+            setFilteredProductsSelection(Boolean(e.target.checked));
+        });
+
+        document.getElementById('prod-select-all-btn').addEventListener('click', () => {
+            const visibleCount = lastFilteredProducts.length;
+            if (!visibleCount) return;
+            const allSelected = lastFilteredProducts.every(p => selectedProdIds.has(String(p.id)));
+            setFilteredProductsSelection(!allSelected);
+        });
+
+        document.getElementById('prod-clear-selection-btn').addEventListener('click', () => {
+            selectedProdIds.clear();
+            document.querySelectorAll('#products-table-body .prod-row-chk').forEach(chk => {
+                chk.checked = false;
+                const tr = chk.closest('tr');
+                if (tr) tr.classList.remove('prod-row-selected');
+            });
+            syncProductSelectionUI();
+        });
+
+        async function handleBulkDeleteSelectedProducts() {
+            const targets = allProducts.filter(p => selectedProdIds.has(String(p.id)));
+            if (!targets.length) {
+                selectedProdIds.clear();
+                syncProductSelectionUI();
+                return;
+            }
+            const sampleNames = targets.slice(0, 3).map(p => `"${p.name}"`).join('، ');
+            const extraCount = targets.length > 3 ? ` و ${targets.length - 3} منتجات أخرى` : '';
+            const confirmRes = await Swal.fire({
+                title: `حذف ${targets.length} ${targets.length === 1 ? 'منتج' : (targets.length === 2 ? 'منتجين' : 'منتجات')}؟`,
+                text: `سيتم حذف ${sampleNames}${extraCount} نهائياً من المتجر ولا يمكن التراجع بعد الحذف.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: `نعم، احذف (${targets.length})`,
+                cancelButtonText: 'إلغاء'
+            });
+            if (!confirmRes.isConfirmed) return;
+
+            const btn = document.getElementById('bulk-delete-prods-btn');
+            if (btn) btn.disabled = true;
+            try {
+                const updates = {};
+                targets.forEach(p => {
+                    const dbKey = getProductDbKey(p);
+                    if (dbKey) updates['products/' + dbKey] = null;
+                });
+                await update(ref(db), updates);
+                targets.forEach(p => selectedProdIds.delete(String(p.id)));
+                syncProductSelectionUI();
+                toast('success', `تم حذف ${targets.length} ${targets.length === 1 ? 'منتج' : (targets.length === 2 ? 'منتجين' : 'منتجات')} بنجاح`);
+            } catch (err) {
+                toast('error', 'تعذر إتمام الحذف الجماعي — تأكد من الصلاحيات والاتصال');
+                syncProductSelectionUI();
+            }
+        }
+
+        document.getElementById('bulk-delete-prods-btn').addEventListener('click', handleBulkDeleteSelectedProducts);
+
         document.getElementById('products-table-body').addEventListener('click', async (e) => {
             const editBtn = e.target.closest('[data-edit-prod]');
             if (editBtn) {
@@ -2393,7 +2590,7 @@
                     toast('warning', 'الكمية 0 حالياً — زِد الكمية من تعديل المنتج أولاً ليظهر متاحاً');
                     return;
                 }
-                const dbKey = prod._dbKey != null ? String(prod._dbKey) : String(prod.id);
+                const dbKey = getProductDbKey(prod);
                 await update(ref(db, 'products/' + dbKey), { inStock: nextState });
                 toast('success', nextState ? 'تم تفعيل التوافر في المتجر' : 'تم تحويل المنتج إلى نفذ');
                 return;
@@ -2412,7 +2609,10 @@
                     cancelButtonText: 'إلغاء'
                 });
                 if (confirmRes.isConfirmed) {
-                    await remove(ref(db, 'products/' + id));
+                    const dbKey = getProductDbKey(prod) || String(id);
+                    await remove(ref(db, 'products/' + dbKey));
+                    selectedProdIds.delete(String(id));
+                    syncProductSelectionUI();
                     toast('success', 'تم حذف المنتج بنجاح');
                 }
             }
