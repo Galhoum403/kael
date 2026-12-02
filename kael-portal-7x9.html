@@ -298,7 +298,6 @@
         .gallery-preview-chip button {
             position: absolute;
             top: -6px;
-            left: -6px;
             width: 20px;
             height: 20px;
             border-radius: 50%;
@@ -311,6 +310,16 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
+        }
+        .gallery-preview-chip .gal-rm-btn {
+            left: -6px;
+            background: #dc3545;
+        }
+        .gallery-preview-chip .gal-star-btn {
+            right: -6px;
+            background: var(--admin-gold);
+            color: #103C2B;
+            font-weight: 800;
         }
         .cat-pill-check {
             display: inline-flex;
@@ -1117,7 +1126,10 @@
                                     </div>
                                     <div class="row g-2 align-items-center mb-2">
                                         <div class="col">
-                                            <input type="text" id="prod-image" class="form-control text-start" dir="ltr" placeholder="رابط الصورة الرئيسية (أو assets/img/product01.png)">
+                                            <div class="input-group">
+                                                <input type="text" id="prod-image" class="form-control text-start" dir="ltr" placeholder="رابط الصورة الرئيسية (أو ارفع صورة من الجهاز مباشرة)">
+                                                <button type="button" class="btn btn-outline-secondary" id="clear-prod-image-btn" title="مسح الصورة الرئيسية"><i class="fas fa-times"></i></button>
+                                            </div>
                                         </div>
                                         <div class="col-auto">
                                             <img id="prod-main-preview" src="assets/img/logo.png" alt="Preview" class="prod-thumb">
@@ -1422,6 +1434,28 @@
             if (/^https?:\/\//i.test(s)) return s;
             if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s) && !s.startsWith('//')) return s;
             return fallback;
+        }
+
+        function isPortalPlaceholderImg(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return true;
+            return /(?:^|\/)(?:assets\/img\/)?(?:product0\d|logo)\.png(?:[?#].*)?$/i.test(s);
+        }
+
+        function resolveProductMainImg(p) {
+            if (!p) return 'assets/img/logo.png';
+            if (p.image && !isPortalPlaceholderImg(p.image)) return p.image;
+            const cols = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
+            for (const c of cols) {
+                if (!c) continue;
+                const cImgs = typeof getColorImagesList === 'function' ? getColorImagesList(c) : (Array.isArray(c.images) ? c.images : (c.image ? [c.image] : []));
+                const realC = cImgs.find(u => u && !isPortalPlaceholderImg(u));
+                if (realC) return realC;
+            }
+            const gal = Array.isArray(p.gallery) ? p.gallery : (typeof p.gallery === 'string' ? p.gallery.split(/[\n,]+/).map(s => s.trim()) : []);
+            const realGal = gal.find(u => u && !isPortalPlaceholderImg(u));
+            if (realGal) return realGal;
+            return p.image || 'assets/img/logo.png';
         }
 
         function safePortalCssColor(raw, fallback = '#103C2B') {
@@ -1837,7 +1871,7 @@
 
             tbody.innerHTML = filtered.map(p => {
                 const hasDiscount = Number(p.compareAtPrice) > Number(p.price);
-                const img = p.image || 'assets/img/logo.png';
+                const img = resolveProductMainImg(p);
                 const hasNumQty = p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '';
                 const qtyNum = hasNumQty ? Math.max(0, Number(p.stockQty) || 0) : null;
                 const stockBadge = (p.inStock === false || qtyNum === 0)
@@ -2176,7 +2210,7 @@
                         if (galEl) {
                             const existingPool = collectAvailableImages();
                             if (!existingPool.includes(dataUrl)) {
-                                if (mainImgInp && !mainImgInp.value.trim()) {
+                                if (mainImgInp && (!mainImgInp.value.trim() || isPortalPlaceholderImg(mainImgInp.value))) {
                                     mainImgInp.value = dataUrl;
                                     const mainPrev = document.getElementById('prod-main-preview');
                                     if (mainPrev) mainPrev.src = dataUrl;
@@ -2187,6 +2221,7 @@
                         }
                     } catch (err) {}
                 }
+                e.target.value = '';
                 if (addedUrls.length) {
                     syncColorImages(modalColors[i], [...getColorImagesList(modalColors[i]), ...addedUrls]);
                     refreshGalleryPreview();
@@ -2329,18 +2364,41 @@
             box.innerHTML = raw.map((src, i) => `
                 <div class="gallery-preview-chip">
                     <img src="${escapeHtml(src)}" alt="صورة ${i + 1}">
-                    <button type="button" data-remove-gal="${i}" title="إزالة">&times;</button>
+                    <button type="button" class="gal-star-btn" data-make-main-gal="${i}" title="تعيين كصورة رئيسية">★</button>
+                    <button type="button" class="gal-rm-btn" data-remove-gal="${i}" title="إزالة">&times;</button>
                 </div>
             `).join('');
             if (modalColors.length) renderColorsBuilder();
         }
 
         document.getElementById('prod-image').addEventListener('input', (e) => {
-            document.getElementById('prod-main-preview').src = e.target.value.trim() || 'assets/img/logo.png';
+            document.getElementById('prod-main-preview').src = safePortalImgSrc(e.target.value.trim(), 'assets/img/logo.png');
+            if (modalColors.length) renderColorsBuilder();
+        });
+        document.getElementById('clear-prod-image-btn').addEventListener('click', () => {
+            document.getElementById('prod-image').value = '';
+            document.getElementById('prod-main-preview').src = 'assets/img/logo.png';
             if (modalColors.length) renderColorsBuilder();
         });
         document.getElementById('prod-gallery').addEventListener('input', refreshGalleryPreview);
         document.getElementById('prod-gallery-preview').addEventListener('click', (e) => {
+            const starBtn = e.target.closest('[data-make-main-gal]');
+            if (starBtn) {
+                const idx = Number(starBtn.dataset.makeMainGal);
+                const list = document.getElementById('prod-gallery').value.split('\n').map(s => s.trim()).filter(Boolean);
+                const chosen = list[idx];
+                if (chosen) {
+                    const prevMain = document.getElementById('prod-image').value.trim();
+                    list.splice(idx, 1);
+                    if (prevMain && !isPortalPlaceholderImg(prevMain) && !list.includes(prevMain)) list.unshift(prevMain);
+                    document.getElementById('prod-image').value = chosen;
+                    document.getElementById('prod-main-preview').src = chosen;
+                    document.getElementById('prod-gallery').value = list.join('\n');
+                    refreshGalleryPreview();
+                    toast('success', 'تم تعيين الصورة كصورة رئيسية للمنتج');
+                }
+                return;
+            }
             const btn = e.target.closest('[data-remove-gal]');
             if (!btn) return;
             const idx = Number(btn.dataset.removeGal);
@@ -2389,9 +2447,10 @@
                 try {
                     const dataUrl = await compressImageFile(f);
                     const mainInput = document.getElementById('prod-image');
-                    if (!mainInput.value.trim()) {
+                    if (!mainInput.value.trim() || isPortalPlaceholderImg(mainInput.value)) {
                         mainInput.value = dataUrl;
                         document.getElementById('prod-main-preview').src = dataUrl;
+                        if (modalColors.length) renderColorsBuilder();
                     } else {
                         const gal = document.getElementById('prod-gallery');
                         gal.value = (gal.value.trim() ? gal.value.trim() + '\n' : '') + dataUrl;
@@ -2455,9 +2514,13 @@
             document.getElementById('prod-badge').value = isEdit ? (prod.badge || '') : '';
             document.getElementById('prod-excerpt').value = isEdit ? (prod.excerpt || '') : '';
             document.getElementById('prod-description').value = isEdit ? (prod.description || '') : '';
-            document.getElementById('prod-image').value = isEdit ? (prod.image || '') : '';
-            document.getElementById('prod-main-preview').src = (isEdit && prod.image) ? prod.image : 'assets/img/logo.png';
-            document.getElementById('prod-gallery').value = isEdit && Array.isArray(prod.gallery) ? prod.gallery.join('\n') : '';
+            const resolvedMain = isEdit ? resolveProductMainImg(prod) : '';
+            const modalMainImg = (isEdit && !isPortalPlaceholderImg(resolvedMain)) ? resolvedMain : '';
+            document.getElementById('prod-image').value = modalMainImg;
+            document.getElementById('prod-main-preview').src = modalMainImg ? safePortalImgSrc(modalMainImg, 'assets/img/logo.png') : 'assets/img/logo.png';
+            document.getElementById('prod-gallery').value = isEdit && Array.isArray(prod.gallery)
+                ? prod.gallery.filter(u => u && u !== modalMainImg && !isPortalPlaceholderImg(u)).join('\n')
+                : '';
 
             const rawColors = isEdit && prod.colors ? (Array.isArray(prod.colors) ? prod.colors : Object.values(prod.colors)) : [];
             modalColors = rawColors.filter(Boolean).map(c => {
@@ -2642,8 +2705,27 @@
             const stockQty = parseInt(document.getElementById('prod-stock-qty').value, 10);
             const categories = Array.from(document.querySelectorAll('.prod-cat-chk:checked')).map(c => c.value);
             const gallery = document.getElementById('prod-gallery').value.split('\n').map(s => s.trim()).filter(Boolean);
-            const image = document.getElementById('prod-image').value.trim() || 'assets/img/product01.png';
+            const cleanColors = modalColors.filter(c => String(c.name || '').trim()).map(c => {
+                const q = parseVariantQty(c.stockQty);
+                const cImgs = getColorImagesList(c);
+                return {
+                    name: String(c.name).trim(),
+                    hex: String(c.hex || '#103C2B').trim(),
+                    image: cImgs[0] || '',
+                    images: cImgs,
+                    price: (Number(c.price) > 0) ? Number(c.price) : null,
+                    stockQty: q,
+                    inStock: q > 0 && c.inStock !== false
+                };
+            });
+            const rawMainImg = document.getElementById('prod-image').value.trim();
+            const firstColorRealImg = cleanColors.map(c => c.image).find(u => u && !isPortalPlaceholderImg(u));
+            const firstGalRealImg = gallery.find(u => u && !isPortalPlaceholderImg(u));
+            const image = (rawMainImg && !isPortalPlaceholderImg(rawMainImg))
+                ? rawMainImg
+                : (firstColorRealImg || firstGalRealImg || rawMainImg || 'assets/img/logo.png');
 
+            const saveDbKey = (existingProd && getProductDbKey(existingProd)) || id;
             const payload = {
                 id: id,
                 name: document.getElementById('prod-name').value.trim(),
@@ -2662,19 +2744,7 @@
                 categories: categories,
                 image: image,
                 gallery: gallery,
-                colors: modalColors.filter(c => String(c.name || '').trim()).map(c => {
-                    const q = parseVariantQty(c.stockQty);
-                    const cImgs = getColorImagesList(c);
-                    return {
-                        name: String(c.name).trim(),
-                        hex: String(c.hex || '#103C2B').trim(),
-                        image: cImgs[0] || '',
-                        images: cImgs,
-                        price: (Number(c.price) > 0) ? Number(c.price) : null,
-                        stockQty: q,
-                        inStock: q > 0 && c.inStock !== false
-                    };
-                }),
+                colors: cleanColors,
                 sizes: modalSizes.filter(s => String(s.name || '').trim()).map(s => {
                     const q = parseVariantQty(s.stockQty);
                     return {
@@ -2692,7 +2762,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
             try {
-                await set(ref(db, 'products/' + id), payload);
+                await set(ref(db, 'products/' + saveDbKey), payload);
                 if (productModalInstance) productModalInstance.hide();
                 toast('success', existingId ? 'تم تحديث بيانات المنتج' : 'تمت إضافة المنتج الجديد للمتجر');
             } catch (err) {
@@ -3098,7 +3168,7 @@
                     categories: targetExisting && Array.isArray(targetExisting.categories)
                         ? targetExisting.categories
                         : (preset ? preset.categories : []),
-                    image: (targetExisting && targetExisting.image) || 'assets/img/product01.png',
+                    image: (targetExisting && targetExisting.image) || 'assets/img/logo.png',
                     gallery: targetExisting && Array.isArray(targetExisting.gallery) ? targetExisting.gallery : [],
                     colors: targetExisting && Array.isArray(targetExisting.colors)
                         ? targetExisting.colors

@@ -51,6 +51,12 @@
         return safeUrl(rawUrl, fallback, true);
     }
 
+    function isPlaceholderProductImage(rawUrl) {
+        const s = rawUrl == null ? '' : String(rawUrl).trim();
+        if (!s) return true;
+        return /(?:^|\/)(?:assets\/img\/)?(?:product0\d|logo)\.png(?:[?#].*)?$/i.test(s);
+    }
+
     function safeCssColor(raw, fallback = '#103C2B') {
         const s = raw == null ? '' : String(raw).trim();
         return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
@@ -244,10 +250,10 @@
             compareAt = parseNumericPrice(raw.compareAtPrice || raw.originalPrice || 0);
         }
 
-        let mainImg = 'assets/img/logo.png';
+        let rawMainImg = '';
         let gallery = [];
         if (isReflow) {
-            mainImg = safeImageUrl((raw.image && (raw.image.md || raw.image.lg || raw.image.sm)) || mainImg, 'assets/img/logo.png');
+            rawMainImg = safeImageUrl((raw.image && (raw.image.md || raw.image.lg || raw.image.sm)) || '', '');
             if (Array.isArray(raw.media)) {
                 gallery = raw.media
                     .map(m => m && m.src && (m.src.lg || m.src.md || m.src.sm))
@@ -255,7 +261,7 @@
                     .filter(Boolean);
             }
         } else {
-            mainImg = safeImageUrl(raw.image || mainImg, 'assets/img/logo.png');
+            rawMainImg = safeImageUrl(raw.image || '', '');
             if (Array.isArray(raw.gallery)) gallery = raw.gallery.map(u => safeImageUrl(u, '')).filter(Boolean);
             else if (typeof raw.gallery === 'string' && raw.gallery.trim()) {
                 gallery = raw.gallery.split(/[\n,]+/).map(x => safeImageUrl(x.trim(), '')).filter(Boolean);
@@ -274,6 +280,12 @@
             };
         });
         const sizes = normalizeSizeList(raw.sizes);
+
+        const firstRealColorImg = colors.map(c => c.image).find(u => u && !isPlaceholderProductImage(u)) || '';
+        const firstRealGalleryImg = gallery.find(u => u && !isPlaceholderProductImage(u)) || '';
+        const mainImg = (rawMainImg && !isPlaceholderProductImage(rawMainImg))
+            ? rawMainImg
+            : (firstRealColorImg || firstRealGalleryImg || rawMainImg || 'assets/img/logo.png');
 
         if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
         colors.forEach(c => {
@@ -1809,7 +1821,7 @@
             if (normalized.length) {
                 state.products = normalized;
                 state.source = 'reflow-fallback';
-                localStorage.setItem(CACHE_KEY, JSON.stringify(normalized));
+                try { localStorage.setItem(CACHE_KEY, JSON.stringify(normalized)); } catch (cacheErr) {}
             }
         } catch (e) {}
         renderAllPageViews();
@@ -1861,8 +1873,8 @@
                     if (list.length) {
                         state.products = list;
                         state.source = 'firebase';
-                        localStorage.setItem(CACHE_KEY, JSON.stringify(list));
                         renderAllPageViews();
+                        try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (cacheErr) {}
                         return;
                     }
                 }
