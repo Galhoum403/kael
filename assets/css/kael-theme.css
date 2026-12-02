@@ -2844,6 +2844,119 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     transform: scale(1.03);
 }
 
+/* Compact Shop-by-Occasion Strip (6 Occasion Cards) */
+.kael-occ-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+}
+.kael-occ-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 112px;
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #ffffff 0%, var(--kael-cream, #FAF7F2) 100%);
+    border: 1px solid rgba(197, 160, 89, 0.35);
+    box-shadow: 0 4px 14px rgba(16, 60, 43, 0.05);
+    text-decoration: none;
+    text-align: center;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+.kael-occ-card:hover {
+    transform: translateY(-3px);
+    background: #ffffff;
+    border-color: var(--kael-gold, #C5A059);
+    box-shadow: 0 10px 22px rgba(197, 160, 89, 0.18);
+}
+.kael-occ-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(16, 60, 43, 0.08);
+    color: var(--kael-green-dark, #103C2B);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+    transition: background-color 0.22s ease, color 0.22s ease;
+}
+.kael-occ-card:hover .kael-occ-icon {
+    background: var(--kael-green-dark, #103C2B);
+    color: var(--kael-gold, #C5A059);
+}
+.kael-occ-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+.kael-occ-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--kael-green-dark, #103C2B);
+    line-height: 1.25;
+}
+.kael-occ-cta {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--kael-gold-dark, #a6823f);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.kael-occ-cta i {
+    font-size: 10px;
+    transition: transform 0.2s ease;
+}
+.kael-occ-card:hover .kael-occ-cta i {
+    transform: translateX(-3px);
+}
+@media (max-width: 991.98px) {
+    .kael-occ-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .kael-occ-card {
+        min-height: 100px;
+        padding: 12px 8px;
+    }
+}
+@media (max-width: 575.98px) {
+    .kael-occ-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .kael-occ-card {
+        flex-direction: row;
+        justify-content: flex-start;
+        text-align: right;
+        min-height: 62px;
+        padding: 10px 11px;
+        gap: 10px;
+        border-radius: 12px;
+    }
+    .kael-occ-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+    }
+    .kael-occ-text {
+        align-items: flex-start;
+    }
+    .kael-occ-title {
+        font-size: 13.5px;
+    }
+    .kael-occ-cta {
+        font-size: 11px;
+    }
+}
+
 /* Home Page Product Type Showcase (Portrait Horizontal Slider) */
 .kael-type-showcase {
     background: linear-gradient(180deg, #ffffff 0%, var(--kael-cream, #FAF7F2) 100%);
