@@ -1455,7 +1455,7 @@
             const gal = Array.isArray(p.gallery) ? p.gallery : (typeof p.gallery === 'string' ? p.gallery.split(/[\n,]+/).map(s => s.trim()) : []);
             const realGal = gal.find(u => u && !isPortalPlaceholderImg(u));
             if (realGal) return realGal;
-            return p.image || 'assets/img/logo.png';
+            return 'assets/img/logo.png';
         }
 
         function safePortalCssColor(raw, fallback = '#103C2B') {
@@ -2429,7 +2429,11 @@
                         ctx.fillStyle = '#ffffff';
                         ctx.fillRect(0, 0, w, h);
                         ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/webp', 0.78));
+                        let out = canvas.toDataURL('image/webp', 0.78);
+                        if (!out || !out.startsWith('data:image/webp')) {
+                            out = canvas.toDataURL('image/jpeg', 0.8);
+                        }
+                        resolve(out);
                     };
                     img.onerror = reject;
                     img.src = ev.target.result;

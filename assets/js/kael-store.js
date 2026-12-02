@@ -283,9 +283,12 @@
 
         const firstRealColorImg = colors.map(c => c.image).find(u => u && !isPlaceholderProductImage(u)) || '';
         const firstRealGalleryImg = gallery.find(u => u && !isPlaceholderProductImage(u)) || '';
+        const explicitHasMockProductImg = gallery.some(u => /(?:^|\/)(?:assets\/img\/)?product0\d\.png/i.test(u)) ||
+            colors.some(c => (c.images || []).some(u => /(?:^|\/)(?:assets\/img\/)?product0\d\.png/i.test(u)));
+        const fallbackBlankImg = explicitHasMockProductImg ? (rawMainImg || 'assets/img/logo.png') : 'assets/img/logo.png';
         const mainImg = (rawMainImg && !isPlaceholderProductImage(rawMainImg))
             ? rawMainImg
-            : (firstRealColorImg || firstRealGalleryImg || rawMainImg || 'assets/img/logo.png');
+            : (firstRealColorImg || firstRealGalleryImg || fallbackBlankImg);
 
         if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
         colors.forEach(c => {
@@ -781,22 +784,30 @@
     // ========== DYNAMIC SECTION LISTS & SHARED FILTERING ==========
     const HOME_PREVIEW_LIMIT = 4;
 
+    function compareDisplayPriority(a, b) {
+        const availDiff = (isProductAvailable(b) ? 1 : 0) - (isProductAvailable(a) ? 1 : 0);
+        if (availDiff !== 0) return availDiff;
+        const photoA = a && !isPlaceholderProductImage(a.image);
+        const photoB = b && !isPlaceholderProductImage(b.image);
+        return (photoB ? 1 : 0) - (photoA ? 1 : 0);
+    }
+
     function getNewArrivalsList(products) {
         const recent = products.filter(p => p.isNew || p.categories.includes('74607950') || (p.createdAt > 0 && (Date.now() - p.createdAt) <= 30 * 86400000));
         const base = recent.length ? recent : products;
-        return [...base].sort((a, b) => (b.createdAt - a.createdAt) || (Number(b.isNew) - Number(a.isNew)));
+        return [...base].sort((a, b) => compareDisplayPriority(a, b) || (b.createdAt - a.createdAt) || (Number(b.isNew) - Number(a.isNew)));
     }
 
     function getBestSellersList(products) {
         const withSales = products.filter(p => p.salesCount > 0);
         const featured = products.filter(p => p.isFeatured);
         const base = withSales.length ? products.filter(p => p.salesCount > 0 || p.isFeatured) : (featured.length ? featured : products);
-        return [...base].sort((a, b) => (b.salesCount - a.salesCount) || (Number(b.isFeatured) - Number(a.isFeatured)) || (b.createdAt - a.createdAt));
+        return [...base].sort((a, b) => compareDisplayPriority(a, b) || (b.salesCount - a.salesCount) || (Number(b.isFeatured) - Number(a.isFeatured)) || (b.createdAt - a.createdAt));
     }
 
     function getSaleDealsList(products) {
         const deals = products.filter(p => p.compareAtPrice > p.price || p.onSale || p.categories.includes('52135929'));
-        return [...deals].sort((a, b) => (b.discountPct - a.discountPct) || (b.createdAt - a.createdAt));
+        return [...deals].sort((a, b) => compareDisplayPriority(a, b) || (b.discountPct - a.discountPct) || (b.createdAt - a.createdAt));
     }
 
     function renderPreviewBlock(gridEl, moreBtnEl, list, limit, emptyMsg) {
@@ -823,7 +834,7 @@
         renderPreviewBlock(newEl, document.getElementById('kael-new-more-btn'), getNewArrivalsList(all), HOME_PREVIEW_LIMIT, 'سيتم إضافة أحدث المنتجات قريباً');
         renderPreviewBlock(bestEl, document.getElementById('kael-best-more-btn'), getBestSellersList(all), HOME_PREVIEW_LIMIT, 'سيتم عرض المنتجات الأكثر مبيعاً قريباً');
         renderPreviewBlock(saleEl, document.getElementById('kael-sale-more-btn'), getSaleDealsList(all), HOME_PREVIEW_LIMIT, 'لا توجد عروض حالياً');
-        renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => b.createdAt - a.createdAt), HOME_PREVIEW_LIMIT, 'لا توجد منتجات مضافة حالياً');
+        renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => compareDisplayPriority(a, b) || (b.createdAt - a.createdAt)), HOME_PREVIEW_LIMIT, 'لا توجد منتجات مضافة حالياً');
     }
 
     function getDisplayState(product) {
@@ -940,7 +951,7 @@
         } else if (sortBy === 'bestsellers') {
             list.sort((a, b) => ((b.salesCount || 0) - (a.salesCount || 0)) || (Number(b.isFeatured) - Number(a.isFeatured)) || ((b.createdAt || 0) - (a.createdAt || 0)));
         } else {
-            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            list.sort((a, b) => compareDisplayPriority(a, b) || ((b.createdAt || 0) - (a.createdAt || 0)));
         }
 
         if (countBadge) countBadge.textContent = `${list.length} منتج`;

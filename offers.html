@@ -590,7 +590,11 @@
                 const ctaLabel = (slide.link || slide.linkedProductId) ? 'اشتري المنتج الآن 🛍️' : 'تسوق العروض 🛍️';
                 const safeTitle = escSlide(slide.title || '');
                 const safeDesc = escSlide(slide.desc || '');
-                const safeImg = escSlide(safeSlideUrl(slide.img, 'assets/img/product01.png', true));
+                const rawImgStr = String(slide.img || '').trim();
+                const cleanSliderImg = /product01\.png/i.test(rawImgStr) ? 'assets/img/cat-giftboxes.jpg'
+                    : (/product02\.png/i.test(rawImgStr) ? 'assets/img/cat-watches.jpg'
+                    : (/product03\.png/i.test(rawImgStr) ? 'assets/img/cat-bags.jpg' : rawImgStr));
+                const safeImg = escSlide(safeSlideUrl(cleanSliderImg, 'assets/img/cat-giftboxes.jpg', true));
                 const safeHref = escSlide(ctaHref);
                 const safeEnd = escSlide(slide.endDate || '');
                 html += `
@@ -640,13 +644,13 @@
             {
                 title: "تخفيضات تصل إلى 50%",
                 desc: "استمتع بأقوى العروض الحصرية على تشكيلة فاخرة من الساعات والإكسسوارات.",
-                img: "assets/img/product01.png",
+                img: "assets/img/cat-giftboxes.jpg",
                 endDate: new Date(new Date().getTime() + 72*60*60*1000).toISOString()
             },
             {
                 title: "عرض اشتري 2 واحصل على خصم",
                 desc: "اشتري قطعتين واحصل على خصم 25% على الثانية. لفترة محدودة!",
-                img: "assets/img/product02.png",
+                img: "assets/img/cat-watches.jpg",
                 endDate: new Date(new Date().getTime() + 48*60*60*1000).toISOString()
             }
         ];
@@ -671,7 +675,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
-    <script src="assets/js/kael-store.js"></script>
+    <script src="assets/js/kael-store.js?v=20261202"></script>
 </body>
 
 </html>
