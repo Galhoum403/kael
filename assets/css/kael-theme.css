@@ -2845,11 +2845,13 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
 }
 
 /* Compact Shop-by-Occasion Strip (6 Occasion Cards) */
+.kael-occ-section {
+    margin-top: 6px;
+}
 .kael-occ-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 12px;
-    margin-top: 8px;
 }
 .kael-occ-card {
     display: flex;
