@@ -794,7 +794,7 @@
             const hasMore = list.length > limit;
             moreBtnEl.classList.toggle('d-none', !hasMore);
             if (hasMore) {
-                moreBtnEl.innerHTML = `عرض المزيد (${list.length}) <i class="fas fa-arrow-left ms-1"></i>`;
+                moreBtnEl.innerHTML = 'عرض المزيد <i class="fas fa-arrow-left ms-1"></i>';
             }
         }
     }
