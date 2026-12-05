@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/slick-theme.css">
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <link rel="stylesheet" href="assets/css/kael-theme.css">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205">
     <link rel="stylesheet" href="assets/css/Mega-Menu-Dropdown-100-Editable---Ambrodu.css">
     <link rel="stylesheet" href="assets/css/lucky-wheel.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -855,16 +855,50 @@
             }
         ];
 
-        $(document).ready(function() {
-            // Build with defaults first (instant display)
-            buildSlider(defaultSlides);
+        const SLIDER_CACHE_KEY = 'kael_slider_cache_v1';
+        let sliderRenderedHash = '';
+        function renderSliderSafe(list) {
+            if (!Array.isArray(list) || !list.length) return;
+            const nextHash = JSON.stringify(list);
+            if (nextHash === sliderRenderedHash) return;
+            sliderRenderedHash = nextHash;
+            buildSlider(list);
+        }
 
-            // Then listen to Firebase for real data
+        $(document).ready(function() {
+            // 1. Instant cached real slides (no old dummy flash)
+            let hasCachedSlides = false;
+            try {
+                const cached = JSON.parse(localStorage.getItem(SLIDER_CACHE_KEY));
+                if (Array.isArray(cached) && cached.length) {
+                    hasCachedSlides = true;
+                    renderSliderSafe(cached);
+                }
+            } catch (e) {}
+
+            // 2. Fast REST fetch immediately without waiting for RTDB WebSocket handshake
+            fetch('https://kael-85f70-default-rtdb.firebaseio.com/offers_slider.json')
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    const list = Array.isArray(data) ? data.filter(Boolean) : (data ? Object.values(data).filter(Boolean) : []);
+                    if (list.length > 0) {
+                        renderSliderSafe(list);
+                        try { localStorage.setItem(SLIDER_CACHE_KEY, JSON.stringify(list)); } catch (err) {}
+                    } else if (!hasCachedSlides) {
+                        renderSliderSafe(defaultSlides);
+                    }
+                })
+                .catch(() => {
+                    if (!hasCachedSlides) renderSliderSafe(defaultSlides);
+                });
+
+            // 3. Keep live Firebase listener for instant admin updates
             onValue(sliderRef, function(snapshot) {
                 var data = snapshot.val();
                 var list = Array.isArray(data) ? data.filter(Boolean) : (data ? Object.values(data).filter(Boolean) : []);
                 if (list.length > 0) {
-                    buildSlider(list);
+                    renderSliderSafe(list);
+                    try { localStorage.setItem(SLIDER_CACHE_KEY, JSON.stringify(list)); } catch (err) {}
                 }
             });
         });
@@ -879,9 +913,9 @@
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
-    <script src="assets/js/lylix-core.js"></script>
+    <script src="assets/js/lylix-core.js?v=20261205"></script>
     <script src="assets/js/kael-store.js?v=20261205"></script>
-    <script src="assets/js/lucky-wheel.js"></script>
+    <script src="assets/js/lucky-wheel.js?v=20261205"></script>
     <script>
         (function () {
             const track = document.getElementById('kael-type-slider');

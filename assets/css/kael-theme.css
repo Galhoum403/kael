@@ -3156,6 +3156,28 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     }
 }
 
+/* ===== Instant Shimmer Skeleton Cards (No Stale / Logo Flash) ===== */
+@keyframes kaelShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.kael-skeleton-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #ede6d8;
+    overflow: hidden;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.kael-skeleton-box {
+    border-radius: 10px;
+    background: linear-gradient(90deg, #f3efe6 25%, #faf7f0 50%, #f3efe6 75%);
+    background-size: 200% 100%;
+    animation: kaelShimmer 1.3s infinite linear;
+}
+
 
 
 

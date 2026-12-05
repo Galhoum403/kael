@@ -726,13 +726,19 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 });
 
-// Preloader hide on load + safety timeout
+// Preloader hide immediately once DOM is interactive (avoid 3s logo wall waiting on heavy assets)
 function hideLylixPreloader() {
     const preloader = document.getElementById('lylix-preloader');
     if (preloader && preloader.style.display !== 'none') {
         preloader.style.opacity = '0';
-        setTimeout(() => { preloader.style.display = 'none'; }, 500);
+        preloader.style.pointerEvents = 'none';
+        setTimeout(() => { preloader.style.display = 'none'; }, 220);
     }
 }
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(hideLylixPreloader, 60));
+} else {
+    hideLylixPreloader();
+}
 window.addEventListener('load', hideLylixPreloader);
-setTimeout(hideLylixPreloader, 3000);
+setTimeout(hideLylixPreloader, 650);

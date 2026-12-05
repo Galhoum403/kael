@@ -740,6 +740,9 @@
                         <small class="text-muted">أضف، عدل، خصص الأسعار والخصومات والكميات بسهولة تامة</small>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-warning text-dark fw-bold" id="optimize-store-speed-btn" title="يضغط الصور الكبيرة ويبني فهرس التصفح السريع لتشغيل الموقع بسرعة فائقة">
+                            <i class="fas fa-bolt ms-1 text-warning"></i> تسريع المتجر وضغط الصور
+                        </button>
                         <button type="button" class="btn btn-outline-success fw-bold" id="export-excel-btn">
                             <i class="fas fa-file-excel ms-1"></i> تصدير إكسيل
                         </button>
@@ -1456,7 +1459,10 @@
         let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
-        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058' };
+        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', hasCatalogIndex: false, catalogSignature: '' };
+        let settingsLoaded = false;
+        let catalogSyncTimer = null;
+        let isCatalogSyncing = false;
         let modalColors = [];
         let modalSizes = [];
         let productModalInstance = null;
@@ -1756,6 +1762,7 @@
                 if ((!initialProductsSynced || !sliderActive) && sliderData.length) renderSlides();
                 if ((!initialProductsSynced || !wheelActive) && wheelData.length) renderWheelProducts();
                 initialProductsSynced = true;
+                scheduleCatalogSync();
             });
 
             onValue(ref(db, 'orders'), (snap) => {
@@ -1808,11 +1815,15 @@
                 const val = snap.val() || {};
                 currentSettings.mapUrl = val.mapUrl || '';
                 currentSettings.transferPhone = val.transferPhone || '0111 311 9058';
+                currentSettings.hasCatalogIndex = Boolean(val.catalogIndex && typeof val.catalogIndex === 'object' && Object.keys(val.catalogIndex).length > 0);
+                currentSettings.catalogSignature = String(val.catalogSignature || '');
+                settingsLoaded = true;
                 currentSettings.homeSectionOrder = normalizeAdminHomeSectionOrder(val.homeSectionOrder);
                 currentSettings.homeSectionHidden = (val.homeSectionHidden && typeof val.homeSectionHidden === 'object') ? { ...val.homeSectionHidden } : {};
                 document.getElementById('map-url-input').value = currentSettings.mapUrl;
                 document.getElementById('transfer-phone-input').value = currentSettings.transferPhone;
                 renderHomeSectionsOrderBuilder();
+                scheduleCatalogSync();
             });
 
             onValue(ref(db, 'kael_config'), (snap) => {
@@ -2541,35 +2552,43 @@
             refreshGalleryPreview();
         });
 
+        function resizeImageSource(srcUrl, maxDim = 760, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width || maxDim;
+                    let h = img.height || maxDim;
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
+                        w = Math.max(1, Math.round(w * ratio));
+                        h = Math.max(1, Math.round(h * ratio));
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    let out = canvas.toDataURL('image/webp', quality);
+                    if (!out || !out.startsWith('data:image/webp')) {
+                        out = canvas.toDataURL('image/jpeg', Math.min(0.85, quality + 0.05));
+                    }
+                    resolve(out);
+                };
+                img.onerror = reject;
+                img.src = srcUrl;
+            });
+        }
+
         function compressImageFile(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const maxDim = 900;
-                        let w = img.width;
-                        let h = img.height;
-                        if (w > maxDim || h > maxDim) {
-                            const ratio = Math.min(maxDim / w, maxDim / h);
-                            w = Math.round(w * ratio);
-                            h = Math.round(h * ratio);
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, w, h);
-                        ctx.drawImage(img, 0, 0, w, h);
-                        let out = canvas.toDataURL('image/webp', 0.78);
-                        if (!out || !out.startsWith('data:image/webp')) {
-                            out = canvas.toDataURL('image/jpeg', 0.8);
-                        }
+                reader.onload = async (ev) => {
+                    try {
+                        const out = await resizeImageSource(ev.target.result, 760, 0.72);
                         resolve(out);
-                    };
-                    img.onerror = reject;
-                    img.src = ev.target.result;
+                    } catch (err) { reject(err); }
                 };
                 reader.onerror = reject;
                 reader.readAsDataURL(file);
@@ -4583,6 +4602,289 @@
                 btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ الإعدادات';
             }
         });
+        // ====== FAST STOREFRONT CATALOG INDEX & IMAGE OPTIMIZER ======
+        function computeCatalogSignature(productsArr) {
+            return (Array.isArray(productsArr) ? productsArr : [])
+                .map(p => {
+                    if (!p) return '';
+                    const cols = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
+                    const colSig = cols.map(c => `${c && c.name || ''}:${c && c.hex || ''}:${c && c.price || ''}:${c && c.stockQty || 0}:${c && c.inStock !== false ? 1 : 0}:${String(c && c.image || '').length}`).join(',');
+                    const szs = Array.isArray(p.sizes) ? p.sizes : (p.sizes && typeof p.sizes === 'object' ? Object.values(p.sizes) : []);
+                    const szSig = szs.map(s => `${s && s.name || ''}:${s && s.stockQty || 0}:${s && s.inStock !== false ? 1 : 0}`).join(',');
+                    return [
+                        getProductDbKey(p),
+                        p.id || '',
+                        p.name || '',
+                        p.price || 0,
+                        p.compareAtPrice || 0,
+                        p.stockQty ?? '',
+                        p.inStock !== false ? 1 : 0,
+                        p.isHidden ? 1 : 0,
+                        p.isNew ? 1 : 0,
+                        p.isFeatured ? 1 : 0,
+                        p.onSale ? 1 : 0,
+                        p.badge || '',
+                        p.salesCount || 0,
+                        String(p.image || '').length,
+                        colSig,
+                        szSig
+                    ].join('|');
+                })
+                .sort()
+                .join(';');
+        }
+
+        async function toThumbUrl(src, cacheMap, maxDim = 340, quality = 0.64) {
+            const s = String(src || '').trim();
+            if (!s) return '';
+            if (!/^data:image\//i.test(s)) return s;
+            if (s.length <= 16000) return s;
+            const key = maxDim + ':' + quality + ':' + s;
+            if (cacheMap.has(key)) return cacheMap.get(key);
+            try {
+                const resized = await resizeImageSource(s, maxDim, quality);
+                const best = resized && resized.length < s.length ? resized : s;
+                cacheMap.set(key, best);
+                return best;
+            } catch (e) {
+                return s;
+            }
+        }
+
+        async function buildCompactCatalogIndexMap(productsArr) {
+            const thumbCache = new Map();
+            const map = {};
+            for (const p of (Array.isArray(productsArr) ? productsArr : [])) {
+                if (!p || p.isHidden === true) continue;
+                const dbKey = getProductDbKey(p);
+                if (!dbKey) continue;
+                const resolvedMain = resolveProductMainImg(p);
+                const mainThumb = isPortalPlaceholderImg(resolvedMain) ? '' : await toThumbUrl(resolvedMain, thumbCache, 340, 0.64);
+                const rawCols = Array.isArray(p.colors) ? p.colors : (p.colors && typeof p.colors === 'object' ? Object.values(p.colors) : []);
+                const rawColThumbs = [];
+                const colsOut = [];
+                for (const c of rawCols) {
+                    if (!c || !String(c.name || '').trim()) continue;
+                    const cImgs = getColorImagesList(c);
+                    const cFirst = cImgs.find(u => u && !isPortalPlaceholderImg(u)) || '';
+                    const cThumb = cFirst ? await toThumbUrl(cFirst, thumbCache, 340, 0.64) : '';
+                    let imgRef = cThumb;
+                    if (cThumb && mainThumb && cThumb === mainThumb) {
+                        imgRef = '@main';
+                    } else if (cThumb) {
+                        const prevIdx = rawColThumbs.indexOf(cThumb);
+                        if (prevIdx >= 0) imgRef = '@c:' + prevIdx;
+                    }
+                    rawColThumbs.push(cThumb);
+                    colsOut.push({
+                        name: String(c.name).trim(),
+                        hex: safePortalCssColor(c.hex, '#103C2B'),
+                        price: (Number(c.price) > 0) ? Number(c.price) : null,
+                        stockQty: parseVariantQty(c.stockQty),
+                        inStock: parseVariantQty(c.stockQty) > 0 && c.inStock !== false,
+                        image: imgRef
+                    });
+                }
+                const rawSizes = Array.isArray(p.sizes) ? p.sizes : (p.sizes && typeof p.sizes === 'object' ? Object.values(p.sizes) : []);
+                const sizesOut = rawSizes.filter(Boolean).map(s => {
+                    if (typeof s === 'string') return { name: s, price: null, stockQty: 0, inStock: false };
+                    const q = parseVariantQty(s.stockQty);
+                    return {
+                        name: String(s.name || '').trim(),
+                        price: (Number(s.price) > 0) ? Number(s.price) : null,
+                        stockQty: q,
+                        inStock: q > 0 && s.inStock !== false
+                    };
+                }).filter(s => s.name);
+
+                map[dbKey] = {
+                    id: String(p.id || dbKey),
+                    dbKey: dbKey,
+                    name: String(p.name || '').trim(),
+                    sku: String(p.sku || '').trim(),
+                    excerpt: String(p.excerpt || '').trim().slice(0, 180),
+                    price: Number(p.price) || 0,
+                    compareAtPrice: Number(p.compareAtPrice) > Number(p.price) ? Number(p.compareAtPrice) : null,
+                    stockQty: (p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '') ? Number(p.stockQty) : 10,
+                    inStock: p.inStock !== false,
+                    isNew: Boolean(p.isNew),
+                    isFeatured: Boolean(p.isFeatured),
+                    onSale: Boolean(p.onSale),
+                    badge: String(p.badge || '').trim(),
+                    categories: Array.isArray(p.categories) ? p.categories : [],
+                    salesCount: Number(p.salesCount) || 0,
+                    createdAt: Number(p.createdAt) || 0,
+                    image: mainThumb || 'assets/img/logo.png',
+                    colors: colsOut,
+                    sizes: sizesOut
+                };
+            }
+            return map;
+        }
+
+        async function syncStoreCatalogIndex(force = false) {
+            if (isCatalogSyncing || !productsLoaded || !settingsLoaded) return;
+            const sig = computeCatalogSignature(allProducts);
+            if (!force && currentSettings.hasCatalogIndex && currentSettings.catalogSignature === sig) return;
+            isCatalogSyncing = true;
+            try {
+                const catalogIndex = await buildCompactCatalogIndexMap(allProducts);
+                await update(ref(db, 'store_settings'), {
+                    catalogIndex,
+                    catalogSignature: sig,
+                    catalogUpdatedAt: Date.now()
+                });
+                currentSettings.hasCatalogIndex = true;
+                currentSettings.catalogSignature = sig;
+            } catch (err) {
+                console.warn('Catalog index sync skipped:', err && err.message);
+            } finally {
+                isCatalogSyncing = false;
+            }
+        }
+
+        function scheduleCatalogSync() {
+            if (!productsLoaded || !settingsLoaded) return;
+            clearTimeout(catalogSyncTimer);
+            catalogSyncTimer = setTimeout(() => { syncStoreCatalogIndex(false); }, 650);
+        }
+
+        const optSpeedBtn = document.getElementById('optimize-store-speed-btn');
+        if (optSpeedBtn) {
+            optSpeedBtn.addEventListener('click', async () => {
+                if (!productsLoaded) {
+                    toast('info', 'انتظر لحين تحميل المنتجات...');
+                    return;
+                }
+                const beforeBytes = new Blob([JSON.stringify(allProducts)]).size;
+                const beforeMb = (beforeBytes / (1024 * 1024)).toFixed(2);
+                const ask = await Swal.fire({
+                    title: 'تسريع المتجر وضغط الصور؟ ⚡',
+                    html: `حجم بيانات المنتجات الحالي: <b>${beforeMb} MB</b>.<br>سيتم ضغط الصور الكبيرة داخل قاعدة البيانات دون حذف أي منتج أو صورة، وبناء فهرس العرض السريع لفتح المتجر في أقل من ثانية.`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#103C2B',
+                    confirmButtonText: 'نعم، ابدأ التسريع الآن',
+                    cancelButtonText: 'إلغاء'
+                });
+                if (!ask.isConfirmed) return;
+
+                optSpeedBtn.disabled = true;
+                Swal.fire({
+                    title: 'جاري ضغط الصور وتسريع المتجر...',
+                    html: '<div id="opt-progress-txt">تجهيز الصور (0%)</div>',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                try {
+                    const shrinkCache = new Map();
+                    const shrinkUrl = async (u) => {
+                        const s = String(u || '').trim();
+                        if (!s || !/^data:image\//i.test(s) || s.length <= 65000) return s;
+                        if (shrinkCache.has(s)) return shrinkCache.get(s);
+                        const out = await toThumbUrl(s, new Map(), 740, 0.70);
+                        const best = out && out.length < s.length ? out : s;
+                        shrinkCache.set(s, best);
+                        return best;
+                    };
+
+                    const dbUpdates = {};
+                    const nextProducts = [];
+                    for (let i = 0; i < allProducts.length; i++) {
+                        const p = allProducts[i];
+                        const progEl = document.getElementById('opt-progress-txt');
+                        if (progEl) progEl.textContent = `معالجة المنتج ${i + 1} من ${allProducts.length}: ${p.name || ''}`;
+                        const dbKey = getProductDbKey(p);
+                        const clone = JSON.parse(JSON.stringify(p));
+                        delete clone._dbKey;
+
+                        if (clone.image) clone.image = await shrinkUrl(clone.image);
+                        if (Array.isArray(clone.gallery)) {
+                            const nextGal = [];
+                            for (const g of clone.gallery) nextGal.push(await shrinkUrl(g));
+                            clone.gallery = nextGal;
+                        }
+                        if (Array.isArray(clone.colors)) {
+                            for (const c of clone.colors) {
+                                if (!c) continue;
+                                if (c.image) c.image = await shrinkUrl(c.image);
+                                if (Array.isArray(c.images)) {
+                                    const nextCi = [];
+                                    for (const u of c.images) nextCi.push(await shrinkUrl(u));
+                                    c.images = nextCi;
+                                }
+                            }
+                        }
+                        if (dbKey) dbUpdates[`products/${dbKey}`] = clone;
+                        nextProducts.push(Object.assign({ _dbKey: dbKey }, clone));
+                    }
+
+                    // Also optimize sliderData & wheelData if oversized
+                    if (Array.isArray(sliderData) && sliderData.length) {
+                        const nextSlides = [];
+                        let sliderChanged = false;
+                        for (const sl of sliderData) {
+                            const copy = Object.assign({}, sl);
+                            if (copy.img) {
+                                const nxt = await shrinkUrl(copy.img);
+                                if (nxt !== copy.img) sliderChanged = true;
+                                copy.img = nxt;
+                            }
+                            nextSlides.push(copy);
+                        }
+                        if (sliderChanged) dbUpdates['offers_slider'] = nextSlides;
+                    }
+                    if (Array.isArray(wheelData) && wheelData.length) {
+                        const nextWheel = [];
+                        let wheelChanged = false;
+                        for (const w of wheelData) {
+                            const copy = Object.assign({}, w);
+                            if (copy.image) {
+                                const nxt = await shrinkUrl(copy.image);
+                                if (nxt !== copy.image) wheelChanged = true;
+                                copy.image = nxt;
+                            }
+                            nextWheel.push(copy);
+                        }
+                        if (wheelChanged) dbUpdates['lucky_wheel'] = nextWheel;
+                    }
+
+                    const progEl = document.getElementById('opt-progress-txt');
+                    if (progEl) progEl.textContent = 'بناء فهرس التصفح السريع وحفظ التحديثات...';
+
+                    const catalogIndex = await buildCompactCatalogIndexMap(nextProducts);
+                    const sig = computeCatalogSignature(nextProducts);
+                    const catBytes = new Blob([JSON.stringify(catalogIndex)]).size;
+
+                    await update(ref(db), dbUpdates);
+                    await update(ref(db, 'store_settings'), {
+                        catalogIndex,
+                        catalogSignature: sig,
+                        catalogUpdatedAt: Date.now()
+                    });
+                    currentSettings.hasCatalogIndex = true;
+                    currentSettings.catalogSignature = sig;
+
+                    const afterBytes = new Blob([JSON.stringify(nextProducts)]).size;
+                    const afterMb = (afterBytes / (1024 * 1024)).toFixed(2);
+                    const catKb = Math.round(catBytes / 1024);
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'تم تسريع المتجر بنجاح ⚡',
+                        html: `تم تقليل حجم قاعدة المنتجات الكاملة من <b>${beforeMb} MB</b> إلى <b>${afterMb} MB</b>.<br>وحجم فهرس الصفحة الرئيسية والمتجر الآن <b>${catKb} KB فقط</b>!`,
+                        confirmButtonColor: '#103C2B'
+                    });
+                } catch (err) {
+                    console.error(err);
+                    Swal.fire('تعذر إتمام الضغط', 'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.', 'error');
+                } finally {
+                    optSpeedBtn.disabled = false;
+                }
+            });
+        }
+
         document.addEventListener('error', (e) => {
             if (e.target && e.target.tagName === 'IMG' && !e.target.dataset.fallbackApplied) {
                 e.target.dataset.fallbackApplied = '1';

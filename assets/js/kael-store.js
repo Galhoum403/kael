@@ -9,7 +9,11 @@
     const CART_KEY = 'kael_cart';
     const PKG_KEY = 'kael_packaging_selection';
     const PROMO_KEY = 'kael_applied_promo';
-    const CACHE_KEY = 'kael_products_cache_v1';
+    const LEGACY_CACHE_KEY = 'kael_products_cache_v1';
+    const CACHE_KEY = 'kael_catalog_cache_v2';
+    const IDB_NAME = 'kael_store_idb';
+    const IDB_STORE = 'kv';
+    const RTDB_BASE = 'https://kael-85f70-default-rtdb.firebaseio.com';
     const HOME_SECTIONS_KEY = 'kael_home_sections_v1';
     const DEFAULT_HOME_SECTION_ORDER = ['new', 'wheel', 'bestsellers', 'sale', 'all'];
 
@@ -32,8 +36,11 @@
             homeSectionHidden: {}
         },
         loaded: false,
+        usingCatalogIndex: false,
         source: 'init',
-        fbMod: null
+        fbMod: null,
+        detailUi: null,
+        fetchedDetailIds: new Set()
     };
 
     function escapeHtml(str) {
@@ -325,6 +332,8 @@
 
         return {
             id: String(raw.id || idFallback || Date.now()),
+            dbKey: String(raw.dbKey || raw._dbKey || idFallback || raw.id || ''),
+            _isCatalogStub: Boolean(raw._isCatalogStub),
             name: String(raw.name || 'منتج بدون اسم').trim(),
             excerpt: String(raw.excerpt || '').trim(),
             description: String(raw.description || raw.excerpt || '').trim(),
@@ -1098,8 +1107,13 @@
         const product = state.products.find(p => String(p.id) === String(id)) || state.products[0];
 
         if (!product) {
+            if (!state.loaded) return;
             wrap.innerHTML = '<div class="text-center py-5"><h3>المنتج غير موجود</h3><a href="shop.html" class="btn btn-gold-kael mt-3">العودة للمتجر</a></div>';
             return;
+        }
+
+        if (product._isCatalogStub && !state.fetchedDetailIds.has(String(product.id))) {
+            loadSingleProductDetail(product.id, product.dbKey);
         }
 
         document.title = product.name + ' | Kael';
@@ -1108,16 +1122,22 @@
 
         const colorParam = urlParams.get('color');
         const hasExplicitColorParam = colorParam !== null && colorParam !== '' && !isNaN(Number(colorParam)) && Boolean(product.colors[Number(colorParam)]);
+        const prevUi = (state.detailUi && state.detailUi.id === String(product.id)) ? state.detailUi : null;
         let selColorIdx = -1;
         if (product.colors.length) {
-            if (hasExplicitColorParam) {
+            if (prevUi && prevUi.selColorIdx >= 0 && product.colors[prevUi.selColorIdx]) {
+                selColorIdx = prevUi.selColorIdx;
+            } else if (hasExplicitColorParam) {
                 selColorIdx = Number(colorParam);
             } else {
                 selColorIdx = Math.max(0, product.colors.findIndex(c => c.inStock !== false));
             }
         }
-        let galleryFilterByColor = hasExplicitColorParam;
-        let selSizeIdx = product.sizes.length ? Math.max(0, product.sizes.findIndex(s => s.inStock !== false)) : -1;
+        let galleryFilterByColor = prevUi ? Boolean(prevUi.galleryFilterByColor) : hasExplicitColorParam;
+        let selSizeIdx = product.sizes.length
+            ? ((prevUi && prevUi.selSizeIdx >= 0 && product.sizes[prevUi.selSizeIdx]) ? prevUi.selSizeIdx : Math.max(0, product.sizes.findIndex(s => s.inStock !== false)))
+            : -1;
+        state.detailUi = { id: String(product.id), selColorIdx, selSizeIdx, galleryFilterByColor };
         let currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
 
         const getColorGalleryImages = (c) => {
@@ -1259,6 +1279,7 @@
             </div>`;
 
         function syncProductDetailUI(opts) {
+            state.detailUi = { id: String(product.id), selColorIdx, selSizeIdx, galleryFilterByColor };
             currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
             const mainImgEl = document.getElementById('kael-pd-main-img');
             const desiredMainSrc = (opts && opts.customMainImg) ? opts.customMainImg : currentState.image;
@@ -1872,6 +1893,175 @@
         renderCartPage();
     }
 
+    function expandCatalogEntry(key, raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const mainImg = String(raw.image || '');
+        const rawCols = Array.isArray(raw.colors) ? raw.colors : (raw.colors && typeof raw.colors === 'object' ? Object.values(raw.colors) : []);
+        const resolvedCols = rawCols.map(c => {
+            if (!c || typeof c !== 'object') return c;
+            let img = String(c.image || '');
+            if (img === '@main') img = mainImg;
+            return { ...c, image: img, images: img ? [img] : [] };
+        });
+        resolvedCols.forEach(c => {
+            if (c && typeof c.image === 'string' && c.image.startsWith('@c:')) {
+                const refIdx = parseInt(c.image.slice(3), 10);
+                const refImg = (resolvedCols[refIdx] && resolvedCols[refIdx].image) || '';
+                c.image = refImg;
+                c.images = refImg ? [refImg] : [];
+            }
+        });
+        return normalizeProduct({
+            ...raw,
+            dbKey: raw.dbKey || key,
+            _isCatalogStub: true,
+            colors: resolvedCols,
+            gallery: mainImg ? [mainImg] : []
+        }, key);
+    }
+
+    function toCompactCatalogCache(list) {
+        return (Array.isArray(list) ? list : []).map(p => {
+            if (!p) return null;
+            const mainImg = p.image || '';
+            const cols = (Array.isArray(p.colors) ? p.colors : []).map((c, ci) => {
+                const cImg = (c && c.image) || '';
+                let refImg = cImg;
+                if (cImg && cImg === mainImg) refImg = '@main';
+                else if (cImg) {
+                    const prevIdx = (p.colors || []).findIndex((pc, pi) => pi < ci && pc && pc.image === cImg);
+                    if (prevIdx >= 0) refImg = '@c:' + prevIdx;
+                }
+                return { name: c.name, hex: c.hex, price: c.price || null, stockQty: c.stockQty || 0, inStock: c.inStock !== false, image: refImg };
+            });
+            return {
+                id: p.id,
+                dbKey: p.dbKey || p.id,
+                name: p.name,
+                sku: p.sku || '',
+                excerpt: p.excerpt || '',
+                price: p.price,
+                compareAtPrice: p.compareAtPrice || null,
+                image: mainImg,
+                colors: cols,
+                sizes: p.sizes || [],
+                categories: p.categories || [],
+                inStock: p.inStock !== false,
+                stockQty: p.stockQty,
+                salesCount: p.salesCount || 0,
+                isNew: Boolean(p.isNew),
+                isFeatured: Boolean(p.isFeatured),
+                onSale: Boolean(p.onSale),
+                badge: p.badge || '',
+                createdAt: p.createdAt || 0
+            };
+        }).filter(Boolean);
+    }
+
+    function openStoreIdb() {
+        return new Promise((resolve, reject) => {
+            if (typeof indexedDB === 'undefined') return reject(new Error('no-idb'));
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function readCatalogFromIdb() {
+        try {
+            const db = await openStoreIdb();
+            return await new Promise((resolve) => {
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get('catalog_v2');
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) { return null; }
+    }
+
+    async function saveCatalogCache(list) {
+        const compact = toCompactCatalogCache(list);
+        try {
+            const json = JSON.stringify(compact);
+            if (json.length < 2400000) {
+                localStorage.setItem(CACHE_KEY, json);
+            } else {
+                localStorage.removeItem(CACHE_KEY);
+            }
+        } catch (e) {
+            try { localStorage.removeItem(CACHE_KEY); } catch (err) {}
+        }
+        try {
+            const db = await openStoreIdb();
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(compact, 'catalog_v2');
+        } catch (e) {}
+    }
+
+    function renderSkeletonPlaceholders() {
+        const makeSkeleton = (count) => Array.from({ length: count }).map(() => `
+            <div class="kael-skeleton-card">
+                <div class="kael-skeleton-box" style="height:210px;width:100%;"></div>
+                <div class="kael-skeleton-box" style="height:12px;width:45%;"></div>
+                <div class="kael-skeleton-box" style="height:18px;width:85%;"></div>
+                <div class="kael-skeleton-box" style="height:16px;width:40%;"></div>
+                <div class="kael-skeleton-box" style="height:36px;width:100%;border-radius:25px;"></div>
+            </div>`).join('');
+
+        ['kael-new-arrivals', 'kael-best-sellers', 'kael-sale-products', 'kael-all-products', 'kael-shop-grid', 'kael-offers-grid'].forEach(gid => {
+            const el = document.getElementById(gid);
+            if (el && !el.children.length) el.innerHTML = makeSkeleton(gid.includes('shop') || gid.includes('offers') ? 8 : 4);
+        });
+    }
+
+    function applyCatalogIndexMap(catalogMap) {
+        if (!catalogMap || typeof catalogMap !== 'object') return false;
+        const fullById = new Map();
+        state.products.forEach(p => {
+            if (p && !p._isCatalogStub) fullById.set(String(p.id), p);
+        });
+        const nextList = Object.entries(catalogMap)
+            .map(([k, raw]) => {
+                const stub = expandCatalogEntry(k, raw);
+                if (!stub) return null;
+                return fullById.get(String(stub.id)) || stub;
+            })
+            .filter(Boolean);
+        if (!nextList.length) return false;
+        state.products = nextList;
+        state.usingCatalogIndex = true;
+        state.loaded = true;
+        state.source = 'firebase-catalog';
+        renderAllPageViews();
+        saveCatalogCache(nextList);
+        return true;
+    }
+
+    async function loadSingleProductDetail(id, dbKey) {
+        const targetId = String(id || '').trim();
+        if (!targetId) return;
+        const keyToFetch = String(dbKey || targetId).trim();
+        state.fetchedDetailIds.add(targetId);
+        try {
+            const resp = await fetch(`${RTDB_BASE}/products/${encodeURIComponent(keyToFetch)}.json`);
+            if (!resp.ok) return;
+            const raw = await resp.json();
+            if (!raw || typeof raw !== 'object') return;
+            const full = normalizeProduct(raw, keyToFetch);
+            if (!full) return;
+            full._isCatalogStub = false;
+            const idx = state.products.findIndex(p => String(p.id) === String(full.id));
+            if (idx >= 0) state.products[idx] = full;
+            else state.products.push(full);
+            state.loaded = true;
+            renderProductPage();
+        } catch (e) {}
+    }
+
     async function fetchReflowFallback() {
         const pid = (typeof LylixConfig !== 'undefined' && LylixConfig.reflowProjectID) || '1911270116';
         try {
@@ -1881,14 +2071,17 @@
             const normalized = rawList.map(r => normalizeProduct(r)).filter(Boolean);
             if (normalized.length) {
                 state.products = normalized;
+                state.loaded = true;
                 state.source = 'reflow-fallback';
-                try { localStorage.setItem(CACHE_KEY, JSON.stringify(normalized)); } catch (cacheErr) {}
+                saveCatalogCache(normalized);
             }
         } catch (e) {}
         renderAllPageViews();
     }
 
     async function initDataLayer() {
+        try { localStorage.removeItem(LEGACY_CACHE_KEY); } catch (e) {}
+
         try {
             const savedSec = JSON.parse(localStorage.getItem(HOME_SECTIONS_KEY));
             if (savedSec && typeof savedSec === 'object') {
@@ -1898,13 +2091,85 @@
             }
         } catch (e) {}
 
+        let hydratedFromCache = false;
         try {
             const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
             if (Array.isArray(cached) && cached.length) {
-                state.products = cached.map(p => normalizeProduct(p, p && p.id)).filter(Boolean);
-                if (state.products.length) renderAllPageViews();
+                state.products = cached.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean);
+                if (state.products.length) {
+                    hydratedFromCache = true;
+                    state.loaded = true;
+                    renderAllPageViews();
+                }
             }
         } catch (e) {}
+
+        if (!hydratedFromCache) {
+            renderSkeletonPlaceholders();
+            readCatalogFromIdb().then(idbList => {
+                if (!state.loaded && Array.isArray(idbList) && idbList.length) {
+                    state.products = idbList.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean);
+                    if (state.products.length) {
+                        hydratedFromCache = true;
+                        state.loaded = true;
+                        renderAllPageViews();
+                    }
+                }
+            });
+        }
+
+        // On product.html, start fetching the single product immediately at t=0ms
+        const pdWrap = document.getElementById('kael-product-detail');
+        if (pdWrap) {
+            const pdId = new URLSearchParams(window.location.search).get('id');
+            if (pdId) loadSingleProductDetail(pdId, pdId);
+        }
+
+        // Fast REST fetch of store_settings (contains homeSectionOrder + lightweight catalogIndex)
+        let fastSettingsApplied = false;
+        try {
+            const sResp = await fetch(`${RTDB_BASE}/store_settings.json`);
+            if (sResp.ok) {
+                const sv = await sResp.json();
+                if (sv && typeof sv === 'object') {
+                    if (sv.transferPhone) state.storeSettings.transferPhone = sv.transferPhone;
+                    if (sv.homeSectionOrder || sv.homeSectionHidden) {
+                        state.storeSettings.homeSectionOrder = normalizeHomeSectionOrder(sv.homeSectionOrder);
+                        state.storeSettings.homeSectionHidden = (sv.homeSectionHidden && typeof sv.homeSectionHidden === 'object') ? sv.homeSectionHidden : {};
+                        applyHomeSectionOrder();
+                        try {
+                            localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify({
+                                order: state.storeSettings.homeSectionOrder,
+                                hidden: state.storeSettings.homeSectionHidden
+                            }));
+                        } catch (err) {}
+                    }
+                    if (sv.catalogIndex && applyCatalogIndexMap(sv.catalogIndex)) {
+                        fastSettingsApplied = true;
+                    }
+                }
+            }
+        } catch (e) {}
+
+        // If catalogIndex is not yet generated in DB, fetch /products.json via fast REST directly without waiting for Firebase SDK
+        if (!fastSettingsApplied) {
+            try {
+                const pResp = await fetch(`${RTDB_BASE}/products.json`);
+                if (pResp.ok) {
+                    const val = await pResp.json();
+                    if (val && typeof val === 'object') {
+                        const list = Object.entries(val).map(([k, v]) => normalizeProduct(v, k)).filter(Boolean);
+                        if (list.length) {
+                            state.products = list;
+                            state.loaded = true;
+                            state.source = 'firebase-rest';
+                            renderAllPageViews();
+                            saveCatalogCache(list);
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
 
         try {
             const fa = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
@@ -1942,29 +2207,37 @@
                         }));
                     } catch (err) {}
                 }
+                if (v && v.catalogIndex) {
+                    applyCatalogIndexMap(v.catalogIndex);
+                }
                 if (document.getElementById('kael-cart-app')) renderCartPage();
             }, () => {});
 
-            fd.onValue(fd.ref(db, 'products'), snap => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    const list = Object.entries(val)
-                        .map(([k, v]) => normalizeProduct(v, k))
-                        .filter(Boolean);
-                    if (list.length) {
-                        state.products = list;
-                        state.source = 'firebase';
-                        renderAllPageViews();
-                        try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (cacheErr) {}
-                        return;
+            // Only attach heavy full /products listener if lightweight catalogIndex isn't available yet
+            if (!state.usingCatalogIndex) {
+                fd.onValue(fd.ref(db, 'products'), snap => {
+                    if (state.usingCatalogIndex) return;
+                    const val = snap.val();
+                    if (val && typeof val === 'object') {
+                        const list = Object.entries(val)
+                            .map(([k, v]) => normalizeProduct(v, k))
+                            .filter(Boolean);
+                        if (list.length) {
+                            state.products = list;
+                            state.loaded = true;
+                            state.source = 'firebase';
+                            renderAllPageViews();
+                            saveCatalogCache(list);
+                            return;
+                        }
                     }
-                }
-                fetchReflowFallback();
-            }, () => {
-                fetchReflowFallback();
-            });
+                    if (!state.loaded) fetchReflowFallback();
+                }, () => {
+                    if (!state.loaded) fetchReflowFallback();
+                });
+            }
         } catch (e) {
-            fetchReflowFallback();
+            if (!state.loaded) fetchReflowFallback();
         }
     }
 

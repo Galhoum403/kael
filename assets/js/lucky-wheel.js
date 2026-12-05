@@ -396,18 +396,61 @@
         }
     }
 
-    // ===== FIREBASE =====
+    // ===== FIREBASE + INSTANT CACHE =====
+    var WHEEL_CACHE_KEY = 'kael_wheel_cache_v1';
+    var lastWheelHash = '';
+    function applyWheelData(list) {
+        var clean = Array.isArray(list) ? list.filter(Boolean) : (list && typeof list === 'object' ? Object.values(list).filter(Boolean) : []);
+        if (!clean.length) return;
+        var h = JSON.stringify(clean);
+        if (h === lastWheelHash) return;
+        lastWheelHash = h;
+        wheelProducts = clean;
+        buildIdleStrip(wheelProducts);
+        updateSpinsUI();
+    }
+
     function loadFromFirebase() {
+        var hasCached = false;
+        try {
+            var cached = JSON.parse(localStorage.getItem(WHEEL_CACHE_KEY));
+            if (Array.isArray(cached) && cached.length) {
+                hasCached = true;
+                applyWheelData(cached);
+            }
+        } catch (e) {}
+
+        fetch('https://kael-85f70-default-rtdb.firebaseio.com/lucky_wheel.json')
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(d) {
+                var clean = Array.isArray(d) ? d.filter(Boolean) : (d && typeof d === 'object' ? Object.values(d).filter(Boolean) : []);
+                if (clean.length) {
+                    applyWheelData(clean);
+                    try { localStorage.setItem(WHEEL_CACHE_KEY, JSON.stringify(clean)); } catch (err) {}
+                } else if (!hasCached) {
+                    applyWheelData(defaultProducts);
+                }
+            })
+            .catch(function() {
+                if (!hasCached) applyWheelData(defaultProducts);
+            });
+
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js').then(function(fa) {
             import('https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js').then(function(fd) {
                 var cfg = { apiKey:"AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE", databaseURL:"https://kael-85f70-default-rtdb.firebaseio.com", projectId:"kael-85f70" };
                 var app; try { app = fa.initializeApp(cfg, 'wr'); } catch(e) { app = fa.getApp('wr'); }
                 fd.onValue(fd.ref(fd.getDatabase(app), 'lucky_wheel'), function(snap) {
-                    var d = snap.val(); wheelProducts = (d && d.length > 0) ? d : defaultProducts;
-                    buildIdleStrip(wheelProducts); updateSpinsUI();
+                    var d = snap.val();
+                    var clean = Array.isArray(d) ? d.filter(Boolean) : (d && typeof d === 'object' ? Object.values(d).filter(Boolean) : []);
+                    if (clean.length) {
+                        applyWheelData(clean);
+                        try { localStorage.setItem(WHEEL_CACHE_KEY, JSON.stringify(clean)); } catch (err) {}
+                    } else if (!hasCached && !wheelProducts.length) {
+                        applyWheelData(defaultProducts);
+                    }
                 });
             });
-        }).catch(function() { wheelProducts = defaultProducts; buildIdleStrip(wheelProducts); updateSpinsUI(); });
+        }).catch(function() { if (!hasCached && !wheelProducts.length) applyWheelData(defaultProducts); });
     }
 
     // ===== INIT =====
