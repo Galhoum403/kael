@@ -1205,6 +1205,10 @@
                                         <label class="form-check-label fw-bold small" for="prod-instock">متاح للبيع</label>
                                     </div>
                                     <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="prod-show-stock" checked>
+                                        <label class="form-check-label fw-bold small" for="prod-show-stock">إظهار عدد القطع المتبقية للعملاء</label>
+                                    </div>
+                                    <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" id="prod-isnew">
                                         <label class="form-check-label fw-bold small" for="prod-isnew">وصل حديثاً</label>
                                     </div>
@@ -2743,6 +2747,7 @@
             document.getElementById('prod-compare-price').value = isEdit && prod.compareAtPrice ? prod.compareAtPrice : '';
             document.getElementById('prod-stock-qty').value = isEdit && prod.stockQty != null ? prod.stockQty : 10;
             document.getElementById('prod-instock').checked = isEdit ? (prod.inStock !== false) : true;
+            document.getElementById('prod-show-stock').checked = isEdit ? (prod.showStockCount !== false) : true;
             document.getElementById('prod-isnew').checked = isEdit ? Boolean(prod.isNew) : true;
             document.getElementById('prod-isfeatured').checked = isEdit ? Boolean(prod.isFeatured) : false;
             document.getElementById('prod-onsale').checked = isEdit ? Boolean(prod.onSale) : false;
@@ -2970,6 +2975,7 @@
                 compareAtPrice: compareAtPrice,
                 stockQty: isNaN(stockQty) ? 10 : stockQty,
                 inStock: document.getElementById('prod-instock').checked,
+                showStockCount: document.getElementById('prod-show-stock').checked,
                 isNew: document.getElementById('prod-isnew').checked,
                 isFeatured: document.getElementById('prod-isfeatured').checked,
                 onSale: document.getElementById('prod-onsale').checked || Boolean(compareAtPrice),
@@ -3394,6 +3400,7 @@
                     compareAtPrice,
                     stockQty,
                     inStock,
+                    showStockCount: targetExisting ? (targetExisting.showStockCount !== false) : true,
                     isNew: targetExisting ? Boolean(targetExisting.isNew) : true,
                     isFeatured: targetExisting ? Boolean(targetExisting.isFeatured) : false,
                     onSale: targetExisting ? (Boolean(targetExisting.onSale) || Boolean(compareAtPrice)) : Boolean(compareAtPrice),
@@ -4895,6 +4902,7 @@
                         p.compareAtPrice || 0,
                         p.stockQty ?? '',
                         p.inStock !== false ? 1 : 0,
+                        p.showStockCount !== false ? 1 : 0,
                         p.isHidden ? 1 : 0,
                         p.isNew ? 1 : 0,
                         p.isFeatured ? 1 : 0,
@@ -4983,6 +4991,7 @@
                     compareAtPrice: Number(p.compareAtPrice) > Number(p.price) ? Number(p.compareAtPrice) : null,
                     stockQty: (p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '') ? Number(p.stockQty) : 10,
                     inStock: p.inStock !== false,
+                    showStockCount: p.showStockCount !== false,
                     isNew: Boolean(p.isNew),
                     isFeatured: Boolean(p.isFeatured),
                     onSale: Boolean(p.onSale),

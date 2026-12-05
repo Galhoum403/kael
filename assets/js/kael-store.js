@@ -400,6 +400,7 @@
             sizes: sizes,
             categories: cats,
             inStock: inStock,
+            showStockCount: raw.showStockCount !== false,
             stockQty: raw.stockQty !== undefined && raw.stockQty !== '' ? Number(raw.stockQty) : null,
             salesCount: salesCount,
             isNew: isNew,
@@ -713,7 +714,7 @@
                 ${product.colors.map((c, idx) => `
                     <button type="button" class="kael-swatch-dot ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                         data-color-idx="${idx}"
-                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر (0)' : ` (متاح: ${c.stockQty})`}"
+                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (product.showStockCount !== false ? ` (متبقي: ${c.stockQty})` : '')}"
                         style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                 `).join('')}
             </div>` : '';
@@ -723,7 +724,7 @@
                 ${product.sizes.map((s, idx) => `
                     <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                         data-size-idx="${idx}"
-                        ${s.inStock === false ? 'disabled title="غير متوفر (0)"' : `title="متاح: ${s.stockQty}"`}>${escapeHtml(s.name)}</button>
+                        ${s.inStock === false ? 'disabled title="غير متوفر"' : (product.showStockCount !== false ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>${escapeHtml(s.name)}</button>
                 `).join('')}
             </div>` : '';
 
@@ -1273,10 +1274,11 @@
         const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'هدايا Kael';
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
 
+        const showStockCount = product.showStockCount !== false;
         const colorsSelectorHtml = product.colors.length ? `
             <div class="kael-variant-block">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong> <small id="pd-selected-color-qty" class="${currentState.activeColor && currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeColor ? (currentState.activeColor.inStock !== false ? `(متوفر: ${currentState.activeColor.stockQty})` : '(غير متوفر)') : ''}</small></span>
+                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong> <small id="pd-selected-color-qty" class="${currentState.activeColor && currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeColor ? (currentState.activeColor.inStock !== false ? (showStockCount ? `(متبقي: ${currentState.activeColor.stockQty})` : '(متوفر)') : '(غير متوفر)') : ''}</small></span>
                     <small class="text-muted">${product.colors.filter(c => c.inStock !== false).length} من ${product.colors.length} ألوان متوفرة</small>
                 </div>
                 <div class="kael-pd-swatches">
@@ -1284,7 +1286,7 @@
                         <button type="button"
                             class="kael-pd-swatch-btn ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                             data-color-idx="${idx}"
-                            title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر (0)' : ` (متوفر: ${c.stockQty})`}"
+                            title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (showStockCount ? ` (متبقي: ${c.stockQty})` : '')}"
                             style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                     `).join('')}
                 </div>
@@ -1293,7 +1295,7 @@
         const sizesSelectorHtml = product.sizes.length ? `
             <div class="kael-variant-block">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong> <small id="pd-selected-size-qty" class="${currentState.activeSize && currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeSize ? (currentState.activeSize.inStock !== false ? `(متوفر: ${currentState.activeSize.stockQty})` : '(غير متوفر)') : ''}</small></span>
+                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong> <small id="pd-selected-size-qty" class="${currentState.activeSize && currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeSize ? (currentState.activeSize.inStock !== false ? (showStockCount ? `(متبقي: ${currentState.activeSize.stockQty})` : '(متوفر)') : '(غير متوفر)') : ''}</small></span>
                     <small class="text-muted">${product.sizes.filter(s => s.inStock !== false).length} من ${product.sizes.length} مقاسات متوفرة</small>
                 </div>
                 <div class="kael-pd-sizes">
@@ -1301,7 +1303,7 @@
                         <button type="button"
                             class="kael-pd-size-btn ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                             data-size-idx="${idx}"
-                            ${s.inStock === false ? 'disabled title="غير متوفر (0)"' : `title="متوفر: ${s.stockQty}"`}>
+                            ${s.inStock === false ? 'disabled title="غير متوفر"' : (showStockCount ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>
                             ${escapeHtml(s.name)}${s.price > 0 ? ` <small class="opacity-75">(${formatPrice(s.price)})</small>` : ''}
                         </button>
                     `).join('')}
@@ -1333,8 +1335,8 @@
                     <div class="mb-3">
                         <span id="kael-pd-stock-status">
                             ${currentState.inStock
-                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${currentState.maxQty !== null ? ` (${currentState.maxQty} قطعة متاحة)` : ''}</span>`
-                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار (0)</span>`}
+                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${(showStockCount && currentState.maxQty !== null) ? ` (متبقي ${currentState.maxQty} قطعة)` : ''}</span>`
+                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`}
                         </span>
                         ${product.sku ? `<span class="text-muted me-3" style="font-size:13px;">كود المنتج: ${escapeHtml(product.sku)}</span>` : ''}
                     </div>
@@ -1394,7 +1396,7 @@
             const colorQtyEl = document.getElementById('pd-selected-color-qty');
             if (colorQtyEl && currentState.activeColor) {
                 colorQtyEl.textContent = currentState.activeColor.inStock !== false
-                    ? `(متوفر: ${currentState.activeColor.stockQty})`
+                    ? (showStockCount ? `(متبقي: ${currentState.activeColor.stockQty})` : '(متوفر)')
                     : '(غير متوفر)';
                 colorQtyEl.className = `${currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
             }
@@ -1404,7 +1406,7 @@
             const sizeQtyEl = document.getElementById('pd-selected-size-qty');
             if (sizeQtyEl && currentState.activeSize) {
                 sizeQtyEl.textContent = currentState.activeSize.inStock !== false
-                    ? `(متوفر: ${currentState.activeSize.stockQty})`
+                    ? (showStockCount ? `(متبقي: ${currentState.activeSize.stockQty})` : '(متوفر)')
                     : '(غير متوفر)';
                 sizeQtyEl.className = `${currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
             }
@@ -1439,8 +1441,8 @@
             const stockEl = document.getElementById('kael-pd-stock-status');
             if (stockEl) {
                 stockEl.innerHTML = currentState.inStock
-                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${currentState.maxQty !== null ? ` (${currentState.maxQty} قطعة متاحة)` : ''}</span>`
-                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار (0)</span>`;
+                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${(showStockCount && currentState.maxQty !== null) ? ` (متبقي ${currentState.maxQty} قطعة)` : ''}</span>`
+                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`;
             }
 
             if (currentState.maxQty !== null && currentState.maxQty > 0 && qty > currentState.maxQty) {
@@ -2250,6 +2252,7 @@
                 sizes: p.sizes || [],
                 categories: p.categories || [],
                 inStock: p.inStock !== false,
+                showStockCount: p.showStockCount !== false,
                 stockQty: p.stockQty,
                 salesCount: p.salesCount || 0,
                 isNew: Boolean(p.isNew),
