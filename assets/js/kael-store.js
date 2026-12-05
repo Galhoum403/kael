@@ -10,6 +10,8 @@
     const PKG_KEY = 'kael_packaging_selection';
     const PROMO_KEY = 'kael_applied_promo';
     const CACHE_KEY = 'kael_products_cache_v1';
+    const HOME_SECTIONS_KEY = 'kael_home_sections_v1';
+    const DEFAULT_HOME_SECTION_ORDER = ['new', 'wheel', 'bestsellers', 'sale', 'all'];
 
     const FIREBASE_CFG = {
         apiKey: 'AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE',
@@ -25,7 +27,9 @@
         wheelPrizes: [],
         wheelPrizesLoaded: false,
         storeSettings: {
-            transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '0111 311 9058'
+            transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '0111 311 9058',
+            homeSectionOrder: DEFAULT_HOME_SECTION_ORDER.slice(),
+            homeSectionHidden: {}
         },
         loaded: false,
         source: 'init',
@@ -822,8 +826,54 @@
         }
     }
 
+    function normalizeHomeSectionOrder(rawOrder) {
+        const list = Array.isArray(rawOrder)
+            ? rawOrder
+            : (rawOrder && typeof rawOrder === 'object' ? Object.values(rawOrder) : []);
+        const clean = [];
+        list.forEach(k => {
+            const key = String(k || '').trim();
+            if (DEFAULT_HOME_SECTION_ORDER.includes(key) && !clean.includes(key)) clean.push(key);
+        });
+        DEFAULT_HOME_SECTION_ORDER.forEach(k => {
+            if (!clean.includes(k)) clean.push(k);
+        });
+        return clean;
+    }
+
+    function applyHomeSectionOrder() {
+        const host = document.getElementById('kael-home-sections-host');
+        if (!host) return;
+        const order = normalizeHomeSectionOrder(state.storeSettings.homeSectionOrder);
+        const hiddenMap = state.storeSettings.homeSectionHidden && typeof state.storeSettings.homeSectionHidden === 'object'
+            ? state.storeSettings.homeSectionHidden
+            : {};
+        let changed = false;
+        const currentOrder = Array.from(host.children)
+            .map(el => el.getAttribute('data-home-section'))
+            .filter(Boolean);
+        const orderMismatch = currentOrder.length !== order.length || order.some((k, idx) => currentOrder[idx] !== k);
+        order.forEach(key => {
+            const el = host.querySelector(`[data-home-section="${key}"]`);
+            if (!el) return;
+            const shouldHide = Boolean(hiddenMap[key]);
+            if (el.classList.contains('d-none') !== shouldHide) {
+                el.classList.toggle('d-none', shouldHide);
+                changed = true;
+            }
+            if (orderMismatch) {
+                host.appendChild(el);
+                changed = true;
+            }
+        });
+        if (changed && window.AOS && typeof window.AOS.refresh === 'function') {
+            window.AOS.refresh();
+        }
+    }
+
     // ========== PAGE RENDERERS ==========
     function renderHomeSections() {
+        applyHomeSectionOrder();
         const newEl = document.getElementById('kael-new-arrivals');
         const bestEl = document.getElementById('kael-best-sellers');
         const saleEl = document.getElementById('kael-sale-products');
@@ -1840,6 +1890,15 @@
 
     async function initDataLayer() {
         try {
+            const savedSec = JSON.parse(localStorage.getItem(HOME_SECTIONS_KEY));
+            if (savedSec && typeof savedSec === 'object') {
+                state.storeSettings.homeSectionOrder = normalizeHomeSectionOrder(savedSec.order);
+                state.storeSettings.homeSectionHidden = (savedSec.hidden && typeof savedSec.hidden === 'object') ? savedSec.hidden : {};
+                applyHomeSectionOrder();
+            }
+        } catch (e) {}
+
+        try {
             const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
             if (Array.isArray(cached) && cached.length) {
                 state.products = cached.map(p => normalizeProduct(p, p && p.id)).filter(Boolean);
@@ -1872,6 +1931,17 @@
             fd.onValue(fd.ref(db, 'store_settings'), snap => {
                 const v = snap.val();
                 if (v && v.transferPhone) state.storeSettings.transferPhone = v.transferPhone;
+                if (v && (v.homeSectionOrder || v.homeSectionHidden)) {
+                    state.storeSettings.homeSectionOrder = normalizeHomeSectionOrder(v.homeSectionOrder);
+                    state.storeSettings.homeSectionHidden = (v.homeSectionHidden && typeof v.homeSectionHidden === 'object') ? v.homeSectionHidden : {};
+                    applyHomeSectionOrder();
+                    try {
+                        localStorage.setItem(HOME_SECTIONS_KEY, JSON.stringify({
+                            order: state.storeSettings.homeSectionOrder,
+                            hidden: state.storeSettings.homeSectionHidden
+                        }));
+                    } catch (err) {}
+                }
                 if (document.getElementById('kael-cart-app')) renderCartPage();
             }, () => {});
 

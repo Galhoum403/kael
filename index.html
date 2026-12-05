@@ -480,7 +480,10 @@
 
         </div>
     </div>
-    <div class="section" dir="rtl" data-aos="fade-up">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js" integrity="sha384-YGnnOBKslPJVs35GG0TtAZ4uO7BHpHlqJhs0XK3k6cuVb6EBtl+8xcvIIOKV5wB+" crossorigin="anonymous"></script>
+    <div id="kael-home-sections-host">
+    <div class="section" dir="rtl" data-aos="fade-up" data-home-section="new">
         <div class="container">
             <div class="row">
                 <div class="col-md-12">
@@ -495,10 +498,8 @@
             </div>
         </div>
     </div>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.8.1/slick.min.js" integrity="sha384-YGnnOBKslPJVs35GG0TtAZ4uO7BHpHlqJhs0XK3k6cuVb6EBtl+8xcvIIOKV5wB+" crossorigin="anonymous"></script>
     <!-- 🎰 Lucky Wheel Section -->
-    <div class="lucky-wheel-section" dir="rtl" data-aos="fade-up">
+    <div class="lucky-wheel-section" dir="rtl" data-aos="fade-up" data-home-section="wheel">
         <div class="container">
             <div class="wheel-title">
                 <h2>🎰 جرّب حظك واربح <span>خصم فوري!</span></h2>
@@ -520,6 +521,39 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <div class="section" dir="rtl" data-aos="fade-up" data-home-section="bestsellers">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="section-title d-flex justify-content-between align-items-center" style="text-align: right;">
+                    <h3 class="title mb-0">الأكثر مبيعاً</h3>
+                    <a id="kael-best-more-btn" href="shop.html?section=bestsellers" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
+                </div>
+            </div>
+            <div class="col-md-12">
+                <div id="kael-best-sellers" class="kael-products-grid"></div>
+            </div>
+        </div>
+    </div>
+</div>
+    <div class="container mb-5" dir="rtl" data-aos="fade-up" data-home-section="sale">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-tags ms-2" style="color: var(--kael-gold, #C5A059);"></i> عروض وخصومات مميزة</h4>
+            <a id="kael-sale-more-btn" href="shop.html?section=sale" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div id="kael-sale-products" class="kael-products-grid"></div>
+    </div>
+
+    <!-- All Products Preview Section -->
+    <div class="container mb-5 pb-3" dir="rtl" data-aos="fade-up" data-home-section="all">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-th-large ms-2" style="color: var(--kael-gold, #C5A059);"></i> جميع المنتجات</h4>
+            <a id="kael-all-more-btn" href="shop.html" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div id="kael-all-products" class="kael-products-grid"></div>
+    </div>
     </div>
 
     <!-- Win Popup -->
@@ -550,38 +584,6 @@
                 </a>
             </div>
         </div>
-    </div>
-
-    <div class="section" dir="rtl" data-aos="fade-up">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <div class="section-title d-flex justify-content-between align-items-center" style="text-align: right;">
-                    <h3 class="title mb-0">الأكثر مبيعاً</h3>
-                    <a id="kael-best-more-btn" href="shop.html?section=bestsellers" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
-                </div>
-            </div>
-            <div class="col-md-12">
-                <div id="kael-best-sellers" class="kael-products-grid"></div>
-            </div>
-        </div>
-    </div>
-</div>
-    <div class="container mb-5" dir="rtl" data-aos="fade-up">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-tags ms-2" style="color: var(--kael-gold, #C5A059);"></i> عروض وخصومات مميزة</h4>
-            <a id="kael-sale-more-btn" href="shop.html?section=sale" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
-        </div>
-        <div id="kael-sale-products" class="kael-products-grid"></div>
-    </div>
-
-    <!-- All Products Preview Section -->
-    <div class="container mb-5 pb-3" dir="rtl" data-aos="fade-up">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="fw-bold mb-0" style="color: var(--kael-green-dark, #103C2B);"><i class="fas fa-th-large ms-2" style="color: var(--kael-gold, #C5A059);"></i> جميع المنتجات</h4>
-            <a id="kael-all-more-btn" href="shop.html" class="kael-view-more-btn d-none">عرض المزيد <i class="fas fa-arrow-left"></i></a>
-        </div>
-        <div id="kael-all-products" class="kael-products-grid"></div>
     </div>
 
     <!-- Premium Footer -->
@@ -878,7 +880,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js"></script>
-    <script src="assets/js/kael-store.js?v=20261202"></script>
+    <script src="assets/js/kael-store.js?v=20261205"></script>
     <script src="assets/js/lucky-wheel.js"></script>
     <script>
         (function () {
