@@ -1777,12 +1777,10 @@
         const { cart, subtotal, pkgPrice, promo, discountAmount, total } = pricing;
         const shipCfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
         const enabledGovs = (shipCfg.governorates || []).filter(g => g && g.enabled !== false);
-        const isFreeNow = shipCfg.shippingEnabled && shipCfg.freeShippingThreshold > 0 && subtotal >= shipCfg.freeShippingThreshold;
         const govOptionsHtml = ['<option value="">اختر المحافظة...</option>']
             .concat(enabledGovs.map(g => {
-                const feeLabel = !shipCfg.shippingEnabled ? '' : (isFreeNow ? ' — شحن مجاني' : ` — ${formatPrice(g.fee)}`);
                 const sel = (initialCity && initialCity === g.name) ? ' selected' : '';
-                return `<option value="${escapeHtml(g.name)}"${sel}>${escapeHtml(g.name)}${feeLabel}</option>`;
+                return `<option value="${escapeHtml(g.name)}"${sel}>${escapeHtml(g.name)}</option>`;
             }))
             .join('');
 
