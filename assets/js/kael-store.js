@@ -202,7 +202,7 @@
                 images: imgs,
                 price: cPrice > 0 ? cPrice : 0,
                 stockQty,
-                inStock: c.inStock !== false && stockQty > 0
+                inStock: c.inStock !== false
             };
         }).filter(Boolean);
     }
@@ -223,7 +223,7 @@
                 name,
                 price: sPrice > 0 ? sPrice : 0,
                 stockQty,
-                inStock: s.inStock !== false && stockQty > 0
+                inStock: s.inStock !== false
             };
         }).filter(Boolean);
     }
@@ -243,17 +243,16 @@
         const prodQty = (product.stockQty !== undefined && product.stockQty !== null && product.stockQty !== '')
             ? Math.max(0, Number(product.stockQty) || 0)
             : null;
-        const colorQty = activeColor ? (activeColor.inStock !== false ? parseStockQty(activeColor.stockQty) : 0) : null;
-        const sizeQty = activeSize ? (activeSize.inStock !== false ? parseStockQty(activeSize.stockQty) : 0) : null;
+        const colorQty = activeColor ? parseStockQty(activeColor.stockQty) : null;
+        const sizeQty = activeSize ? parseStockQty(activeSize.stockQty) : null;
 
         const variantLimits = [colorQty, sizeQty].filter(v => v !== null);
         let maxQty = variantLimits.length ? Math.min(...variantLimits) : prodQty;
         if (prodQty !== null && prodQty <= 0) maxQty = 0;
 
         const variantInStock = Boolean(product.inStock) &&
-            (prodQty === null || prodQty > 0) &&
-            (!activeColor || (activeColor.inStock !== false && colorQty > 0)) &&
-            (!activeSize || (activeSize.inStock !== false && sizeQty > 0));
+            (!activeColor || activeColor.inStock !== false) &&
+            (!activeSize || activeSize.inStock !== false);
 
         return {
             activeColor,
@@ -374,7 +373,7 @@
 
         const inStock = isReflow
             ? raw.in_stock !== false
-            : raw.inStock !== false && (raw.stockQty === undefined || raw.stockQty === '' || Number(raw.stockQty) > 0);
+            : raw.inStock !== false;
 
         const discountPct = calcDiscount(price, compareAt);
         const createdAt = Number(raw.createdAt) || 0;
@@ -456,10 +455,10 @@
         let maxAllowed = limits.length ? Math.min(...limits) : prodQty;
         if (prodQty !== null && prodQty <= 0) maxAllowed = 0;
 
-        if ((colorObj && (colorObj.inStock === false || colorQty <= 0)) ||
-            (sizeObj && (sizeObj.inStock === false || sizeQty <= 0)) ||
-            (maxAllowed !== null && maxAllowed <= 0)) {
-            showToast('هذا الخيار غير متوفر حالياً (المخزون 0)', 'warning');
+        if (product.inStock === false ||
+            (colorObj && colorObj.inStock === false) ||
+            (sizeObj && sizeObj.inStock === false)) {
+            showToast('هذا الخيار غير متوفر حالياً (نفد من المخزون)', 'warning');
             return;
         }
 
@@ -1597,7 +1596,9 @@
 
             if (cleanItem.wheelDeal) {
                 cleanItem.qty = 1;
-                if (liveProd && (liveProd.inStock === false || resolveVariantMaxStock(liveProd, cleanItem) === 0)) {
+                const wColorObj = cleanItem.color && liveProd && Array.isArray(liveProd.colors) ? liveProd.colors.find(c => c.name === cleanItem.color) : null;
+                const wSizeObj = cleanItem.size && liveProd && Array.isArray(liveProd.sizes) ? liveProd.sizes.find(s => s.name === cleanItem.size) : null;
+                if (liveProd && (liveProd.inStock === false || (wColorObj && wColorObj.inStock === false) || (wSizeObj && wSizeObj.inStock === false))) {
                     cleanItem.outOfStock = true;
                     cleanItem.maxStock = 0;
                 }
@@ -1623,8 +1624,9 @@
 
             if (hasLiveCatalog && liveProd) {
                 cleanItem.price = resolveVariantPrice(liveProd, cleanItem);
-                const maxCap = resolveVariantMaxStock(liveProd, cleanItem);
-                if (liveProd.inStock === false || maxCap === 0) {
+                const cObj = cleanItem.color && Array.isArray(liveProd.colors) ? liveProd.colors.find(c => c.name === cleanItem.color) : null;
+                const sObj = cleanItem.size && Array.isArray(liveProd.sizes) ? liveProd.sizes.find(s => s.name === cleanItem.size) : null;
+                if (liveProd.inStock === false || (cObj && cObj.inStock === false) || (sObj && sObj.inStock === false)) {
                     cleanItem.outOfStock = true;
                     cleanItem.maxStock = 0;
                 }
