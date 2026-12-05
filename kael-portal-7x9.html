@@ -1495,6 +1495,25 @@
             return /^#[0-9a-fA-F]{3,8}$/.test(s) ? s : fallback;
         }
 
+        function normalizeColorHexCode(raw) {
+            if (raw == null) return '';
+            let s = String(raw).trim();
+            if (!s) return '';
+            const rgbMatch = s.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i);
+            if (rgbMatch) {
+                const toHex = (n) => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+                return ('#' + toHex(rgbMatch[1]) + toHex(rgbMatch[2]) + toHex(rgbMatch[3])).toUpperCase();
+            }
+            if (!s.startsWith('#')) s = '#' + s;
+            if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+                return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+            }
+            if (/^#[0-9a-fA-F]{6}$/.test(s)) {
+                return s.toUpperCase();
+            }
+            return '';
+        }
+
         function toast(icon, title) {
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
@@ -2096,7 +2115,11 @@
                     </div>
                     <div class="row g-2 align-items-end">
                         <div class="col-auto">
-                            <input type="color" class="form-control form-control-color vc-hex" value="${escapeHtml(safePortalCssColor(c.hex, '#103C2B'))}" data-ci="${idx}" title="اختر درجة اللون">
+                            <label class="form-label mb-0 text-muted" style="font-size:11px;">درجة / كود اللون</label>
+                            <div class="d-flex align-items-center gap-1">
+                                <input type="color" class="form-control form-control-color vc-hex" value="${escapeHtml(normalizeColorHexCode(c.hex) || safePortalCssColor(c.hex, '#103C2B'))}" data-ci="${idx}" title="اختر درجة اللون">
+                                <input type="text" class="form-control form-control-sm text-start font-monospace vc-hex-text" dir="ltr" value="${escapeHtml(normalizeColorHexCode(c.hex) || safePortalCssColor(c.hex, '#103C2B'))}" data-ci="${idx}" placeholder="#103C2B" maxlength="22" style="width:92px;" title="اكتب أو الصق كود اللون مثلاً #C5A059">
+                            </div>
                         </div>
                         <div class="col-md-3 col-6">
                             <label class="form-label mb-0 text-muted" style="font-size:11px;">اسم اللون</label>
@@ -2195,8 +2218,23 @@
             const i = Number(e.target.dataset.ci);
             if (isNaN(i) || !modalColors[i]) return;
             const row = e.target.closest('[data-color-row]');
-            if (e.target.classList.contains('vc-hex')) modalColors[i].hex = e.target.value;
-            else if (e.target.classList.contains('vc-name')) modalColors[i].name = e.target.value;
+            if (e.target.classList.contains('vc-hex')) {
+                const norm = normalizeColorHexCode(e.target.value) || safePortalCssColor(e.target.value, '#103C2B');
+                modalColors[i].hex = norm;
+                const hexTxt = row && row.querySelector('.vc-hex-text');
+                if (hexTxt) {
+                    hexTxt.value = norm;
+                    hexTxt.classList.remove('is-invalid');
+                }
+            } else if (e.target.classList.contains('vc-hex-text')) {
+                const parsed = normalizeColorHexCode(e.target.value);
+                if (parsed) {
+                    modalColors[i].hex = parsed;
+                    e.target.classList.remove('is-invalid');
+                    const picker = row && row.querySelector('.vc-hex');
+                    if (picker) picker.value = parsed;
+                }
+            } else if (e.target.classList.contains('vc-name')) modalColors[i].name = e.target.value;
             else if (e.target.classList.contains('vc-price')) modalColors[i].price = e.target.value ? Number(e.target.value) : null;
             else if (e.target.classList.contains('vc-qty')) {
                 const q = parseVariantQty(e.target.value);
@@ -2226,7 +2264,20 @@
         colorsListEl.addEventListener('change', async (e) => {
             const i = Number(e.target.dataset.ci);
             if (isNaN(i) || !modalColors[i]) return;
-            if (e.target.classList.contains('vc-stock')) {
+            if (e.target.classList.contains('vc-hex-text')) {
+                const parsed = normalizeColorHexCode(e.target.value);
+                const row = e.target.closest('[data-color-row]');
+                if (parsed) {
+                    modalColors[i].hex = parsed;
+                    e.target.value = parsed;
+                    e.target.classList.remove('is-invalid');
+                    const picker = row && row.querySelector('.vc-hex');
+                    if (picker) picker.value = parsed;
+                    renderVariantLivePreview();
+                } else {
+                    e.target.classList.add('is-invalid');
+                }
+            } else if (e.target.classList.contains('vc-stock')) {
                 const checked = e.target.checked;
                 if (!checked) {
                     modalColors[i].inStock = false;
@@ -2780,7 +2831,7 @@
                 const cImgs = getColorImagesList(c);
                 return {
                     name: String(c.name).trim(),
-                    hex: String(c.hex || '#103C2B').trim(),
+                    hex: normalizeColorHexCode(c.hex) || safePortalCssColor(c.hex, '#103C2B'),
                     image: cImgs[0] || '',
                     images: cImgs,
                     price: (Number(c.price) > 0) ? Number(c.price) : null,
