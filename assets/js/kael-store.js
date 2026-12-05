@@ -474,17 +474,6 @@
         const cart = getCart();
         const idx = cart.findIndex(x => (x.variantKey || buildVariantKey(x.id, x.color, x.size)) === variantKey);
         const curInCart = idx >= 0 ? (cart[idx].qty || 1) : 0;
-        let cappedByStock = false;
-        if (maxAllowed !== null && curInCart + addQty > maxAllowed) {
-            const availLeft = Math.max(0, maxAllowed - curInCart);
-            if (availLeft <= 0) {
-                showToast(`عذراً، أقصى كمية متاحة لهذا الاختيار هي ${maxAllowed} قطعة فقط`, 'warning');
-                return;
-            }
-            addQty = availLeft;
-            cappedByStock = true;
-            showToast(`تمت إضافة ${availLeft} قطعة فقط حسب المتاح في المخزون (${maxAllowed})`, 'info');
-        }
         if (isWheelDeal && curInCart >= 1) {
             showToast('جائزة عجلة الحظ متاحة لقطعة واحدة فقط في السلة 🎯', 'info');
             return;
@@ -520,9 +509,7 @@
         }
         saveCart(cart);
         const variantNote = [chosenColor, chosenSize].filter(Boolean).join(' - ');
-        if (!cappedByStock) {
-            showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
-        }
+        showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
     }
 
     function updateCartQty(keyOrId, delta) {
@@ -531,25 +518,10 @@
         if (idx < 0) return;
         const item = cart[idx];
         if (item.wheelDeal && delta > 0 && (item.qty || 1) >= 1) {
-            showToast('عرض عجلة الحظ متاح لقطعة واحدة فقط (يمكنك إضافة المزيد بالسعر العادي من صفحة المنتج)', 'info');
+            showToast('عرض عجلة الحظ متاحة لقطعة واحدة فقط (يمكنك إضافة المزيد بالسعر العادي من صفحة المنتج)', 'info');
             return;
-        }
-        let maxAllowed = (item.maxStock !== undefined && item.maxStock !== null) ? Number(item.maxStock) : null;
-        const liveProd = state.products.find(p => String(p.id) === String(item.id));
-        if (liveProd) {
-            const cObj = item.color && Array.isArray(liveProd.colors) ? liveProd.colors.find(c => c.name === item.color) : null;
-            const sObj = item.size && Array.isArray(liveProd.sizes) ? liveProd.sizes.find(s => s.name === item.size) : null;
-            const cQ = cObj ? (cObj.inStock !== false ? parseStockQty(cObj.stockQty) : 0) : null;
-            const sQ = sObj ? (sObj.inStock !== false ? parseStockQty(sObj.stockQty) : 0) : null;
-            const lims = [cQ, sQ].filter(v => v !== null);
-            if (lims.length) maxAllowed = Math.min(...lims);
-            else if (liveProd.stockQty !== null && liveProd.stockQty !== undefined) maxAllowed = Number(liveProd.stockQty);
         }
         const nextQty = (item.qty || 1) + delta;
-        if (delta > 0 && maxAllowed !== null && nextQty > maxAllowed) {
-            showToast(`الكمية المتاحة في المخزون لهذا الاختيار هي ${maxAllowed} قطعة فقط`, 'warning');
-            return;
-        }
         item.qty = nextQty;
         if (item.qty <= 0) cart.splice(idx, 1);
         saveCart(cart);
@@ -1445,12 +1417,6 @@
                     : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`;
             }
 
-            if (currentState.maxQty !== null && currentState.maxQty > 0 && qty > currentState.maxQty) {
-                qty = currentState.maxQty;
-                const qSpan = document.getElementById('pd-qty-val');
-                if (qSpan) qSpan.textContent = String(qty);
-            }
-
             const addEl = document.getElementById('pd-add-cart');
             const buyEl = document.getElementById('pd-buy-now');
             if (addEl) {
@@ -1513,10 +1479,6 @@
             if (qty > 1) { qty--; qtySpan.textContent = String(qty); }
         });
         document.getElementById('pd-qty-plus').addEventListener('click', () => {
-            if (currentState.maxQty !== null && qty >= currentState.maxQty) {
-                showToast(`عذراً، المتاح في المخزون لهذا الاختيار هو ${currentState.maxQty} قطعة فقط`, 'warning');
-                return;
-            }
             qty++; qtySpan.textContent = String(qty);
         });
 
@@ -1665,9 +1627,6 @@
                 if (liveProd.inStock === false || maxCap === 0) {
                     cleanItem.outOfStock = true;
                     cleanItem.maxStock = 0;
-                } else if (maxCap !== null && maxCap > 0 && cleanItem.qty > maxCap) {
-                    cleanItem.qty = maxCap;
-                    cleanItem.maxStock = maxCap;
                 }
             } else {
                 cleanItem.price = Math.max(0, Number(cleanItem.price) || 0);
