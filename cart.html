@@ -466,7 +466,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="assets/js/lylix-config.js"></script>
     <script src="assets/js/lylix-core.js?v=20261205"></script>
-    <script src="assets/js/kael-store.js?v=20261205"></script>
+    <script src="assets/js/kael-store.js?v=20261205b"></script>
 <!-- Modal for Custom Packaging -->
             <div class="modal fade" id="customPackagingModal" tabindex="-1" dir="rtl">
               <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -516,11 +516,11 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                                 </label>
                             </div>
                             <div class="col-md-6 mb-2">
-                                <label class="w-100 p-2 border rounded d-flex align-items-center justify-content-between" style="cursor: pointer; transition: 0.3s;">
+                                <label class="w-100 p-2 border rounded d-flex align-items-center justify-content-between" style="cursor: not-allowed; opacity: 0.72; background: #f8f9fa; transition: 0.3s;" aria-disabled="true">
                                     <div>
-                                        <input type="checkbox" class="me-2 pkg-addon" value="card|30"> كارت إهداء مطبوع
+                                        <input type="checkbox" class="me-2" value="card|30" disabled> <span class="text-decoration-line-through text-muted">كارت إهداء مطبوع</span>
                                     </div>
-                                    <span class="badge bg-light text-dark">+30 ج.م</span>
+                                    <span class="badge bg-secondary text-white">متاح قريباً</span>
                                 </label>
                             </div>
                         </div>
@@ -529,9 +529,9 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                         <div class="mb-4">
                             <label class="w-100 p-2 border rounded d-flex align-items-center justify-content-between mb-2" style="cursor: pointer; transition: 0.3s;">
                                 <div>
-                                    <input type="checkbox" class="me-2 pkg-addon" value="name|50" id="print-name-chk"> حفر / طباعة اسم على البوكس
+                                    <input type="checkbox" class="me-2 pkg-addon" value="name|75" id="print-name-chk"> حفر / طباعة اسم على البوكس
                                 </div>
-                                <span class="badge bg-light text-dark">+50 ج.م</span>
+                                <span class="badge bg-light text-dark">+75 ج.م</span>
                             </label>
                             <input type="text" id="custom-name-input" class="form-control" placeholder="اكتب الاسم هنا (مثال: أحمد)..." style="display:none; text-align: right;">
                         </div>

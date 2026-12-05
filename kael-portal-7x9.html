@@ -743,9 +743,6 @@
                         <button type="button" class="btn btn-outline-warning text-dark fw-bold" id="optimize-store-speed-btn" title="يضغط الصور الكبيرة ويبني فهرس التصفح السريع لتشغيل الموقع بسرعة فائقة">
                             <i class="fas fa-bolt ms-1 text-warning"></i> تسريع المتجر وضغط الصور
                         </button>
-                        <button type="button" class="btn btn-outline-dark fw-bold" id="apply-pro-copy-btn" title="تحديث أسماء وأوصاف الـ 36 منتج الحالية بصياغة تسويقية احترافية دون المساس بالصور أو الأسعار أو المخزون">
-                            <i class="fas fa-pen-fancy ms-1 text-warning"></i> تحديث الأسماء والأوصاف الاحترافية
-                        </button>
                         <button type="button" class="btn btn-outline-success fw-bold" id="export-excel-btn">
                             <i class="fas fa-file-excel ms-1"></i> تصدير إكسيل
                         </button>
@@ -1189,12 +1186,12 @@
                                 </div>
                             </div>
 
-                            <!-- Variants: Colors + Linked Images & Sizes (Shopify+ Style) -->
+                            <!-- Variants: Colors + Linked Images & Sizes -->
                             <div class="col-12">
                                 <div class="p-3 border rounded" style="background:#FAF8F4; border-color:#e4dccb !important;">
                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
                                         <div>
-                                            <h6 class="fw-bold mb-0" style="color:#103C2B;"><i class="fas fa-palette text-warning ms-1"></i> الألوان والمقاسات والكميات المتاحة (نظام شوبيفاي المطور)</h6>
+                                            <h6 class="fw-bold mb-0" style="color:#103C2B;"><i class="fas fa-palette text-warning ms-1"></i> الألوان والمقاسات والكميات المتاحة</h6>
                                             <small class="text-muted">حدد عدداً لكل لون ولكل مقاس — أي لون أو مقاس بدون عدد يصبح <strong>0 (غير متوفر بشرطة مائلة)</strong> تلقائياً حتى تحدد له عدداً</small>
                                         </div>
                                         <div id="variant-live-preview" class="d-flex flex-wrap align-items-center gap-2"></div>
@@ -1249,7 +1246,7 @@
         </div>
     </div>
 
-    <!-- Modal: Shopify-Style Visual Product Picker (Grouped by Category) -->
+    <!-- Modal: Visual Product Picker (Grouped by Category) -->
     <div class="modal fade" id="shopifyProductPickerModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
             <div class="modal-content">
@@ -3781,7 +3778,7 @@
             }
         });
 
-        // ====== SHOPIFY-STYLE VISUAL PRODUCT PICKER & GROUPED DROPDOWN ======
+        // ====== VISUAL PRODUCT PICKER & GROUPED DROPDOWN ======
         const shopifyPickerModal = new bootstrap.Modal(document.getElementById('shopifyProductPickerModal'));
         let spickerState = { mode: 'slider', index: 0, selectedId: '', activeCat: 'all', query: '' };
 
@@ -3793,7 +3790,7 @@
         }
 
         function buildProductPickerOptions(selectedId) {
-            const opts = [`<option value="">— اختر من القائمة السريعة أو اضغط "قائمة شوبيفاي" —</option>`];
+            const opts = [`<option value="">— اختر من القائمة السريعة أو اضغط "قائمة المنتجات بالأقسام" —</option>`];
             const visibleProds = allProducts.filter(p => !p.isHidden);
             const usedIds = new Set();
 
@@ -4015,7 +4012,7 @@
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-slide="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
 
-                    <!-- Visual Shopify Product Picker Preview -->
+                    <!-- Visual Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
                             <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Product" class="shopify-picker-thumb s-preview-thumb">
@@ -4030,7 +4027,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm fw-bold text-white s-open-spicker" style="background:#103C2B;" data-slide-idx="${i}">
-                                <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام (شوبيفاي)
+                                <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام
                             </button>
                         </div>
                     </div>
@@ -4281,7 +4278,7 @@
                         <button type="button" class="btn btn-sm btn-outline-danger" data-del-wheel="${i}"><i class="fas fa-trash"></i> حذف</button>
                     </div>
 
-                    <!-- Visual Shopify Product Picker Preview -->
+                    <!-- Visual Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
                             <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb">
@@ -4295,7 +4292,7 @@
                             </div>
                         </div>
                         <button type="button" class="btn btn-sm fw-bold text-white wp-open-spicker" style="background:#103C2B;" data-wheel-idx="${i}">
-                            <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام (شوبيفاي)
+                            <i class="fas fa-store text-warning ms-1"></i> قائمة المنتجات بالأقسام
                         </button>
                     </div>
 
@@ -4884,257 +4881,6 @@
                     Swal.fire('تعذر إتمام الضغط', 'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.', 'error');
                 } finally {
                     optSpeedBtn.disabled = false;
-                }
-            });
-        }
-
-        const PRO_COPY_CATALOG = {
-            "prod_1796149238992_0": {
-                name: "محفظة كروت كيفيز Qivi's رجالي فلات بـ 4 فتحات كروت",
-                excerpt: "محفظة كروت فلات رفيعة بـ 4 فتحات للجيب الأمامي بتصميم بسيط وعملي.",
-                description: "محفظة كروت فلات رفيعة من QIVI'S LEATHER، تشيل كروتك الأساسية من غير ما تاخد مساحة في الجيب.\n\n• 3 فتحات كروت أفقية + جيب جانبي طولي\n• ملمس ناعم وخياطة نضيفة\n• الألوان المتوفرة: بني فاتح، أسود، رمادي غامق"
-            },
-            "prod_1796149238992_1": {
-                name: "محفظة كروت سافوكس Savfox رجالي فلات بسوستة للعملات",
-                excerpt: "محفظة كروت فلات بسوستة للعملات والفلوس المطبقة مع 3 فتحات للكروت.",
-                description: "محفظة كروت عملية من SAVFOX بتجمع بين الحجم الرفيع وجيب بسوستة محكمة للفكة والفلوس المطبقة.\n\n• 3 فتحات كروت + جيب علوي بسوستة\n• خامة متينة تناسب الاستخدام اليومي\n• الألوان المتوفرة: بني، أسود، بني غامق"
-            },
-            "prod_1796149238992_2": {
-                name: "محفظة كروت جورجيو أرماني Giorgio Armani رجالي أسود بنقشة النسر",
-                excerpt: "محفظة كروت مطوية بلون أسود مع نقشة النسر البارزة وشارة فضية.",
-                description: "محفظة كروت مطوية بتصميم كلاسيكي أنيق من جورجيو أرماني باللون الأسود مع نقشة النسر وشارة معدنية فضية. تحفظ كروتك بأمان ومناسبة جداً للهدية أو اللبس الرسمي.\n\n• تصميم مطوي يحافظ على الكروت مرتبة\n• اللون: أسود بشارة فضية"
-            },
-            "prod_1796149238992_3": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton رجالي أسود مطوية",
-                excerpt: "محفظة كروت مطوية باللون الأسود بنقشة المونوجرام الكلاسيكية.",
-                description: "محفظة كروت مطوية من لويس فويتون باللون الأسود ونقشة المونوجرام الهادية. حجمها مريح في الجيب وبتحفظ كروتك بشكل منظم.\n\n• تصميم مطوي مرتب ومريح\n• اللون: أسود"
-            },
-            "prod_1796149238993_4": {
-                name: "محفظة كروت تومي هيلفيغر Tommy Hilfiger رجالي أسود بشعار العلم",
-                excerpt: "محفظة كروت مطوية باللون الأسود مع نقش الحروف وشارة العلم.",
-                description: "محفظة كروت مطوية من تومي هيلفيغر باللون الأسود مع نقش الحروف وشارة العلم المعروفة، خفيفة ومناسبة للشغل والخروج اليومي.\n\n• وزن خفيف وحجم مناسب للجيب\n• اللون: أسود"
-            },
-            "prod_1796149238993_5": {
-                name: "محفظة كروت كالفن كلاين Calvin Klein رجالي أسود بملمس مجدول",
-                excerpt: "محفظة كروت مطوية بلون أسود بملمس ضفائر مجدول وشارة فضية.",
-                description: "محفظة كروت مطوية من كالفن كلاين باللون الأسود، بتصميم ضفائر مجدول مريح في اليد مع شارة معدنية فضية شيك.\n\n• ملمس بارز بيتحمل الاستخدام اليومي\n• اللون: أسود بشارة فضية"
-            },
-            "prod_1796149238993_6": {
-                name: "محفظة كروت مون بلان Montblanc رجالي كلاسيك بملمس محبب",
-                excerpt: "محفظة كروت مطوية كلاسيك بملمس محبب وشعار النجمة البيضاء.",
-                description: "محفظة كروت مطوية كلاسيكية من مون بلان بملمس محبب بلون داكن راقي مع شعار النجمة البيضاء المعروف. شيك جداً مع اللبس الرسمي أو كهدية.\n\n• ملمس محبب متماسك يحفظ الكروت بثبات\n• اللون: أسود / كحلي داكن"
-            },
-            "prod_1796149238993_7": {
-                name: "محفظة كروت تومي هيلفيغر Tommy Hilfiger رجالي معدن بني غامق",
-                excerpt: "محفظة كروت معدن بلون بني غامق مع شارة علم Tommy Hilfiger.",
-                description: "محفظة كروت بهيكل معدني قوي تحمي كروتك والفيزا من الكسر أو التني في الجيب، بلون بني غامق مع شارة العلم الصغيرة.\n\n• هيكل معدني يحمي البطاقات\n• اللون: بني غامق"
-            },
-            "prod_1796149238993_8": {
-                name: "محفظة كروت سلفاتوري فيراغامو Salvatore Ferragamo رجالي معدن أسود",
-                excerpt: "محفظة كروت معدن باللون الأسود مع طباعة العلامة على القفل.",
-                description: "محفظة كروت معدنية باللون الأسود من فيراغامو مع كلمة مطبوعة على لسان القفل، تحافظ على كروتك من الخدش أو الكسر بحجم مدمج في الجيب.\n\n• حماية معدنية كاملة للكروت\n• اللون: أسود"
-            },
-            "prod_1796149238993_9": {
-                name: "محفظة كروت لاكوست Lacoste رجالي معدن بدبوس التمساح",
-                excerpt: "محفظة كروت معدن من لاكوست متوفرة بلونين مع دبوس التمساح.",
-                description: "محفظة كروت معدنية من لاكوست: الرمادي الغامق ييجي بملمس منسوج ودبوس تمساح فضي، والأزرق بنقشة مربعات مع دبوس تمساح ذهبي.\n\n• هيكل معدني يحمي الفيزا والكروت\n• الألوان المتوفرة: أزرق، رمادي غامق"
-            },
-            "prod_1796149238993_10": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton رجالي معدن أسود بشارة فضية",
-                excerpt: "محفظة كروت معدن باللون الأسود مزينة بشارة LV فضية بارزة.",
-                description: "محفظة كروت معدنية باللون الأسود من لويس فويتون مع شارة LV فضية، حجمها مدمج وبتحمي كروتك من الانحناء والكسر.\n\n• قفل سهل الفتح بيد واحدة\n• اللون: أسود بشارة فضية"
-            },
-            "prod_1796149238993_11": {
-                name: "محفظة كروت وجيوب دانمانيو Danmaneao رجالي ببطانة جلد طبيعي",
-                excerpt: "محفظة عملية بوسط قماش رمادي غامق وجلد طبيعي من الداخل.",
-                description: "محفظة وجيوب متعددة من Danmaneao بتجمع بين وسط قماش رمادي غامق متين وجلد طبيعي من الداخل عشان تشيل كروتك وفلوسك براحة.\n\n• خفيفة ومناسبة للشغل والاستخدام اليومي\n• الألوان المتوفرة: بني، أسود، أزرق، بيج"
-            },
-            "prod_1796149238993_12": {
-                name: "محفظة كروت ألومنيوم ذكية بزر سحب أوتوماتيك",
-                excerpt: "محفظة كروت معدن بزر جانبي يطلّع الكروت متدرجة بضغطة واحدة.",
-                description: "محفظة كروت ألومنيوم عملية جداً؛ بضغطة على الزر الجانبي بتطلعلك الكروت متدرجة عشان تسحب الكارت اللي عايزه في ثانية، مع واجهة منقوشة بخطوط مايلة.\n\n• علبة ألومنيوم خفيفة تحمي الكروت من الكسر\n• الألوان المتوفرة: أزرق، أبيض، أسود، برونزي، أحمر"
-            },
-            "prod_1796149238993_13": {
-                name: "محفظة كروت سليم جيب أمامي بقصّة مائلة وعلبة معدن",
-                excerpt: "محفظة كروت رفيعة بقصّة مائلة ولوحة معدنية لامعة.",
-                description: "محفظة كروت رفيعة جداً بقصّة مائلة لسهولة سحب الكروت، بغلاف ملمسه جلدي وعلبة معدن داخلية لامعة من غير أي انتفاخ في الجيب.\n\n• مريحة في جيب البنطلون أو القميص\n• الألوان المتوفرة: برجندي، أسود، بني غامق"
-            },
-            "prod_1796149238993_14": {
-                name: "محفظة كروت سبراي جراوند Sprayground فلات أسود بطبعة شارك",
-                excerpt: "محفظة كروت فلات أسود من Sprayground بنقشة الأسنان والعيون.",
-                description: "محفظة كروت فلات بطبعة Shark الشهيرة من سبراي جراوند باللون الأسود المحبب مع نقشة بيضاء وبرتقالي، خفيفة وعملية لحفظ كروتك الأساسية.\n\n• فتحات أمامية مرتبة وجيب وسطي\n• خفيفة ومناسبة لكل الجيوب"
-            },
-            "prod_1796149238993_15": {
-                name: "محفظة كروت أوف وايت Off-White فلات أسود بطبعة الأسهم",
-                excerpt: "محفظة كروت فلات من Off-White بنقشة الأسهم البيضاء والسهم الأصفر.",
-                description: "محفظة كروت فلات بتصميم Off-White ونقشة الأسهم والخطوط البيضاء مع لمسة السهم الأصفر، رفيعة ومرتبة للكروت اليومية.\n\n• حجم فلات مريح في الجيب الأمامي"
-            },
-            "prod_1796149238993_16": {
-                name: "محفظة كروت بربري Burberry فلات أسود مونوجرام TB",
-                excerpt: "محفظة كروت فلات سوداء من Burberry بنقشة TB وخطوط بيضاء وحمراء.",
-                description: "محفظة كروت فلات باللون الأسود من بربري بتصميم مونوجرام TB والخطوط البيضاء والحمراء، حجمها رفيع وبتشيل الكروت الشخصية والبنكية بترتيب.\n\n• فتحات كروت علوية وجيب أوسط"
-            },
-            "prod_1796149238993_17": {
-                name: "محفظة كروت جوردان Jordan فلات أسود بتصميم 23",
-                excerpt: "محفظة كروت فلات رياضية من Jordan بأرقام 23 البيضاء وشعار Jumpman.",
-                description: "محفظة كروت فلات من جوردان باللون الأسود مع أرقام 23 البيضاء وشعار Jumpman الأحمر، رفيعة وخفيفة ومناسبة للخروج والجيم.\n\n• فتحات أمامية مرتبة للكروت"
-            },
-            "prod_1796149238993_18": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton فلات أسود بنقش بارز",
-                excerpt: "محفظة كروت فلات سوداء من Louis Vuitton بنقش بارز للورود وحروف LV.",
-                description: "محفظة كروت فلات سوداء من لويس فويتون بنقش بارز هادي يجمع بين الورود وحروف LV، رفيعة ومريحة في الجيب.\n\n• اللون: أسود بالكامل بنقش بارز"
-            },
-            "prod_1796149238993_19": {
-                name: "محفظة كروت جوتشي Gucci فلات بنقشة GG",
-                excerpt: "محفظة كروت فلات من Gucci بنقشة GG الكلاسيكية.",
-                description: "محفظة كروت فلات بتصميم جوتشي ونقشة GG الكلاسيكية، حجمها رفيع وبسيط لحفظ كروتك اليومية من غير زحمة.\n\n• فتحات أمامية مرتبة وجيب أوسط"
-            },
-            "prod_1796149238993_20": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton فلات أسود بمونوجرام بارز",
-                excerpt: "محفظة كروت فلات سوداء من Louis Vuitton بحروف LV الكبيرة البارزة.",
-                description: "محفظة كروت فلات سوداء من لويس فويتون بنقش بارز واضح لحروف LV الكبيرة والورود، بتصميم رفيع وخفيف في الجيب.\n\n• فتحات كروت مرتبة وسهلة السحب"
-            },
-            "prod_1796149238993_21": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton فلات مربعات دامييه رمادي",
-                excerpt: "محفظة كروت فلات من Louis Vuitton بنقشة المربعات بالرمادي الغامق والأسود.",
-                description: "محفظة كروت فلات بنقشة المربعات دامييه بالرمادي الغامق والأسود من لويس فويتون، عملية ومرتبة جداً للشغل والخروج.\n\n• حجم فلات سليم ومريح"
-            },
-            "prod_1796149238993_22": {
-                name: "محفظة كروت فلات أسود لامع بنقشة كروكو بارزة",
-                excerpt: "محفظة كروت فلات سوداء لامعة بنقشة كروكو بارزة و4 فتحات.",
-                description: "محفظة كروت فلات باللون الأسود اللامع مع نقشة كروكو بارزة، شكلها كلاسيك وشيك ومناسبة للبس الرسمي والخروج.\n\n• خفيفة ومريحة في الجيب الأمامي"
-            },
-            "prod_1796149238993_23": {
-                name: "محفظة كروت فلات أسود بنقش خطوط هندسية بارزة",
-                excerpt: "محفظة كروت فلات سوداء بخطوط هندسية بارزة وتصميم هادي.",
-                description: "محفظة كروت فلات باللون الأسود مع نقشة خطوط هندسية بارزة للي يحب البساطة مع تفصيلة مميزة.\n\n• فتحات كروت منظمة وجيب أوسط"
-            },
-            "prod_1796149238993_24": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton فلات أسود ورمادي مزرق",
-                excerpt: "محفظة كروت فلات من Louis Vuitton بلون أسود ورمادي مزرق بنقشة LV.",
-                description: "محفظة كروت فلات من لويس فويتون بخلفية سوداء ونقشة LV والورود بالرمادي المزرق، خفيفة ومرتبة لكروتك اليومية.\n\n• فتحات أمامية سهلة الاستخدام"
-            },
-            "prod_1796149238993_25": {
-                name: "محفظة كروت بربري Burberry فلات بيج بخط وردي وأسود",
-                excerpt: "محفظة كروت فلات من Burberry بيج منسوج مع خط وردي وأسود.",
-                description: "محفظة كروت فلات من بربري بجزء علوي بيج منسوج مع خط وردي وأسود وجيوب كروت سفلية سوداء، خفيفة وتنفع للجيوب والشنط الصغيرة.\n\n• فتحات أمامية مرتبة للكروت"
-            },
-            "prod_1796149238993_26": {
-                name: "محفظة كروت هيرشل Herschel فلات قماش خفيفة",
-                excerpt: "محفظة كروت قماشية عملية من Herschel بنسيج محبب وشارة بيضاء.",
-                description: "محفظة كروت فلات قماش من هيرشل بنسيج محبب بيتحمل الحركة والاستخدام اليومي، خفيفة جداً وممتازة للجامعة والجيم والسفر.\n\n• الألوان المتوفرة: أخضر، رمادي، أزرق، أسود"
-            },
-            "prod_1796149238993_27": {
-                name: "محفظة كروت إمبريال هورس Imperial Horse رجالي بكبسولة",
-                excerpt: "محفظة كروت كلاسيكية من Imperial Horse بقفل كبسولة وملمس جلدي دافئ.",
-                description: "محفظة كروت رجالية كلاسيك من إمبريال هورس، معاها قفل كبسولة بيحفظ الكروت في مكانها وملمس جلدي دافئ وخياطة متينة.\n\n• الألوان المتوفرة: بني فاتح، بني غامق، أسود"
-            },
-            "prod_1796149238993_28": {
-                name: "محفظة وجراب موبايل جيب بولو Jeep Buluo رجالي بسوستة",
-                excerpt: "محفظة وجراب موبايل 2×1 من Jeep Buluo لحفظ الهاتف والكروت والنقود.",
-                description: "اجمع بين الأناقة والعملية في قطعة واحدة مع محفظة وجراب الموبايل من جيب بولو Jeep Buluo. تصميم كلاسيكي متين بملمس جلدي، يشيل موبايلك وكروتك وفلوسك بشكل منظم وآمن.\n\n• مناسبة للشغل والسفر والهدايا\n• الألوان المتوفرة: بني، بني غامق، أسود"
-            },
-            "prod_1796149238993_29": {
-                name: "طقم شنطة كتف وكروس جوردان Jordan 3 في 1",
-                excerpt: "طقم شنطة 3×1 عملي بتصميم Jordan وشعار Jumpman للخروج والسفر.",
-                description: "طقم شنطة كتف وكروس 3 في 1 من جوردان مع شعار Jumpman، يدّيك 3 قطع متناسقة ترتب فيها موبايلك ومحفظتك وشاحنك وأغراضك بسهولة.\n\n• خفيفة ومناسبة للخروج والجامعة والتمرين\n• الألوان المتوفرة: أزرق، رمادي، أسود"
-            },
-            "prod_1796149238993_30": {
-                name: "شنطة كروس بوس هوجو بوس BOSS Hugo Boss رجالي أسود",
-                excerpt: "شنطة كروس رجالي بلون أسود من BOSS بحروف بارزة ولوحة شعار معدنية.",
-                description: "شنطة كروس رجالية بلون أسود كلاسيك من بوس هوجو بوس، بحروف بارزة ولوحة شعار معدنية وحجم مظبوط يشيل الموبايل والمحفظة والمفاتيح.\n\n• مناسبة للشغل والخروج والهدايا\n• اللون: أسود"
-            },
-            "prod_1796149238993_31": {
-                name: "شنطة كتف وكروس تشويفينجباو Zhuifengbao قماش بجيوب بسوستة",
-                excerpt: "شنطة كروس قماش خفيفة وعملية بجيوب أمامية بسوستة للعمل والجامعة.",
-                description: "شنطة كروس قماش عملية من Zhuifengbao للاستخدام اليومي، فيها قلاب أمامي وسوستتين رأسيين وجيوب جانبية مع حزام كتف قابل للتعديل.\n\n• الألوان المتوفرة: أسود، رمادي، كحلي"
-            },
-            "prod_1796149238993_32": {
-                name: "شنطة كروس شينج كيديشو Shengqidaishu رجالي بملمس جلدي",
-                excerpt: "شنطة كروس رجالي بملمس جلدي كلاسيكي وجيب أمامي بسوستة وحزام كتف.",
-                description: "شنطة كروس رجالي من Shengqidaishu بملمس جلدي كلاسيكي دافئ، فيها جيب أمامي بسوستة معدنية وحجرة رئيسية للموبايل والمحفظة مع حزام كتف طويل.\n\n• الألوان المتوفرة: بني غامق، بني فاتح"
-            },
-            "prod_1796149238993_33": {
-                name: "شنطة يد رجالي كلاتش لاكوست Lacoste بسوستة وحزام يد",
-                excerpt: "شنطة يد كلاتش رجالي من Lacoste بدبوس التمساح الفضي وحزام يد.",
-                description: "شنطة يد رجالي (كلاتش) شيك من لاكوست بملمس محبب ودبوس تمساح فضي، معاها سوستة علوية وجيب أمامي وحزام يد جانبي.\n\n• واسعة من جوه للموبايل والمحفظة والأوراق\n• الألوان المتوفرة: أسود، بني غامق"
-            },
-            "prod_1796149238993_34": {
-                name: "شنطة جيم وكروس ميني بمقبض يد وحزام كتف",
-                excerpt: "شنطة ميني عملية وخفيفة للجيم والتمارين والخروج السريع.",
-                description: "شنطة ميني عملية بمقبض يد مبطن وحزام كتف قابل للفصل، فيها سوستة رئيسية وجيب أمامي خفيفة جداً للتمرين والمشاوير السريعة.\n\n• متوفرة بـ 4 أشكال: زهور، GD، K، مربعات"
-            },
-            "prod_1796149238993_35": {
-                name: "محفظة كروت لويس فويتون Louis Vuitton أوتوماتيك بزر سحب",
-                excerpt: "محفظة كروت سمارت من Louis Vuitton بعلبة معدن بزر سحب و3 فتحات خارجية.",
-                description: "محفظة كروت عملية من لويس فويتون بتجمع بين علبة معدن بزر سحب سريع للكروت وغلاف خارجي بـ 3 فتحات كروت إضافية وشعار LV المحفور.\n\n• الألوان المتوفرة: هافان، بني غامق، أسود"
-            }
-        };
-
-        const applyProCopyBtn = document.getElementById('apply-pro-copy-btn');
-        if (applyProCopyBtn) {
-            applyProCopyBtn.addEventListener('click', async () => {
-                if (!productsLoaded) {
-                    toast('info', 'انتظر لحين تحميل المنتجات...');
-                    return;
-                }
-                const matched = allProducts.filter(p => {
-                    const key = getProductDbKey(p);
-                    return key && PRO_COPY_CATALOG[key];
-                });
-                const previewRows = matched.slice(0, 6).map(p => {
-                    const c = PRO_COPY_CATALOG[getProductDbKey(p)];
-                    return `<li class="mb-1"><small class="text-muted">${escapeHtml(p.name)}</small> ← <strong style="color:#103C2B;">${escapeHtml(c.name)}</strong></li>`;
-                }).join('');
-
-                const confirmCopy = await Swal.fire({
-                    title: `تحديث أسماء وأوصاف ${matched.length} منتج؟ ✨`,
-                    html: `<div class="text-end small" style="line-height:1.8;">
-                        <p class="mb-2">سيتم تحديث <b>الاسم والوصف المختصر والوصف التفصيلي فقط</b> بأسلوب تسويقي احترافي — <span class="text-success fw-bold">دون لمس الأسعار أو الصور أو الألوان أو المخزون أو الأقسام مطلقاً</span>.</p>
-                        <ul class="pe-3 mb-0">${previewRows}${matched.length > 6 ? `<li class="text-muted">... و${matched.length - 6} منتجات أخرى</li>` : ''}</ul>
-                    </div>`,
-                    icon: 'question',
-                    showCancelButton: true,
-                    confirmButtonColor: '#103C2B',
-                    confirmButtonText: `نعم، حدّث ${matched.length} منتج الآن`,
-                    cancelButtonText: 'إلغاء'
-                });
-                if (!confirmCopy.isConfirmed) return;
-
-                applyProCopyBtn.disabled = true;
-                try {
-                    const patch = {};
-                    let countUpdated = 0;
-                    matched.forEach(p => {
-                        const dbKey = getProductDbKey(p);
-                        const next = PRO_COPY_CATALOG[dbKey];
-                        if (!next) return;
-                        patch[`products/${dbKey}/name`] = next.name;
-                        patch[`products/${dbKey}/excerpt`] = next.excerpt;
-                        patch[`products/${dbKey}/description`] = next.description;
-                        p.name = next.name;
-                        p.excerpt = next.excerpt;
-                        p.description = next.description;
-                        countUpdated++;
-                    });
-                    if (!countUpdated) {
-                        toast('info', 'لم يتم العثور على منتجات مطابقة للتحديث');
-                        return;
-                    }
-                    await update(ref(db), patch);
-                    renderProductsTable();
-                    await syncStoreCatalogIndex(true);
-                    Swal.fire({
-                        icon: 'success',
-                        title: `تم تحديث ${countUpdated} منتج بنجاح ✨`,
-                        text: 'تم تطبيق الأسماء والأوصاف الاحترافية وتحديث الفهرس السريع للمتجر دون تغيير أي صورة أو سعر أو لون.',
-                        confirmButtonColor: '#103C2B'
-                    });
-                } catch (err) {
-                    console.error(err);
-                    Swal.fire('تعذر التحديث', 'تأكد من صلاحيات الحساب والاتصال بالإنترنت.', 'error');
-                } finally {
-                    applyProCopyBtn.disabled = false;
                 }
             });
         }

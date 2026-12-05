@@ -1,5 +1,5 @@
 // ==========================================
-// KAEL STOREFRONT ENGINE (Shopify-Style)
+// KAEL STOREFRONT ENGINE
 // Powered by Firebase Realtime DB + Reflow JSON Fallback
 // ==========================================
 
@@ -618,7 +618,7 @@
         });
     }
 
-    // ========== PRODUCT CARD RENDERER (Shopify Style) ==========
+    // ========== PRODUCT CARD RENDERER ==========
     function buildProductCard(product) {
         const card = document.createElement('article');
         card.className = 'kael-product-card';
@@ -1514,7 +1514,7 @@
                     const p = part.trim();
                     if (p === 'بابلز حماية') total += 20;
                     else if (p === 'كارت إهداء') total += 30;
-                    else if (p.startsWith('حفر اسم:')) total += 50;
+                    else if (p.startsWith('حفر اسم:')) total += 75;
                 });
             }
             return total;
