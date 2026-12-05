@@ -38,9 +38,11 @@
         loaded: false,
         usingCatalogIndex: false,
         source: 'init',
+        checkoutCompleted: false,
         fbMod: null,
         detailUi: null,
-        fetchedDetailIds: new Set()
+        fetchedDetailIds: new Set(),
+        fetchingDetailKeys: new Set()
     };
 
     function escapeHtml(str) {
@@ -502,7 +504,8 @@
     }
 
     function removeFromCart(keyOrId) {
-        const cart = getCart().filter(x => (x.variantKey || String(x.id)) !== String(keyOrId) && String(x.id) !== String(keyOrId));
+        const target = String(keyOrId);
+        const cart = getCart().filter(x => (x.variantKey || String(x.id)) !== target);
         saveCart(cart);
         if (document.getElementById('kael-cart-app')) renderCartPage();
     }
@@ -711,8 +714,45 @@
             currentState = resolveVariantState(product, selColorIdx, selSizeIdx);
             const imgEl = card.querySelector('.kael-card-img');
             if (imgEl && currentState.image) imgEl.src = currentState.image;
+            const pricingWrap = card.querySelector('.kael-product-pricing');
             const priceEl = card.querySelector('.kael-price-now');
             if (priceEl) priceEl.textContent = formatPrice(currentState.price);
+            if (pricingWrap) {
+                let oldEl = pricingWrap.querySelector('.kael-price-old');
+                if (product.compareAtPrice > currentState.price) {
+                    if (!oldEl) {
+                        oldEl = document.createElement('span');
+                        oldEl.className = 'kael-price-old';
+                        pricingWrap.appendChild(oldEl);
+                    }
+                    oldEl.textContent = formatPrice(product.compareAtPrice);
+                } else if (oldEl) {
+                    oldEl.remove();
+                }
+            }
+            const badgesWrap = card.querySelector('.kael-product-badges');
+            if (badgesWrap) {
+                let saleBadge = badgesWrap.querySelector('.kael-badge-sale');
+                if (!isCardAvailable) {
+                    if (saleBadge) saleBadge.remove();
+                } else if (currentState.discountPct > 0) {
+                    if (!saleBadge) {
+                        saleBadge = document.createElement('span');
+                        saleBadge.className = 'kael-badge kael-badge-sale';
+                        badgesWrap.prepend(saleBadge);
+                    }
+                    saleBadge.textContent = `خصم ${currentState.discountPct}%`;
+                } else if (product.onSale) {
+                    if (!saleBadge) {
+                        saleBadge = document.createElement('span');
+                        saleBadge.className = 'kael-badge kael-badge-sale';
+                        badgesWrap.prepend(saleBadge);
+                    }
+                    saleBadge.textContent = 'عرض خاص 🔥';
+                } else if (saleBadge) {
+                    saleBadge.remove();
+                }
+            }
             const waEl = card.querySelector('.lylix-wa-circle-btn');
             if (waEl) waEl.href = makeWaHref(currentState);
             const nextUrl = selColorIdx >= 0 ? (baseUrl + '&color=' + selColorIdx) : baseUrl;
@@ -1075,8 +1115,8 @@
 
         const recGrid = document.getElementById('kael-rec-grid');
         if (recGrid) {
-            const recs = [...state.products].sort(() => 0.5 - Math.random()).slice(0, 4);
-            renderGrid(recGrid, recs);
+            const others = state.products.filter(p => !res.list.includes(p)).slice(0, 4);
+            renderGrid(recGrid, others.length ? others : state.products.slice(0, 4));
         }
     }
 
@@ -1104,11 +1144,13 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const id = urlParams.get('id');
-        const product = state.products.find(p => String(p.id) === String(id)) || state.products[0];
+        const product = id
+            ? state.products.find(p => String(p.id) === String(id))
+            : state.products[0];
 
         if (!product) {
             if (!state.loaded) return;
-            wrap.innerHTML = '<div class="text-center py-5"><h3>المنتج غير موجود</h3><a href="shop.html" class="btn btn-gold-kael mt-3">العودة للمتجر</a></div>';
+            wrap.innerHTML = '<div class="text-center py-5"><h3>المنتج غير موجود أو تم حذفه</h3><a href="shop.html" class="btn btn-gold-kael mt-3">العودة للمتجر</a></div>';
             return;
         }
 
@@ -1510,32 +1552,45 @@
             let total = boxPrices[boxName];
             const addonsStr = String(pkg.addons || '').trim();
             if (addonsStr && addonsStr !== 'بدون') {
-                addonsStr.split(/\s*\+\s*/).forEach(part => {
+                let hasBubbles = false;
+                let hasCard = false;
+                let hasName = false;
+                const nameIdx = addonsStr.indexOf('حفر اسم:');
+                const prefixStr = nameIdx >= 0 ? addonsStr.slice(0, nameIdx) : addonsStr;
+                if (nameIdx >= 0) hasName = true;
+                prefixStr.split(/\s*\+\s*/).forEach(part => {
                     const p = part.trim();
-                    if (p === 'بابلز حماية') total += 20;
-                    else if (p === 'كارت إهداء') total += 30;
-                    else if (p.startsWith('حفر اسم:')) total += 75;
+                    if (p === 'بابلز حماية') hasBubbles = true;
+                    else if (p === 'كارت إهداء') hasCard = true;
                 });
+                if (hasBubbles) total += 20;
+                if (hasCard) total += 30;
+                if (hasName) total += 75;
             }
             return total;
         }
-        return Math.max(0, Number(pkg.totalPrice) || 0);
+        return 0;
     }
 
     function reconcileCartLines(rawCart) {
         if (!Array.isArray(rawCart)) return [];
-        const hasLiveCatalog = state.source === 'firebase' && state.products.length > 0;
+        const hasLiveCatalog = (state.source === 'firebase' || state.source === 'firebase-catalog' || state.source === 'firebase-rest') && state.products.length > 0;
         return rawCart.map(item => {
             if (!item || typeof item !== 'object') return null;
             const cleanItem = Object.assign({}, item);
             cleanItem.image = safeImageUrl(cleanItem.image, 'assets/img/logo.png');
             cleanItem.colorHex = cleanItem.colorHex ? safeCssColor(cleanItem.colorHex, '#103C2B') : '';
             cleanItem.qty = Math.max(1, parseInt(cleanItem.qty, 10) || 1);
+            cleanItem.outOfStock = false;
 
             const liveProd = state.products.find(p => String(p.id) === String(cleanItem.id));
 
             if (cleanItem.wheelDeal) {
                 cleanItem.qty = 1;
+                if (liveProd && (liveProd.inStock === false || resolveVariantMaxStock(liveProd, cleanItem) === 0)) {
+                    cleanItem.outOfStock = true;
+                    cleanItem.maxStock = 0;
+                }
                 if (state.wheelPrizesLoaded) {
                     const prize = state.wheelPrizes.find(w => w && (
                         (w.linkedProductId && String(w.linkedProductId) === String(cleanItem.id)) ||
@@ -1559,7 +1614,10 @@
             if (hasLiveCatalog && liveProd) {
                 cleanItem.price = resolveVariantPrice(liveProd, cleanItem);
                 const maxCap = resolveVariantMaxStock(liveProd, cleanItem);
-                if (maxCap !== null && maxCap > 0 && cleanItem.qty > maxCap) {
+                if (liveProd.inStock === false || maxCap === 0) {
+                    cleanItem.outOfStock = true;
+                    cleanItem.maxStock = 0;
+                } else if (maxCap !== null && maxCap > 0 && cleanItem.qty > maxCap) {
                     cleanItem.qty = maxCap;
                     cleanItem.maxStock = maxCap;
                 }
@@ -1605,7 +1663,30 @@
 
     function renderCartPage() {
         const appEl = document.getElementById('kael-cart-app');
-        if (!appEl) return;
+        if (!appEl || state.checkoutCompleted) return;
+
+        // Preserve customer-entered checkout form state across background Firebase updates
+        let savedForm = null;
+        if (document.getElementById('kael-checkout-form')) {
+            const activeEl = document.activeElement;
+            const activeId = (activeEl && activeEl.id && appEl.contains(activeEl)) ? activeEl.id : '';
+            const selStart = (activeEl && typeof activeEl.selectionStart === 'number') ? activeEl.selectionStart : null;
+            const selEnd = (activeEl && typeof activeEl.selectionEnd === 'number') ? activeEl.selectionEnd : null;
+            const checkedPay = appEl.querySelector('input[name="co-payment"]:checked');
+            savedForm = {
+                name: (document.getElementById('co-name') || {}).value || '',
+                phone: (document.getElementById('co-phone') || {}).value || '',
+                city: (document.getElementById('co-city') || {}).value || '',
+                landmark: (document.getElementById('co-landmark') || {}).value || '',
+                address: (document.getElementById('co-address') || {}).value || '',
+                notes: (document.getElementById('co-notes') || {}).value || '',
+                promoVal: (document.getElementById('kael-promo-input') || {}).value || '',
+                payMethod: checkedPay ? checkedPay.value : 'cash',
+                activeId,
+                selStart,
+                selEnd
+            };
+        }
 
         const rawCart = getCart();
         const pkg = getPackagingSelection();
@@ -1735,6 +1816,9 @@
             const wheelBadge = item.wheelDeal
                 ? `<span class="badge ms-1 px-2 py-1" style="background:linear-gradient(135deg,#C5A059,#d4af61);color:#fff;font-size:0.72rem;border-radius:20px;">🎰 سعر عجلة الحظ</span>`
                 : '';
+            const outBadge = item.outOfStock
+                ? `<span class="badge bg-danger ms-1 px-2 py-1" style="font-size:0.72rem;border-radius:20px;">نفد المخزون — احذفه للمتابعة</span>`
+                : '';
             const wheelOldPriceHtml = (item.wheelDeal && Number(item.wheelOrigPrice) > Number(item.price))
                 ? `<span class="text-muted text-decoration-line-through small ms-2">${formatPrice(item.wheelOrigPrice)}</span>`
                 : '';
@@ -1742,7 +1826,7 @@
                 <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(item.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
                     <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
-                    ${wheelBadge}
+                    ${wheelBadge}${outBadge}
                     ${formatVariantTagsHtml(item)}
                     <div class="mt-1">${wheelOldPriceHtml}<span class="fw-bold" style="color:#C5A059;">${formatPrice(item.price)}</span></div>
                 </div>
@@ -1762,6 +1846,8 @@
         if (remPkgBtn) {
             remPkgBtn.addEventListener('click', () => {
                 localStorage.removeItem(PKG_KEY);
+                const pkgSuccessEl = document.getElementById('pkg-success-msg');
+                if (pkgSuccessEl) pkgSuccessEl.style.display = 'none';
                 renderCartPage();
             });
         }
@@ -1786,15 +1872,58 @@
             });
         });
 
+        if (savedForm) {
+            const setVal = (elId, val) => { const el = document.getElementById(elId); if (el && val) el.value = val; };
+            setVal('co-name', savedForm.name);
+            setVal('co-phone', savedForm.phone);
+            setVal('co-city', savedForm.city);
+            setVal('co-landmark', savedForm.landmark);
+            setVal('co-address', savedForm.address);
+            setVal('co-notes', savedForm.notes);
+            if (savedForm.promoVal && !promo) setVal('kael-promo-input', savedForm.promoVal);
+            if (savedForm.payMethod) {
+                const rad = appEl.querySelector(`input[name="co-payment"][value="${savedForm.payMethod}"]`);
+                if (rad) {
+                    rad.checked = true;
+                    const tBox = document.getElementById('co-transfer-box');
+                    if (tBox) tBox.style.display = savedForm.payMethod === 'instapay' ? 'block' : 'none';
+                }
+            }
+            if (savedForm.activeId) {
+                const focusTarget = document.getElementById(savedForm.activeId);
+                if (focusTarget) {
+                    try {
+                        focusTarget.focus({ preventScroll: true });
+                        if (savedForm.selStart !== null && typeof focusTarget.setSelectionRange === 'function') {
+                            focusTarget.setSelectionRange(savedForm.selStart, savedForm.selEnd);
+                        }
+                    } catch (err) {}
+                }
+            }
+        }
+
         document.getElementById('kael-checkout-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitBtn = document.getElementById('co-submit-btn');
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري تسجيل الطلب...';
 
             const latestPkg = getPackagingSelection();
             const verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo());
             const finalCart = verifiedNow.cart;
+            const outOfStockItems = finalCart.filter(x => x.outOfStock);
+            if (outOfStockItems.length) {
+                const namesTxt = outOfStockItems.map(x => x.name).join('، ');
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'warning', title: 'عذراً، بعض المنتجات نفدت من المخزون', text: `يرجى حذف (${namesTxt}) من السلة لإتمام الطلب.` });
+                } else {
+                    alert(`عذراً، المنتجات التالية نفدت من المخزون: ${namesTxt}`);
+                }
+                renderCartPage();
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري تسجيل الطلب...';
+
             const finalSubtotal = verifiedNow.subtotal;
             const finalPkgPrice = verifiedNow.pkgPrice;
             const finalPromo = verifiedNow.promo;
@@ -1826,14 +1955,27 @@
                 date: new Date().toISOString()
             };
 
-            // 1. Save to Firebase orders (if DB rules permit)
+            // 1. Save to Firebase orders (SDK first, REST PUT fallback if SDK not ready)
+            let fbSaved = false;
             if (state.fbMod) {
                 try {
                     await state.fbMod.set(state.fbMod.ref(state.fbMod.db, 'orders/' + orderId), orderObj);
+                    fbSaved = true;
+                } catch (err) {}
+            }
+            if (!fbSaved) {
+                try {
+                    const putResp = await fetch(`${RTDB_BASE}/orders/${encodeURIComponent(orderId)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(orderObj)
+                    });
+                    if (putResp.ok) fbSaved = true;
                 } catch (err) {}
             }
 
             // 2. Notify via Web3Forms email backup
+            let emailSaved = false;
             try {
                 const itemsText = finalCart.map(i => `${i.name}${formatVariantPlainText(i)} × ${i.qty} = ${i.price * i.qty} ج.م`).join('\n');
                 const fd = new FormData();
@@ -1845,14 +1987,9 @@
                     (finalPromo ? `كود الخصم: ${finalPromo.code} (-${finalDiscount} ج.م)\n` : '') +
                     `الإجمالي: ${finalTotal} ج.م\nملاحظات: ${orderObj.notes}`
                 );
-                await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
+                const wResp = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd });
+                if (wResp.ok) emailSaved = true;
             } catch (err) {}
-
-            // Clear cart
-            localStorage.removeItem(CART_KEY);
-            localStorage.removeItem(PKG_KEY);
-            localStorage.removeItem(PROMO_KEY);
-            syncCartUI();
 
             const waNum = (typeof LylixConfig !== 'undefined' && LylixConfig.whatsappNumber) || '201113119058';
             const waText = encodeURIComponent(
@@ -1861,6 +1998,38 @@
                 (safePkg ? `\n🎁 التغليف: ${safePkg.boxName} (${safePkg.code})` : '') +
                 `\n💰 الإجمالي: ${formatPrice(finalTotal)}`
             );
+
+            if (!fbSaved && !emailSaved) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'تأكيد الطلب الآن 🛍️';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'تعذر تسجيل الطلب',
+                        html: 'تحقق من اتصال الإنترنت وحاول مرة أخرى، أو أرسل طلبك مباشرة عبر واتساب (سلتك ما زالت محفوظة).',
+                        showCancelButton: true,
+                        confirmButtonText: 'إرسال عبر واتساب',
+                        cancelButtonText: 'حاول مرة أخرى',
+                        confirmButtonColor: '#25D366'
+                    }).then(r => {
+                        if (r.isConfirmed) window.open(`https://wa.me/${waNum}?text=${waText}`, '_blank', 'noopener,noreferrer');
+                    });
+                } else {
+                    alert('تعذر تسجيل الطلب. يرجى التأكد من الاتصال بالإنترنت والمحاولة مرة أخرى.');
+                }
+                return;
+            }
+
+            // Mark checkout completed so background RTDB snapshots cannot overwrite confirmation
+            state.checkoutCompleted = true;
+
+            // Clear cart
+            localStorage.removeItem(CART_KEY);
+            localStorage.removeItem(PKG_KEY);
+            localStorage.removeItem(PROMO_KEY);
+            const pkgSuccessEl = document.getElementById('pkg-success-msg');
+            if (pkgSuccessEl) pkgSuccessEl.style.display = 'none';
+            syncCartUI();
 
             appEl.innerHTML = `
                 <div class="kael-checkout-card text-center py-5">
@@ -2045,7 +2214,8 @@
         const targetId = String(id || '').trim();
         if (!targetId) return;
         const keyToFetch = String(dbKey || targetId).trim();
-        state.fetchedDetailIds.add(targetId);
+        if (state.fetchingDetailKeys.has(keyToFetch)) return;
+        state.fetchingDetailKeys.add(keyToFetch);
         try {
             const resp = await fetch(`${RTDB_BASE}/products/${encodeURIComponent(keyToFetch)}.json`);
             if (!resp.ok) return;
@@ -2054,12 +2224,17 @@
             const full = normalizeProduct(raw, keyToFetch);
             if (!full) return;
             full._isCatalogStub = false;
+            state.fetchedDetailIds.add(targetId);
+            state.fetchedDetailIds.add(String(full.id));
             const idx = state.products.findIndex(p => String(p.id) === String(full.id));
             if (idx >= 0) state.products[idx] = full;
             else state.products.push(full);
             state.loaded = true;
             renderProductPage();
         } catch (e) {}
+        finally {
+            state.fetchingDetailKeys.delete(keyToFetch);
+        }
     }
 
     async function fetchReflowFallback() {

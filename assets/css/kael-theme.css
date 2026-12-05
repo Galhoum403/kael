@@ -741,7 +741,7 @@ a:hover, .header-links li a:hover, .main-nav > li > a:hover, .main-nav > li.acti
   padding: 60px 0;
   margin: 40px 0;
   background-color: var(--kael-green-dark, #103C2B) !important;
-  background-image: url('../hotdeal.png') !important;
+  background-image: url('../img/hotdeal.png') !important;
   background-position: center center !important;
   background-size: cover !important;
   background-repeat: no-repeat !important;

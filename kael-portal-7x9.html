@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205c">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -1379,7 +1379,7 @@
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script src="assets/js/lylix-config.js"></script>
+    <script src="assets/js/lylix-config.js?v=20261205c"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -2507,7 +2507,7 @@
             const box = document.getElementById('prod-gallery-preview');
             box.innerHTML = raw.map((src, i) => `
                 <div class="gallery-preview-chip">
-                    <img src="${escapeHtml(src)}" alt="صورة ${i + 1}">
+                    <img src="${escapeHtml(safePortalImgSrc(src, 'assets/img/logo.png'))}" alt="صورة ${i + 1}">
                     <button type="button" class="gal-star-btn" data-make-main-gal="${i}" title="تعيين كصورة رئيسية">★</button>
                     <button type="button" class="gal-rm-btn" data-remove-gal="${i}" title="إزالة">&times;</button>
                 </div>
@@ -3526,7 +3526,7 @@
                 const badgeCls = statusColors[st] || 'primary';
                 const itemsHtml = Array.isArray(o.items) ? o.items.map(it => {
                     const colorBadge = it.color
-                        ? `<span class="badge bg-light text-dark border ms-1"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${escapeHtml(it.colorHex || '#103C2B')};border:1px solid #999;margin-left:4px;"></span>${escapeHtml(it.color)}</span>`
+                        ? `<span class="badge bg-light text-dark border ms-1"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${safePortalCssColor(it.colorHex, '#103C2B')};border:1px solid #999;margin-left:4px;"></span>${escapeHtml(it.color)}</span>`
                         : '';
                     const sizeBadge = it.size
                         ? `<span class="badge bg-light text-dark border ms-1">${escapeHtml(it.size)}</span>`
@@ -3632,6 +3632,15 @@
                     if (prod.stockQty !== undefined && prod.stockQty !== null && prod.stockQty !== '') {
                         const nextTotal = Math.max(0, Number(prod.stockQty) + delta);
                         prod.stockQty = nextTotal;
+                        const hasAvailColor = Array.isArray(prod.colors) && prod.colors.length ? prod.colors.some(c => c && c.inStock !== false && parseVariantQty(c.stockQty) > 0) : true;
+                        const hasAvailSize = Array.isArray(prod.sizes) && prod.sizes.length ? prod.sizes.some(s => s && s.inStock !== false && parseVariantQty(s.stockQty) > 0) : true;
+                        if (nextTotal <= 0 && (!Array.isArray(prod.colors) || !prod.colors.length || !hasAvailColor) && (!Array.isArray(prod.sizes) || !prod.sizes.length || !hasAvailSize)) {
+                            prod.inStock = false;
+                            prod._syncInStockFlag = true;
+                        } else if (deltaSign > 0 && nextTotal > 0 && hasAvailColor && hasAvailSize) {
+                            prod.inStock = true;
+                            prod._syncInStockFlag = true;
+                        }
                         touchedProds.add(prod);
                     }
                 });
@@ -3655,6 +3664,10 @@
                 if (Array.isArray(prod.sizes)) updates[`products/${dbKey}/sizes`] = prod.sizes;
                 if (prod.stockQty !== undefined && prod.stockQty !== null && prod.stockQty !== '') {
                     updates[`products/${dbKey}/stockQty`] = prod.stockQty;
+                }
+                if (prod._syncInStockFlag) {
+                    updates[`products/${dbKey}/inStock`] = Boolean(prod.inStock);
+                    delete prod._syncInStockFlag;
                 }
             });
 
@@ -4422,7 +4435,7 @@
         }
 
         async function searchPackagingCode() {
-            const raw = document.getElementById('search-pkg-input').value.trim().toUpperCase();
+            const raw = document.getElementById('search-pkg-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const res = document.getElementById('pkg-search-result');
             if (!res) return;
             res.classList.remove('d-none');

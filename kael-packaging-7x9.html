@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205c">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -416,7 +416,7 @@
         window.logout = function() { signOut(auth); };
 
         async function searchPackagingByCode() {
-            const raw = document.getElementById('search-pkg-input').value.trim().toUpperCase();
+            const raw = document.getElementById('search-pkg-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const res = document.getElementById('pkg-result');
             res.style.display = 'block';
             if (!raw) { res.innerHTML = '<p class="text-danger mb-0">يرجى إدخال كود التغليف أولاً.</p>'; return; }
