@@ -37,11 +37,11 @@
     var currentRep = 2; 
 
     var defaultProducts = [
-        { name: 'ساعة كلاسيكية', image: 'assets/img/product01.png', originalPrice: '350', wheelPrice: '280', weight: 20 },
-        { name: 'سوار ذهبي', image: 'assets/img/product02.png', originalPrice: '120', wheelPrice: '85', weight: 25 },
-        { name: 'طقم هدايا فاخر', image: 'assets/img/product03.png', originalPrice: '500', wheelPrice: '399', weight: 15 },
-        { name: 'محفظة جلد فاخرة', image: 'assets/img/product04.png', originalPrice: '250', wheelPrice: '175', weight: 20 },
-        { name: 'نظارة شمسية', image: 'assets/img/product01.png', originalPrice: '200', wheelPrice: '150', weight: 20 }
+        { name: 'ساعة كلاسيكية', image: 'assets/img/cat-watches.jpg', originalPrice: '350', wheelPrice: '280', weight: 20 },
+        { name: 'سوار ذهبي', image: 'assets/img/cat-accessories.jpg', originalPrice: '120', wheelPrice: '85', weight: 25 },
+        { name: 'طقم هدايا فاخر', image: 'assets/img/cat-giftboxes.jpg', originalPrice: '500', wheelPrice: '399', weight: 15 },
+        { name: 'محفظة جلد فاخرة', image: 'assets/img/cat-wallets.jpg', originalPrice: '250', wheelPrice: '175', weight: 20 },
+        { name: 'نظارة شمسية', image: 'assets/img/cat-sunglasses.jpg', originalPrice: '200', wheelPrice: '150', weight: 20 }
     ];
 
     // ===== SOUND ENGINE =====

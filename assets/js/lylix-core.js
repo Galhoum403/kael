@@ -351,11 +351,9 @@ document.addEventListener('DOMContentLoaded', async function() {
             const raw = JSON.parse(localStorage.getItem(WISHLIST_KEY)) || [];
             if (!Array.isArray(raw)) return [];
             return raw.map(item => {
-                if (typeof item === 'string' && item.trim() && item !== '#') {
-                    return { name: item.trim(), price: '', image: 'assets/img/logo.png' };
-                }
-                if (item && typeof item === 'object' && item.name) {
+                if (item && typeof item === 'object' && item.id != null && String(item.id).trim() && item.name) {
                     return {
+                        id: String(item.id).trim(),
                         name: String(item.name).trim(),
                         price: item.price ? String(item.price).trim() : '',
                         image: item.image || 'assets/img/logo.png'
@@ -429,12 +427,12 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function syncAllHeartButtons() {
         const items = loadWishlist();
-        const names = new Set(items.map(i => i.name));
+        const savedIds = new Set(items.map(i => String(i.id)));
         document.querySelectorAll('.kael-wishlist-btn').forEach(btn => {
-            const name = btn.getAttribute('data-id');
+            const pid = String(btn.getAttribute('data-id') || '').trim();
             const icon = btn.querySelector('i');
             if (!icon) return;
-            if (names.has(name)) {
+            if (pid && savedIds.has(pid)) {
                 icon.className = 'fas fa-heart active-heart';
             } else {
                 icon.className = 'far fa-heart';
@@ -474,15 +472,13 @@ document.addEventListener('DOMContentLoaded', async function() {
             info.className = 'kael-wishlist-item-info';
 
             const matchedProd = (window.KaelStore && typeof window.KaelStore.getProducts === 'function')
-                ? window.KaelStore.getProducts().find(p => p.name === item.name)
+                ? window.KaelStore.getProducts().find(p => String(p.id) === String(item.id))
                 : null;
 
             const title = document.createElement('a');
-            title.href = matchedProd
-                ? ('product.html?id=' + encodeURIComponent(matchedProd.id))
-                : ('shop.html?search=' + encodeURIComponent(item.name));
+            title.href = 'product.html?id=' + encodeURIComponent(matchedProd ? matchedProd.id : item.id);
             title.className = 'kael-wishlist-item-title';
-            title.textContent = item.name;
+            title.textContent = matchedProd ? matchedProd.name : item.name;
             info.appendChild(title);
 
             if (item.price) {
@@ -520,7 +516,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             delBtn.title = 'إزالة';
             delBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
             delBtn.addEventListener('click', () => {
-                const next = loadWishlist().filter(x => x.name !== item.name);
+                const next = loadWishlist().filter(x => String(x.id) !== String(item.id));
                 saveWishlist(next);
                 syncAllHeartButtons();
                 renderWishlistModal();
@@ -560,13 +556,15 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         window.KaelWishlist = {
             load: loadWishlist,
-            has: (name) => loadWishlist().some(x => x.name === name),
+            has: (id) => id != null && loadWishlist().some(x => String(x.id) === String(id)),
             toggle: (item) => {
-                if (!item || !item.name) return false;
+                if (!item || item.id == null || !String(item.id).trim() || !item.name) return false;
+                const itemId = String(item.id).trim();
                 let list = loadWishlist();
-                const exists = list.some(x => x.name === item.name);
-                if (exists) list = list.filter(x => x.name !== item.name);
+                const exists = list.some(x => String(x.id) === itemId);
+                if (exists) list = list.filter(x => String(x.id) !== itemId);
                 else list.push({
+                    id: itemId,
                     name: String(item.name).trim(),
                     price: item.price ? String(item.price).trim() : '',
                     image: item.image || 'assets/img/logo.png'
@@ -582,7 +580,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     // I. Product Card Enhancement (WhatsApp Circle + Wishlist Heart via single MutationObserver)
     function enhanceReflowCards() {
         const currentWishlist = isStorefrontPage ? loadWishlist() : [];
-        const savedNames = new Set(currentWishlist.map(i => i.name));
+        const savedIds = new Set(currentWishlist.map(i => String(i.id)));
 
         document.querySelectorAll('.ref-product').forEach(product => {
             const nameEl = product.querySelector('.ref-name');
@@ -614,7 +612,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             }
 
             if (isStorefrontPage && !product.querySelector('.kael-wishlist-btn')) {
-                const isFav = savedNames.has(productName);
+                const isFav = savedIds.has(productName);
                 const heartBtn = document.createElement('button');
                 heartBtn.type = 'button';
                 heartBtn.className = 'kael-wishlist-btn';
@@ -626,11 +624,11 @@ document.addEventListener('DOMContentLoaded', async function() {
                     ev.preventDefault();
                     ev.stopPropagation();
                     let list = loadWishlist();
-                    const exists = list.some(x => x.name === productName);
+                    const exists = list.some(x => String(x.id) === productName);
                     if (exists) {
-                        list = list.filter(x => x.name !== productName);
+                        list = list.filter(x => String(x.id) !== productName);
                     } else {
-                        list.push({ name: productName, price: productPrice, image: productImage });
+                        list.push({ id: productName, name: productName, price: productPrice, image: productImage });
                     }
                     saveWishlist(list);
                     syncAllHeartButtons();
@@ -713,16 +711,6 @@ document.addEventListener('DOMContentLoaded', async function() {
                 });
             }))
             .catch(() => {});
-    }
-
-    // L. Anti-Inspect Protection (Storefront only; never blocks admin tools)
-    if (!isAdminPage) {
-        document.addEventListener('contextmenu', event => event.preventDefault());
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'F12' || e.keyCode === 123) { e.preventDefault(); return false; }
-            if (e.ctrlKey && e.shiftKey && ['I', 'i', 'C', 'c', 'J', 'j'].includes(e.key)) { e.preventDefault(); return false; }
-            if (e.ctrlKey && (e.key === 'U' || e.key === 'u' || e.keyCode === 85)) { e.preventDefault(); return false; }
-        });
     }
 });
 

@@ -15,7 +15,57 @@
     const IDB_STORE = 'kv';
     const RTDB_BASE = 'https://kael-85f70-default-rtdb.firebaseio.com';
     const HOME_SECTIONS_KEY = 'kael_home_sections_v1';
+    const SHIPPING_CACHE_KEY = 'kael_shipping_cfg_v1';
+    const SELECTED_CITY_KEY = 'kael_selected_city';
     const DEFAULT_HOME_SECTION_ORDER = ['new', 'wheel', 'bestsellers', 'sale', 'all'];
+    const DEFAULT_SHIPPING_GOVERNORATES = [
+        { name: 'القاهرة', fee: 60, enabled: true },
+        { name: 'الجيزة', fee: 60, enabled: true },
+        { name: 'القليوبية', fee: 70, enabled: true },
+        { name: 'الإسكندرية', fee: 75, enabled: true },
+        { name: 'الدقهلية', fee: 80, enabled: true },
+        { name: 'الشرقية', fee: 80, enabled: true },
+        { name: 'الغربية', fee: 80, enabled: true },
+        { name: 'المنوفية', fee: 80, enabled: true },
+        { name: 'البحيرة', fee: 80, enabled: true },
+        { name: 'كفر الشيخ', fee: 85, enabled: true },
+        { name: 'دمياط', fee: 85, enabled: true },
+        { name: 'بورسعيد', fee: 80, enabled: true },
+        { name: 'الإسماعيلية', fee: 80, enabled: true },
+        { name: 'السويس', fee: 80, enabled: true },
+        { name: 'الفيوم', fee: 85, enabled: true },
+        { name: 'بني سويف', fee: 85, enabled: true },
+        { name: 'المنيا', fee: 95, enabled: true },
+        { name: 'أسيوط', fee: 100, enabled: true },
+        { name: 'سوهاج', fee: 105, enabled: true },
+        { name: 'قنا', fee: 110, enabled: true },
+        { name: 'الأقصر', fee: 115, enabled: true },
+        { name: 'أسوان', fee: 120, enabled: true },
+        { name: 'البحر الأحمر', fee: 120, enabled: true },
+        { name: 'مطروح', fee: 120, enabled: true },
+        { name: 'جنوب سيناء', fee: 130, enabled: true },
+        { name: 'شمال سيناء', fee: 130, enabled: true },
+        { name: 'الوادي الجديد', fee: 130, enabled: true }
+    ];
+
+    function normalizeShippingConfig(raw) {
+        const cfg = (raw && typeof raw === 'object') ? raw : {};
+        const govsRaw = Array.isArray(cfg.governorates)
+            ? cfg.governorates
+            : (cfg.governorates && typeof cfg.governorates === 'object' ? Object.values(cfg.governorates) : null);
+        const govs = (govsRaw && govsRaw.length)
+            ? govsRaw.map(g => g && g.name ? ({
+                name: String(g.name).trim(),
+                fee: Math.max(0, Number(g.fee) || 0),
+                enabled: g.enabled !== false
+            }) : null).filter(Boolean)
+            : DEFAULT_SHIPPING_GOVERNORATES.map(g => ({ ...g }));
+        return {
+            shippingEnabled: cfg.shippingEnabled !== false,
+            freeShippingThreshold: Math.max(0, Number(cfg.freeShippingThreshold) || 0),
+            governorates: govs
+        };
+    }
 
     const FIREBASE_CFG = {
         apiKey: 'AIzaSyDuynSBIWoQYcuyRYEjXEZ8qhnbMMU0pfE',
@@ -33,8 +83,10 @@
         storeSettings: {
             transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '0111 311 9058',
             homeSectionOrder: DEFAULT_HOME_SECTION_ORDER.slice(),
-            homeSectionHidden: {}
+            homeSectionHidden: {},
+            shippingConfig: normalizeShippingConfig(null)
         },
+        selectedCity: (() => { try { return localStorage.getItem(SELECTED_CITY_KEY) || ''; } catch (e) { return ''; } })(),
         loaded: false,
         usingCatalogIndex: false,
         source: 'init',
@@ -638,7 +690,7 @@
             formatVariantPlainText({ color: v.activeColor && v.activeColor.name, size: v.activeSize && v.activeSize.name }) +
             '\n💰 السعر: ' + formatPrice(v.price)
         );
-        const isFav = window.KaelWishlist && window.KaelWishlist.has(product.name);
+        const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
         const firstCatLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'متجر الهدايا';
 
         const isCardAvailable = Boolean(product.inStock) &&
@@ -681,7 +733,7 @@
         card.innerHTML = `
             <div class="kael-product-media">
                 <div class="kael-product-badges">${badgesHtml}</div>
-                <button type="button" class="kael-wishlist-btn" data-id="${escapeHtml(product.name)}" title="أضف للمفضلة" style="z-index:20;">
+                <button type="button" class="kael-wishlist-btn" data-id="${escapeHtml(String(product.id))}" title="أضف للمفضلة" style="z-index:20;">
                     <i class="${isFav ? 'fas fa-heart active-heart' : 'far fa-heart'}"></i>
                 </button>
                 <a href="${escapeHtml(makeWaHref(currentState))}" target="_blank" rel="noopener noreferrer" class="lylix-wa-circle-btn" title="استفسار عبر واتساب" style="background:#25D366; z-index:20;">
@@ -800,6 +852,7 @@
             e.stopPropagation();
             if (window.KaelWishlist) {
                 window.KaelWishlist.toggle({
+                    id: product.id,
                     name: product.name,
                     price: formatPrice(currentState.price),
                     image: currentState.image
@@ -1218,7 +1271,7 @@
         );
         const savings = product.compareAtPrice > currentState.price ? (product.compareAtPrice - currentState.price) : 0;
         const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'هدايا Kael';
-        const isFav = window.KaelWishlist && window.KaelWishlist.has(product.name);
+        const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
 
         const colorsSelectorHtml = product.colors.length ? `
             <div class="kael-variant-block">
@@ -1499,6 +1552,7 @@
             wishBtn.addEventListener('click', () => {
                 if (window.KaelWishlist) {
                     const added = window.KaelWishlist.toggle({
+                        id: product.id,
                         name: product.name,
                         price: formatPrice(currentState.price),
                         image: currentState.image
@@ -1529,19 +1583,11 @@
         if (!code) return null;
 
         const explicitMatch = state.promoCodes.find(c => String(c.code || '').trim().toUpperCase() === code);
-        if (explicitMatch) {
-            if (explicitMatch.active === false) return null;
-            const rawVal = Number(explicitMatch.value) || 0;
-            const type = explicitMatch.type === 'fixed' ? 'fixed' : 'percent';
-            const value = type === 'percent' ? Math.max(0, Math.min(100, rawVal)) : Math.max(0, rawVal);
-            return { code: explicitMatch.code, type, value };
-        }
-
-        if (state.promoCodesLoaded) return null;
-
-        // Built-in fallback for common Kael promo format if rules are closed
-        const builtIn = { 'KAEL10': { code: 'KAEL10', type: 'percent', value: 10 } };
-        return builtIn[code] || null;
+        if (!explicitMatch || explicitMatch.active === false) return null;
+        const rawVal = Number(explicitMatch.value) || 0;
+        const type = explicitMatch.type === 'fixed' ? 'fixed' : 'percent';
+        const value = type === 'percent' ? Math.max(0, Math.min(100, rawVal)) : Math.max(0, rawVal);
+        return { code: explicitMatch.code, type, value };
     }
 
     function reconcilePackagingPrice(pkg) {
@@ -1646,7 +1692,27 @@
         return (prod.stockQty !== null && prod.stockQty !== undefined) ? Math.max(0, Number(prod.stockQty) || 0) : null;
     }
 
-    function computeVerifiedPricing(rawCart, rawPkg, rawPromo) {
+    function computeShippingForCity(selectedCity, subtotal) {
+        const cfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
+        const city = String(selectedCity || '').trim();
+        const enabledGovs = (cfg.governorates || []).filter(g => g && g.enabled !== false);
+        if (!cfg.shippingEnabled) {
+            return { shippingEnabled: false, shippingFee: 0, isFreeShipping: false, matchedGov: enabledGovs.find(g => g.name === city) || null };
+        }
+        const matched = city ? enabledGovs.find(g => g.name === city) : null;
+        if (!matched) {
+            return { shippingEnabled: true, shippingFee: 0, isFreeShipping: false, matchedGov: null };
+        }
+        const isFree = cfg.freeShippingThreshold > 0 && subtotal >= cfg.freeShippingThreshold;
+        return {
+            shippingEnabled: true,
+            shippingFee: isFree ? 0 : Math.max(0, Number(matched.fee) || 0),
+            isFreeShipping: isFree,
+            matchedGov: matched
+        };
+    }
+
+    function computeVerifiedPricing(rawCart, rawPkg, rawPromo, selectedCity) {
         const cart = reconcileCartLines(rawCart);
         const subtotal = cart.reduce((sum, x) => sum + (Number(x.price) || 0) * (x.qty || 1), 0);
         const pkgPrice = reconcilePackagingPrice(rawPkg);
@@ -1657,8 +1723,47 @@
                 ? Math.min(subtotal, Math.max(0, Number(promo.value) || 0))
                 : Math.min(subtotal, Math.round((subtotal * Math.max(0, Math.min(100, Number(promo.value) || 0))) / 100));
         }
-        const total = Math.max(0, subtotal + pkgPrice - discountAmount);
-        return { cart, subtotal, pkgPrice, promo, discountAmount, total };
+        const ship = computeShippingForCity(selectedCity !== undefined ? selectedCity : state.selectedCity, subtotal);
+        const total = Math.max(0, subtotal + pkgPrice + ship.shippingFee - discountAmount);
+        return {
+            cart,
+            subtotal,
+            pkgPrice,
+            promo,
+            discountAmount,
+            shippingEnabled: ship.shippingEnabled,
+            shippingFee: ship.shippingFee,
+            isFreeShipping: ship.isFreeShipping,
+            matchedGov: ship.matchedGov,
+            total
+        };
+    }
+
+    function buildCheckoutSummaryHtml(pricing, hasPkg) {
+        const cfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
+        let shippingRow = '';
+        if (pricing.shippingEnabled) {
+            let shipValHtml = '';
+            if (!pricing.matchedGov) {
+                shipValHtml = '<span class="text-muted small">اختر المحافظة بالأسفل</span>';
+            } else if (pricing.isFreeShipping) {
+                shipValHtml = '<span class="fw-bold text-success">شحن مجاني 🎉</span>';
+            } else {
+                shipValHtml = `<span class="fw-bold">${formatPrice(pricing.shippingFee)}</span>`;
+            }
+            shippingRow = `<div class="d-flex justify-content-between mb-2"><span>الشحن${pricing.matchedGov ? ` (${escapeHtml(pricing.matchedGov.name)})` : ''}:</span>${shipValHtml}</div>`;
+            if (cfg.freeShippingThreshold > 0 && !pricing.isFreeShipping && pricing.subtotal < cfg.freeShippingThreshold) {
+                const remain = cfg.freeShippingThreshold - pricing.subtotal;
+                shippingRow += `<div class="text-success small mb-2" style="font-size:12px;"><i class="fas fa-truck ms-1"></i> أضف منتجات بقيمة ${formatPrice(remain)} للحصول على شحن مجاني!</div>`;
+            }
+        }
+        return `
+            <div class="d-flex justify-content-between mb-2"><span>المجموع الفرعي:</span><span class="fw-bold">${formatPrice(pricing.subtotal)}</span></div>
+            ${hasPkg ? `<div class="d-flex justify-content-between mb-2"><span>التغليف المخصص:</span><span class="fw-bold">${formatPrice(pricing.pkgPrice)}</span></div>` : ''}
+            ${shippingRow}
+            ${pricing.discountAmount > 0 ? `<div class="d-flex justify-content-between mb-2 text-success"><span>الخصم:</span><span class="fw-bold">- ${formatPrice(pricing.discountAmount)}</span></div>` : ''}
+            <hr class="my-2">
+            <div class="d-flex justify-content-between fs-5 fw-bold" style="color:#103C2B;"><span>الإجمالي المستحق:</span><span style="color:#C5A059;">${formatPrice(pricing.total)}</span></div>`;
     }
 
     function renderCartPage() {
@@ -1704,7 +1809,19 @@
             return;
         }
 
-        const { cart, subtotal, pkgPrice, promo, discountAmount, total } = computeVerifiedPricing(rawCart, pkg, rawPromo);
+        const initialCity = savedForm ? savedForm.city : state.selectedCity;
+        const pricing = computeVerifiedPricing(rawCart, pkg, rawPromo, initialCity);
+        const { cart, subtotal, pkgPrice, promo, discountAmount, total } = pricing;
+        const shipCfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
+        const enabledGovs = (shipCfg.governorates || []).filter(g => g && g.enabled !== false);
+        const isFreeNow = shipCfg.shippingEnabled && shipCfg.freeShippingThreshold > 0 && subtotal >= shipCfg.freeShippingThreshold;
+        const govOptionsHtml = ['<option value="">اختر المحافظة...</option>']
+            .concat(enabledGovs.map(g => {
+                const feeLabel = !shipCfg.shippingEnabled ? '' : (isFreeNow ? ' — شحن مجاني' : ` — ${formatPrice(g.fee)}`);
+                const sel = (initialCity && initialCity === g.name) ? ' selected' : '';
+                return `<option value="${escapeHtml(g.name)}"${sel}>${escapeHtml(g.name)}${feeLabel}</option>`;
+            }))
+            .join('');
 
         appEl.innerHTML = `
             <div class="row g-4" dir="rtl">
@@ -1742,12 +1859,8 @@
                     <div class="kael-checkout-card">
                         <h4 class="fw-bold mb-3" style="color:#103C2B;"><i class="fas fa-clipboard-check ms-2" style="color:#C5A059;"></i> إتمام الطلب</h4>
 
-                        <div class="p-3 rounded mb-4" style="background:#FAF8F4; border:1px solid #EAE5D9;">
-                            <div class="d-flex justify-content-between mb-2"><span>المجموع الفرعي:</span><span class="fw-bold">${formatPrice(subtotal)}</span></div>
-                            ${pkg ? `<div class="d-flex justify-content-between mb-2"><span>التغليف المخصص:</span><span class="fw-bold">${formatPrice(pkgPrice)}</span></div>` : ''}
-                            ${discountAmount > 0 ? `<div class="d-flex justify-content-between mb-2 text-success"><span>الخصم:</span><span class="fw-bold">- ${formatPrice(discountAmount)}</span></div>` : ''}
-                            <hr class="my-2">
-                            <div class="d-flex justify-content-between fs-5 fw-bold" style="color:#103C2B;"><span>الإجمالي المستحق:</span><span style="color:#C5A059;">${formatPrice(total)}</span></div>
+                        <div id="co-summary-box" class="p-3 rounded mb-4" style="background:#FAF8F4; border:1px solid #EAE5D9;">
+                            ${buildCheckoutSummaryHtml(pricing, Boolean(pkg))}
                         </div>
 
                         <form id="kael-checkout-form">
@@ -1762,7 +1875,7 @@
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <label class="form-label fw-bold small">المحافظة *</label>
-                                    <input type="text" id="co-city" class="form-control" placeholder="القاهرة / الجيزة..." required>
+                                    <select id="co-city" class="form-select" required>${govOptionsHtml}</select>
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label fw-bold small">علامة مميزة</label>
@@ -1872,6 +1985,20 @@
             });
         });
 
+        const citySelectEl = document.getElementById('co-city');
+        if (citySelectEl) {
+            citySelectEl.addEventListener('change', () => {
+                state.selectedCity = citySelectEl.value.trim();
+                try { localStorage.setItem(SELECTED_CITY_KEY, state.selectedCity); } catch (err) {}
+                const sumBox = document.getElementById('co-summary-box');
+                if (sumBox) {
+                    const livePkg = getPackagingSelection();
+                    const nextPricing = computeVerifiedPricing(getCart(), livePkg, getAppliedPromo(), state.selectedCity);
+                    sumBox.innerHTML = buildCheckoutSummaryHtml(nextPricing, Boolean(livePkg));
+                }
+            });
+        }
+
         if (savedForm) {
             const setVal = (elId, val) => { const el = document.getElementById(elId); if (el && val) el.value = val; };
             setVal('co-name', savedForm.name);
@@ -1906,8 +2033,9 @@
             e.preventDefault();
             const submitBtn = document.getElementById('co-submit-btn');
 
+            const selectedCity = (document.getElementById('co-city') || {}).value ? document.getElementById('co-city').value.trim() : '';
             const latestPkg = getPackagingSelection();
-            const verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo());
+            const verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo(), selectedCity);
             const finalCart = verifiedNow.cart;
             const outOfStockItems = finalCart.filter(x => x.outOfStock);
             if (outOfStockItems.length) {
@@ -1926,6 +2054,8 @@
 
             const finalSubtotal = verifiedNow.subtotal;
             const finalPkgPrice = verifiedNow.pkgPrice;
+            const finalShippingFee = verifiedNow.shippingFee;
+            const finalIsFreeShipping = verifiedNow.isFreeShipping;
             const finalPromo = verifiedNow.promo;
             const finalDiscount = verifiedNow.discountAmount;
             const finalTotal = verifiedNow.total;
@@ -1939,7 +2069,7 @@
                 id: orderId,
                 customerName: document.getElementById('co-name').value.trim(),
                 phone: document.getElementById('co-phone').value.trim(),
-                city: document.getElementById('co-city').value.trim(),
+                city: selectedCity,
                 landmark: document.getElementById('co-landmark').value.trim(),
                 address: document.getElementById('co-address').value.trim(),
                 paymentMethod: payMethod === 'instapay' ? 'انستاباي / محفظة إلكترونية' : 'الدفع عند الاستلام',
@@ -1948,6 +2078,8 @@
                 packaging: safePkg,
                 promoCode: finalPromo ? finalPromo.code : '',
                 discountAmount: finalDiscount,
+                shippingFee: finalShippingFee,
+                isFreeShipping: finalIsFreeShipping,
                 subtotal: finalSubtotal,
                 total: finalTotal,
                 status: 'جديد',
@@ -1984,6 +2116,7 @@
                 fd.append('message',
                     `رقم الطلب: ${orderId}\nالعميل: ${orderObj.customerName}\nالهاتف: ${orderObj.phone}\nالعنوان: ${orderObj.city} - ${orderObj.address} (${orderObj.landmark})\nالدفع: ${orderObj.paymentMethod}\nالمنتجات:\n${itemsText}\n` +
                     (safePkg ? `التغليف: ${safePkg.code} - ${safePkg.boxName} (${safePkg.addons})\n` : '') +
+                    (verifiedNow.shippingEnabled ? `الشحن (${orderObj.city}): ${finalIsFreeShipping ? 'مجاني' : finalShippingFee + ' ج.م'}\n` : '') +
                     (finalPromo ? `كود الخصم: ${finalPromo.code} (-${finalDiscount} ج.م)\n` : '') +
                     `الإجمالي: ${finalTotal} ج.م\nملاحظات: ${orderObj.notes}`
                 );
@@ -1996,6 +2129,7 @@
                 `🛍️ طلب جديد من متجر Kael\nرقم الطلب: #${orderId}\nالاسم: ${orderObj.customerName}\nالموبايل: ${orderObj.phone}\nالعنوان: ${orderObj.city} - ${orderObj.address}\nالدفع: ${orderObj.paymentMethod}\n\nالمنتجات:\n` +
                 finalCart.map(i => `- ${i.name}${formatVariantPlainText(i)} (×${i.qty}) = ${i.price * i.qty} ج.م`).join('\n') +
                 (safePkg ? `\n🎁 التغليف: ${safePkg.boxName} (${safePkg.code})` : '') +
+                (verifiedNow.shippingEnabled ? `\n🚚 الشحن (${orderObj.city}): ${finalIsFreeShipping ? 'شحن مجاني' : formatPrice(finalShippingFee)}` : '') +
                 `\n💰 الإجمالي: ${formatPrice(finalTotal)}`
             );
 
@@ -2266,6 +2400,13 @@
             }
         } catch (e) {}
 
+        try {
+            const savedShip = JSON.parse(localStorage.getItem(SHIPPING_CACHE_KEY));
+            if (savedShip && typeof savedShip === 'object') {
+                state.storeSettings.shippingConfig = normalizeShippingConfig(savedShip);
+            }
+        } catch (e) {}
+
         let hydratedFromCache = false;
         try {
             const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
@@ -2308,6 +2449,10 @@
                 const sv = await sResp.json();
                 if (sv && typeof sv === 'object') {
                     if (sv.transferPhone) state.storeSettings.transferPhone = sv.transferPhone;
+                    if (sv.shippingConfig) {
+                        state.storeSettings.shippingConfig = normalizeShippingConfig(sv.shippingConfig);
+                        try { localStorage.setItem(SHIPPING_CACHE_KEY, JSON.stringify(state.storeSettings.shippingConfig)); } catch (err) {}
+                    }
                     if (sv.homeSectionOrder || sv.homeSectionHidden) {
                         state.storeSettings.homeSectionOrder = normalizeHomeSectionOrder(sv.homeSectionOrder);
                         state.storeSettings.homeSectionHidden = (sv.homeSectionHidden && typeof sv.homeSectionHidden === 'object') ? sv.homeSectionHidden : {};
@@ -2371,6 +2516,10 @@
             fd.onValue(fd.ref(db, 'store_settings'), snap => {
                 const v = snap.val();
                 if (v && v.transferPhone) state.storeSettings.transferPhone = v.transferPhone;
+                if (v && v.shippingConfig) {
+                    state.storeSettings.shippingConfig = normalizeShippingConfig(v.shippingConfig);
+                    try { localStorage.setItem(SHIPPING_CACHE_KEY, JSON.stringify(state.storeSettings.shippingConfig)); } catch (err) {}
+                }
                 if (v && (v.homeSectionOrder || v.homeSectionHidden)) {
                     state.storeSettings.homeSectionOrder = normalizeHomeSectionOrder(v.homeSectionOrder);
                     state.storeSettings.homeSectionHidden = (v.homeSectionHidden && typeof v.homeSectionHidden === 'object') ? v.homeSectionHidden : {};

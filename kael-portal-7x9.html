@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205c">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205d">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -658,6 +658,7 @@
             <button type="button" class="mobile-tab-btn" data-section="slider"><i class="fas fa-images"></i> السلايدر</button>
             <button type="button" class="mobile-tab-btn" data-section="wheel"><i class="fas fa-dice"></i> عجلة الحظ</button>
             <button type="button" class="mobile-tab-btn" data-section="packaging"><i class="fas fa-gift"></i> التغليف</button>
+            <button type="button" class="mobile-tab-btn" data-section="shipping"><i class="fas fa-truck"></i> الشحن</button>
             <button type="button" class="mobile-tab-btn" data-section="settings"><i class="fas fa-cog"></i> الإعدادات</button>
         </div>
 
@@ -690,6 +691,9 @@
                 <a class="sidebar-link" data-section="packaging">
                     <span><i class="fas fa-gift ms-2 text-warning"></i> طلبات التغليف الخاص</span>
                     <span class="badge bg-light text-dark rounded-pill" id="nav-packaging-count">0</span>
+                </a>
+                <a class="sidebar-link" data-section="shipping">
+                    <span><i class="fas fa-truck ms-2 text-warning"></i> الشحن والمحافظات</span>
                 </a>
                 <a class="sidebar-link" data-section="settings">
                     <span><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</span>
@@ -1023,6 +1027,80 @@
                             <tbody id="pkg-table-body">
                                 <tr><td colspan="6" class="text-center text-muted py-4">لا توجد طلبات تغليف مسجلة حتى الآن</td></tr>
                             </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 6B: SHIPPING & GOVERNORATES -->
+            <section id="shipping-section" class="section-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-truck text-warning ms-2"></i> إدارة أسعار الشحن والمحافظات</h3>
+                        <small class="text-muted">حدد سعر الشحن لكل محافظة ليظهر تلقائياً في قائمة الدفع ويضاف لإجمالي طلب العميل</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-secondary fw-bold" id="reset-shipping-govs-btn">
+                            <i class="fas fa-undo ms-1"></i> استعادة الـ 27 محافظة الافتراضية
+                        </button>
+                        <button type="button" class="btn fw-bold text-white px-4" style="background: #103C2B;" id="save-shipping-btn">
+                            <i class="fas fa-save ms-1"></i> حفظ أسعار الشحن
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="shipping-enabled-toggle" style="width: 3rem; height: 1.5rem; cursor: pointer;" checked>
+                                <label class="form-check-label fw-bold me-2 mt-1" for="shipping-enabled-toggle">تفعيل اختيار المحافظة وحساب الشحن في صفحة الدفع</label>
+                            </div>
+                            <small class="text-muted d-block mt-1">عند الإيقاف تصبح مصاريف الشحن 0 ج.م على جميع الطلبات، مع إبقاء اختيار المحافظة.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small">الحد الأدنى للشحن المجاني (ج.م)</label>
+                            <input type="number" id="free-shipping-threshold" class="form-control text-start" dir="ltr" min="0" value="0" placeholder="0 = بدون شحن مجاني تلقائي">
+                            <small class="text-muted">إذا وصل مجموع المنتجات لهذا المبلغ يصبح الشحن مجانياً تلقائياً (ضع 0 لإلغاء الشرط).</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle text-warning ms-1"></i> إضافة محافظة أو منطقة جديدة</h6>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small">اسم المحافظة / المنطقة</label>
+                            <input type="text" id="new-gov-name" class="form-control" placeholder="مثال: التجمع الخامس أو العاشر من رمضان">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">سعر الشحن (ج.م)</label>
+                            <input type="number" id="new-gov-fee" class="form-control text-start" dir="ltr" min="0" value="70">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" id="add-gov-btn" class="btn w-100 fw-bold text-white" style="background: #C5A059;">
+                                <i class="fas fa-plus ms-1"></i> إضافة للقائمة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0">قائمة المحافظات وأسعار التوصيل (<span id="govs-count-badge">0</span>)</h6>
+                        <small class="text-muted">عدّل الاسم أو السعر أو عطّل أي محافظة ثم اضغط «حفظ أسعار الشحن»</small>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 90px;">الحالة</th>
+                                    <th>اسم المحافظة / المنطقة</th>
+                                    <th style="width: 170px;">سعر الشحن (ج.م)</th>
+                                    <th style="width: 80px;" class="text-center">حذف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shipping-govs-tbody"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1379,7 +1457,7 @@
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script src="assets/js/lylix-config.js?v=20261205c"></script>
+    <script src="assets/js/lylix-config.js?v=20261205d"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1459,7 +1537,7 @@
         let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
-        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', hasCatalogIndex: false, catalogSignature: '' };
+        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', hasCatalogIndex: false, catalogSignature: '', shippingConfig: null };
         let settingsLoaded = false;
         let catalogSyncTimer = null;
         let isCatalogSyncing = false;
@@ -1550,7 +1628,7 @@
 
         // ====== Section Navigation ======
         function switchSection(sectionKey) {
-            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'packaging', 'settings'];
+            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'packaging', 'shipping', 'settings'];
             const target = valid.includes(sectionKey) ? sectionKey : 'products';
 
             document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
@@ -1794,7 +1872,7 @@
                 sliderData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 if (!sliderData.length) {
                     sliderData = [
-                        { title: 'عروض نهاية العام الفاخرة', desc: 'خصومات حصرية وتغليف مجاني لفترة محدودة.', endDate: '2026-12-31T23:59:59', img: 'assets/img/product01.png' }
+                        { title: 'عروض نهاية العام الفاخرة', desc: 'خصومات حصرية وتغليف مجاني لفترة محدودة.', endDate: '2026-12-31T23:59:59', img: 'assets/img/cat-giftboxes.jpg' }
                     ];
                 }
                 renderSlides();
@@ -1805,7 +1883,7 @@
                 wheelData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 if (!wheelData.length) {
                     wheelData = [
-                        { name: 'ساعة كلاسيكية', image: 'assets/img/product01.png', originalPrice: '350', wheelPrice: '280', weight: 15, promoCode: '' }
+                        { name: 'ساعة كلاسيكية', image: 'assets/img/cat-watches.jpg', originalPrice: '350', wheelPrice: '280', weight: 15, promoCode: '' }
                     ];
                 }
                 renderWheelProducts();
@@ -1820,9 +1898,11 @@
                 settingsLoaded = true;
                 currentSettings.homeSectionOrder = normalizeAdminHomeSectionOrder(val.homeSectionOrder);
                 currentSettings.homeSectionHidden = (val.homeSectionHidden && typeof val.homeSectionHidden === 'object') ? { ...val.homeSectionHidden } : {};
+                currentSettings.shippingConfig = normalizeAdminShippingConfig(val.shippingConfig);
                 document.getElementById('map-url-input').value = currentSettings.mapUrl;
                 document.getElementById('transfer-phone-input').value = currentSettings.transferPhone;
                 renderHomeSectionsOrderBuilder();
+                renderShippingAdminUI();
                 scheduleCatalogSync();
             });
 
@@ -3572,7 +3652,10 @@
                         <div class="col-md-7">
                             <ul class="list-unstyled mb-2">${itemsHtml}</ul>
                             <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 rounded small">
-                                <span>${o.promoCode ? `كوبون (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م` : 'بدون كوبون خصم'}</span>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <span>${o.promoCode ? `كوبون (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م` : 'بدون كوبون خصم'}</span>
+                                    <span>${o.shippingFee > 0 ? `الشحن: ${Number(o.shippingFee)} ج.م` : (o.isFreeShipping ? '<span class="text-success fw-bold">شحن مجاني</span>' : '')}</span>
+                                </div>
                                 <strong class="fs-6" style="color:#103C2B;">الإجمالي: ${Number(o.total || 0)} ج.م</strong>
                             </div>
                         </div>
@@ -3949,7 +4032,7 @@
             item.dataset.linkedProdId = prod.id;
             item.querySelector('.s-title').value = prod.name || '';
             item.querySelector('.s-desc').value = prod.excerpt || prod.description || '';
-            item.querySelector('.s-img').value = prod.image || 'assets/img/product01.png';
+            item.querySelector('.s-img').value = prod.image || 'assets/img/cat-giftboxes.jpg';
             item.querySelector('.s-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
             const discInput = item.querySelector('.s-disc');
             if (discInput) discInput.value = currentProdDisc;
@@ -3974,7 +4057,7 @@
             const thumbEl = item.querySelector('.s-preview-thumb');
             const nameEl = item.querySelector('.s-preview-name');
             const priceBox = item.querySelector('.s-preview-prices');
-            if (thumbEl) thumbEl.src = item.querySelector('.s-img')?.value || (prod && prod.image) || 'assets/img/product01.png';
+            if (thumbEl) thumbEl.src = item.querySelector('.s-img')?.value || (prod && prod.image) || 'assets/img/cat-giftboxes.jpg';
             if (nameEl) nameEl.textContent = prod ? prod.name : (pid ? 'منتج مرتبط' : 'عرض يدوي مخصص (لم يتم ربط منتج بعد)');
             if (priceBox) {
                 if (origPrice > 0 && discPct > 0) {
@@ -3998,7 +4081,7 @@
                     title: el.querySelector('.s-title').value.trim(),
                     desc: el.querySelector('.s-desc').value.trim(),
                     endDate: el.querySelector('.s-end').value.trim(),
-                    img: el.querySelector('.s-img').value.trim() || 'assets/img/product01.png',
+                    img: el.querySelector('.s-img').value.trim() || 'assets/img/cat-giftboxes.jpg',
                     link: el.querySelector('.s-link').value.trim(),
                     linkedProductId: pickerId || '',
                     discountPct: discPct,
@@ -4016,7 +4099,7 @@
                 const origPrice = prod ? getProductBaseOriginalPrice(prod) : (Number(s.originalPrice) || 0);
                 const discPct = Number(s.discountPct || 0);
                 const finalPrice = origPrice > 0 && discPct > 0 ? Math.round(origPrice * (1 - discPct / 100)) : origPrice;
-                const imgSrc = s.img || (prod && prod.image) || 'assets/img/product01.png';
+                const imgSrc = s.img || (prod && prod.image) || 'assets/img/cat-giftboxes.jpg';
                 const applyChecked = s.applyToProduct !== false ? 'checked' : '';
                 return `
                 <div class="slide-item" data-slide-idx="${i}" data-orig-price="${origPrice}" data-linked-prod-id="${escapeHtml(s.linkedProductId || '')}">
@@ -4028,7 +4111,7 @@
                     <!-- Visual Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
-                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Product" class="shopify-picker-thumb s-preview-thumb">
+                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/cat-giftboxes.jpg'))}" alt="Product" class="shopify-picker-thumb s-preview-thumb">
                             <div style="min-width:0;">
                                 <div class="fw-bold text-dark s-preview-name">${escapeHtml(prod ? prod.name : (s.linkedProductId ? s.title : 'عرض مخصص (يمكنك ربط منتج مباشرة)'))}</div>
                                 <div class="s-preview-prices mt-1">
@@ -4151,7 +4234,7 @@
                 title: 'عرض جديد',
                 desc: 'تفاصيل العرض الخاص',
                 endDate: new Date(Date.now() + 72 * 3600000).toISOString(),
-                img: 'assets/img/product01.png',
+                img: 'assets/img/cat-giftboxes.jpg',
                 link: '',
                 discountPct: 0,
                 originalPrice: 0,
@@ -4211,7 +4294,7 @@
             if (picker) picker.value = prod.id;
             item.dataset.linkedProdId = prod.id;
             item.querySelector('.wp-name').value = prod.name || '';
-            item.querySelector('.wp-image').value = prod.image || 'assets/img/product01.png';
+            item.querySelector('.wp-image').value = prod.image || 'assets/img/cat-watches.jpg';
             item.querySelector('.wp-link').value = `product.html?id=${encodeURIComponent(prod.id)}`;
             item.querySelector('.wp-original').value = origPrice;
             item.querySelector('.wp-disc').value = disc;
@@ -4241,7 +4324,7 @@
             const thumbEl = item.querySelector('.wp-preview-thumb');
             const nameEl = item.querySelector('.wp-preview-name');
             const priceBox = item.querySelector('.wp-preview-prices');
-            if (thumbEl) thumbEl.src = item.querySelector('.wp-image')?.value || (prod && prod.image) || 'assets/img/product01.png';
+            if (thumbEl) thumbEl.src = item.querySelector('.wp-image')?.value || (prod && prod.image) || 'assets/img/cat-watches.jpg';
             if (nameEl) nameEl.textContent = item.querySelector('.wp-name')?.value.trim() || (prod && prod.name) || 'جائزة جديدة';
             if (priceBox) {
                 if (orig > 0 && finalWp > 0 && finalWp < orig) {
@@ -4283,7 +4366,7 @@
                 const discPct = origPrice > 0 && wpNum > 0 && wpNum <= origPrice
                     ? Math.round((1 - wpNum / origPrice) * 100)
                     : 0;
-                const imgSrc = w.image || (prod && prod.image) || 'assets/img/product01.png';
+                const imgSrc = w.image || (prod && prod.image) || 'assets/img/cat-watches.jpg';
                 return `
                 <div class="slide-item" data-wheel-idx="${i}" data-linked-prod-id="${escapeHtml(w.linkedProductId || '')}">
                     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -4294,7 +4377,7 @@
                     <!-- Visual Product Picker Preview -->
                     <div class="shopify-picker-preview mb-3">
                         <div class="d-flex align-items-center gap-3" style="min-width:0;">
-                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/product01.png'))}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb">
+                            <img src="${escapeHtml(safePortalImgSrc(imgSrc, 'assets/img/cat-watches.jpg'))}" alt="Prize" class="shopify-picker-thumb wp-preview-thumb">
                             <div style="min-width:0;">
                                 <div class="fw-bold text-dark wp-preview-name">${escapeHtml(w.name || (prod && prod.name) || 'جائزة جديدة')}</div>
                                 <div class="wp-preview-prices mt-1">
@@ -4391,7 +4474,7 @@
 
         document.getElementById('add-wheel-btn').addEventListener('click', () => {
             wheelData = collectWheelFromDOM();
-            wheelData.push({ name: '', image: 'assets/img/product01.png', originalPrice: '', wheelPrice: '', weight: 10, link: '', linkedProductId: '' });
+            wheelData.push({ name: '', image: 'assets/img/cat-watches.jpg', originalPrice: '', wheelPrice: '', weight: 10, link: '', linkedProductId: '' });
             renderWheelProducts();
         });
         document.getElementById('wheel-products-container').addEventListener('click', (e) => {
@@ -4615,6 +4698,186 @@
                 btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ الإعدادات';
             }
         });
+
+        // ====== SHIPPING & GOVERNORATES MANAGER ======
+        const DEFAULT_EGYPT_GOVERNORATES = [
+            { name: 'القاهرة', fee: 60, enabled: true },
+            { name: 'الجيزة', fee: 60, enabled: true },
+            { name: 'القليوبية', fee: 70, enabled: true },
+            { name: 'الإسكندرية', fee: 75, enabled: true },
+            { name: 'الدقهلية', fee: 80, enabled: true },
+            { name: 'الشرقية', fee: 80, enabled: true },
+            { name: 'الغربية', fee: 80, enabled: true },
+            { name: 'المنوفية', fee: 80, enabled: true },
+            { name: 'البحيرة', fee: 80, enabled: true },
+            { name: 'كفر الشيخ', fee: 85, enabled: true },
+            { name: 'دمياط', fee: 85, enabled: true },
+            { name: 'بورسعيد', fee: 80, enabled: true },
+            { name: 'الإسماعيلية', fee: 80, enabled: true },
+            { name: 'السويس', fee: 80, enabled: true },
+            { name: 'الفيوم', fee: 85, enabled: true },
+            { name: 'بني سويف', fee: 85, enabled: true },
+            { name: 'المنيا', fee: 95, enabled: true },
+            { name: 'أسيوط', fee: 100, enabled: true },
+            { name: 'سوهاج', fee: 105, enabled: true },
+            { name: 'قنا', fee: 110, enabled: true },
+            { name: 'الأقصر', fee: 115, enabled: true },
+            { name: 'أسوان', fee: 120, enabled: true },
+            { name: 'البحر الأحمر', fee: 120, enabled: true },
+            { name: 'مطروح', fee: 120, enabled: true },
+            { name: 'جنوب سيناء', fee: 130, enabled: true },
+            { name: 'شمال سيناء', fee: 130, enabled: true },
+            { name: 'الوادي الجديد', fee: 130, enabled: true }
+        ];
+
+        function normalizeAdminShippingConfig(raw) {
+            const cfg = (raw && typeof raw === 'object') ? raw : {};
+            const govsRaw = Array.isArray(cfg.governorates)
+                ? cfg.governorates
+                : (cfg.governorates && typeof cfg.governorates === 'object' ? Object.values(cfg.governorates) : null);
+            const govs = (govsRaw && govsRaw.length)
+                ? govsRaw.map(g => g && g.name ? ({
+                    name: String(g.name).trim(),
+                    fee: Math.max(0, Number(g.fee) || 0),
+                    enabled: g.enabled !== false
+                }) : null).filter(Boolean)
+                : DEFAULT_EGYPT_GOVERNORATES.map(g => ({ ...g }));
+            return {
+                shippingEnabled: cfg.shippingEnabled !== false,
+                freeShippingThreshold: Math.max(0, Number(cfg.freeShippingThreshold) || 0),
+                governorates: govs
+            };
+        }
+
+        function renderShippingAdminUI() {
+            const tbody = document.getElementById('shipping-govs-tbody');
+            const toggleEl = document.getElementById('shipping-enabled-toggle');
+            const threshEl = document.getElementById('free-shipping-threshold');
+            const badgeEl = document.getElementById('govs-count-badge');
+            if (!tbody) return;
+            const cfg = normalizeAdminShippingConfig(currentSettings.shippingConfig);
+            currentSettings.shippingConfig = cfg;
+            if (toggleEl) toggleEl.checked = cfg.shippingEnabled;
+            if (threshEl) threshEl.value = cfg.freeShippingThreshold;
+            if (badgeEl) badgeEl.textContent = cfg.governorates.length;
+
+            if (!cfg.governorates.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">لا توجد محافظات مضافة — أضف محافظة أو اضغط استعادة الـ 27 محافظة الافتراضية</td></tr>';
+                return;
+            }
+            tbody.innerHTML = cfg.governorates.map((g, idx) => `
+                <tr class="shipping-gov-row" data-gov-idx="${idx}">
+                    <td>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input gov-enabled-chk" type="checkbox" ${g.enabled ? 'checked' : ''} style="cursor:pointer;">
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm gov-name-input" value="${escapeHtml(g.name)}" required>
+                    </td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm text-start gov-fee-input" dir="ltr" min="0" step="1" value="${Number(g.fee) || 0}">
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger gov-del-btn" data-gov-del="${idx}" title="حذف"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function collectShippingFromAdminUI() {
+            const toggleEl = document.getElementById('shipping-enabled-toggle');
+            const threshEl = document.getElementById('free-shipping-threshold');
+            const rows = Array.from(document.querySelectorAll('#shipping-govs-tbody .shipping-gov-row'));
+            const seenNames = new Set();
+            const govs = [];
+            rows.forEach(row => {
+                const name = row.querySelector('.gov-name-input')?.value.trim();
+                if (!name || seenNames.has(name)) return;
+                seenNames.add(name);
+                govs.push({
+                    name,
+                    fee: Math.max(0, Number(row.querySelector('.gov-fee-input')?.value) || 0),
+                    enabled: Boolean(row.querySelector('.gov-enabled-chk')?.checked)
+                });
+            });
+            return {
+                shippingEnabled: toggleEl ? Boolean(toggleEl.checked) : true,
+                freeShippingThreshold: Math.max(0, Number(threshEl?.value) || 0),
+                governorates: govs
+            };
+        }
+
+        document.getElementById('add-gov-btn')?.addEventListener('click', () => {
+            currentSettings.shippingConfig = collectShippingFromAdminUI();
+            const nameInp = document.getElementById('new-gov-name');
+            const feeInp = document.getElementById('new-gov-fee');
+            const name = nameInp.value.trim();
+            const fee = Math.max(0, Number(feeInp.value) || 0);
+            if (!name) {
+                toast('warning', 'اكتب اسم المحافظة أو المنطقة أولاً');
+                nameInp.focus();
+                return;
+            }
+            const existing = currentSettings.shippingConfig.governorates.find(g => g.name === name);
+            if (existing) {
+                existing.fee = fee;
+                existing.enabled = true;
+                toast('info', `تم تحديث سعر ${name} إلى ${fee} ج.م`);
+            } else {
+                currentSettings.shippingConfig.governorates.unshift({ name, fee, enabled: true });
+            }
+            nameInp.value = '';
+            renderShippingAdminUI();
+        });
+
+        document.getElementById('shipping-govs-tbody')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.gov-del-btn');
+            if (!btn) return;
+            currentSettings.shippingConfig = collectShippingFromAdminUI();
+            const idx = Number(btn.dataset.govDel);
+            currentSettings.shippingConfig.governorates.splice(idx, 1);
+            renderShippingAdminUI();
+        });
+
+        document.getElementById('reset-shipping-govs-btn')?.addEventListener('click', async () => {
+            const ask = await Swal.fire({
+                title: 'استعادة الـ 27 محافظة الافتراضية؟',
+                text: 'سيتم استبدال القائمة الحالية بجميع محافظات مصر الـ 27 وأسعارها الافتراضية (اضغط حفظ بعد ذلك).',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#103C2B',
+                confirmButtonText: 'استعادة',
+                cancelButtonText: 'إلغاء'
+            });
+            if (!ask.isConfirmed) return;
+            const cur = collectShippingFromAdminUI();
+            currentSettings.shippingConfig = {
+                shippingEnabled: cur.shippingEnabled,
+                freeShippingThreshold: cur.freeShippingThreshold,
+                governorates: DEFAULT_EGYPT_GOVERNORATES.map(g => ({ ...g }))
+            };
+            renderShippingAdminUI();
+            toast('info', 'تمت استعادة القائمة — اضغط «حفظ أسعار الشحن» لاعتمادها');
+        });
+
+        document.getElementById('save-shipping-btn')?.addEventListener('click', async () => {
+            const shippingConfig = collectShippingFromAdminUI();
+            currentSettings.shippingConfig = shippingConfig;
+            const btn = document.getElementById('save-shipping-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري الحفظ...';
+            try {
+                await update(ref(db, 'store_settings'), { shippingConfig });
+                toast('success', 'تم حفظ أسعار الشحن والمحافظات بنجاح');
+            } catch (err) {
+                Swal.fire('فشل الحفظ', 'تأكد من صلاحيات الحساب.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ أسعار الشحن';
+            }
+        });
+        renderShippingAdminUI();
         // ====== FAST STOREFRONT CATALOG INDEX & IMAGE OPTIMIZER ======
         function computeCatalogSignature(productsArr) {
             return (Array.isArray(productsArr) ? productsArr : [])
