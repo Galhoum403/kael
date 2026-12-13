@@ -840,9 +840,14 @@
                             </button>
                             <span class="small text-muted fw-semibold" id="prod-selection-status">حدد أكثر من منتج للحذف الجماعي</span>
                         </div>
-                        <button type="button" class="btn btn-sm btn-danger fw-bold" id="bulk-delete-prods-btn" disabled>
-                            <i class="fas fa-trash-alt ms-1"></i> حذف المحدد (<span id="prod-selected-count">0</span>)
-                        </button>
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary fw-bold" id="hide-all-stock-counts-btn" title="إخفاء عدد القطع المتبقية عن العملاء لكل المنتجات دفعة واحدة">
+                                <i class="fas fa-eye-slash ms-1"></i> إخفاء المتبقي للكل
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger fw-bold" id="bulk-delete-prods-btn" disabled>
+                                <i class="fas fa-trash-alt ms-1"></i> حذف المحدد (<span id="prod-selected-count">0</span>)
+                            </button>
+                        </div>
                     </div>
 
                     <div class="table-responsive">
@@ -1205,7 +1210,7 @@
                                         <label class="form-check-label fw-bold small" for="prod-instock">متاح للبيع</label>
                                     </div>
                                     <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="prod-show-stock" checked>
+                                        <input class="form-check-input" type="checkbox" id="prod-show-stock">
                                         <label class="form-check-label fw-bold small" for="prod-show-stock">إظهار عدد القطع المتبقية للعملاء</label>
                                     </div>
                                     <div class="form-check form-switch">
@@ -2712,7 +2717,7 @@
             document.getElementById('prod-compare-price').value = isEdit && prod.compareAtPrice ? prod.compareAtPrice : '';
             document.getElementById('prod-stock-qty').value = isEdit && prod.stockQty != null ? prod.stockQty : 10;
             document.getElementById('prod-instock').checked = isEdit ? (prod.inStock !== false) : true;
-            document.getElementById('prod-show-stock').checked = isEdit ? (prod.showStockCount !== false) : true;
+            document.getElementById('prod-show-stock').checked = isEdit ? (prod.showStockCount === true) : false;
             document.getElementById('prod-isnew').checked = isEdit ? Boolean(prod.isNew) : true;
             document.getElementById('prod-isfeatured').checked = isEdit ? Boolean(prod.isFeatured) : false;
             document.getElementById('prod-onsale').checked = isEdit ? Boolean(prod.onSale) : false;
@@ -2841,6 +2846,37 @@
         }
 
         document.getElementById('bulk-delete-prods-btn').addEventListener('click', handleBulkDeleteSelectedProducts);
+
+        document.getElementById('hide-all-stock-counts-btn').addEventListener('click', async () => {
+            if (!productsLoaded) {
+                toast('info', 'انتظر لحين تحميل المنتجات...');
+                return;
+            }
+            const toHide = allProducts.filter(p => p && p.showStockCount === true);
+            const btn = document.getElementById('hide-all-stock-counts-btn');
+            btn.disabled = true;
+            try {
+                if (toHide.length) {
+                    const patch = {};
+                    toHide.forEach(p => {
+                        const dbKey = getProductDbKey(p);
+                        if (dbKey) {
+                            patch[`products/${dbKey}/showStockCount`] = false;
+                            p.showStockCount = false;
+                        }
+                    });
+                    await update(ref(db), patch);
+                }
+                await syncStoreCatalogIndex(true);
+                toast('success', toHide.length
+                    ? `تم إخفاء العدد المتبقي عن العملاء لـ ${toHide.length} منتج`
+                    : 'جميع المنتجات مضبوطة بالفعل على إخفاء العدد المتبقي');
+            } catch (err) {
+                toast('error', 'تعذر التحديث — تأكد من الصلاحيات والاتصال');
+            } finally {
+                btn.disabled = false;
+            }
+        });
 
         document.getElementById('products-table-body').addEventListener('click', async (e) => {
             const editBtn = e.target.closest('[data-edit-prod]');
@@ -3360,7 +3396,7 @@
                     compareAtPrice,
                     stockQty,
                     inStock,
-                    showStockCount: targetExisting ? (targetExisting.showStockCount !== false) : true,
+                    showStockCount: targetExisting ? (targetExisting.showStockCount === true) : false,
                     isNew: targetExisting ? Boolean(targetExisting.isNew) : true,
                     isFeatured: targetExisting ? Boolean(targetExisting.isFeatured) : false,
                     onSale: targetExisting ? (Boolean(targetExisting.onSale) || Boolean(compareAtPrice)) : Boolean(compareAtPrice),
@@ -4848,7 +4884,7 @@
                         p.compareAtPrice || 0,
                         p.stockQty ?? '',
                         p.inStock !== false ? 1 : 0,
-                        p.showStockCount !== false ? 1 : 0,
+                        p.showStockCount === true ? 1 : 0,
                         p.isHidden ? 1 : 0,
                         p.isNew ? 1 : 0,
                         p.isFeatured ? 1 : 0,
@@ -4861,7 +4897,7 @@
                     ].join('|');
                 })
                 .sort()
-                .join(';');
+                .join(';') + '|sig_v2';
         }
 
         async function toThumbUrl(src, cacheMap, maxDim = 340, quality = 0.64) {
@@ -4937,7 +4973,7 @@
                     compareAtPrice: Number(p.compareAtPrice) > Number(p.price) ? Number(p.compareAtPrice) : null,
                     stockQty: (p.stockQty !== undefined && p.stockQty !== null && p.stockQty !== '') ? Number(p.stockQty) : 10,
                     inStock: p.inStock !== false,
-                    showStockCount: p.showStockCount !== false,
+                    showStockCount: p.showStockCount === true,
                     isNew: Boolean(p.isNew),
                     isFeatured: Boolean(p.isFeatured),
                     onSale: Boolean(p.onSale),

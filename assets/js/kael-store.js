@@ -10,7 +10,7 @@
     const PKG_KEY = 'kael_packaging_selection';
     const PROMO_KEY = 'kael_applied_promo';
     const LEGACY_CACHE_KEY = 'kael_products_cache_v1';
-    const CACHE_KEY = 'kael_catalog_cache_v2';
+    const CACHE_KEY = 'kael_catalog_cache_v3';
     const IDB_NAME = 'kael_store_idb';
     const IDB_STORE = 'kv';
     const RTDB_BASE = 'https://kael-85f70-default-rtdb.firebaseio.com';
@@ -399,7 +399,7 @@
             sizes: sizes,
             categories: cats,
             inStock: inStock,
-            showStockCount: raw.showStockCount !== false,
+            showStockCount: raw.showStockCount === true,
             stockQty: raw.stockQty !== undefined && raw.stockQty !== '' ? Number(raw.stockQty) : null,
             salesCount: salesCount,
             isNew: isNew,
@@ -685,7 +685,7 @@
                 ${product.colors.map((c, idx) => `
                     <button type="button" class="kael-swatch-dot ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                         data-color-idx="${idx}"
-                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (product.showStockCount !== false ? ` (متبقي: ${c.stockQty})` : '')}"
+                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (product.showStockCount === true ? ` (متبقي: ${c.stockQty})` : '')}"
                         style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                 `).join('')}
             </div>` : '';
@@ -695,7 +695,7 @@
                 ${product.sizes.map((s, idx) => `
                     <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                         data-size-idx="${idx}"
-                        ${s.inStock === false ? 'disabled title="غير متوفر"' : (product.showStockCount !== false ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>${escapeHtml(s.name)}</button>
+                        ${s.inStock === false ? 'disabled title="غير متوفر"' : (product.showStockCount === true ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>${escapeHtml(s.name)}</button>
                 `).join('')}
             </div>` : '';
 
@@ -1245,7 +1245,7 @@
         const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'هدايا Kael';
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
 
-        const showStockCount = product.showStockCount !== false;
+        const showStockCount = product.showStockCount === true;
         const colorsSelectorHtml = product.colors.length ? `
             <div class="kael-variant-block">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -2211,7 +2211,7 @@
                 sizes: p.sizes || [],
                 categories: p.categories || [],
                 inStock: p.inStock !== false,
-                showStockCount: p.showStockCount !== false,
+                showStockCount: p.showStockCount === true,
                 stockQty: p.stockQty,
                 salesCount: p.salesCount || 0,
                 isNew: Boolean(p.isNew),
@@ -2241,7 +2241,7 @@
             const db = await openStoreIdb();
             return await new Promise((resolve) => {
                 const tx = db.transaction(IDB_STORE, 'readonly');
-                const req = tx.objectStore(IDB_STORE).get('catalog_v2');
+                const req = tx.objectStore(IDB_STORE).get('catalog_v3');
                 req.onsuccess = () => resolve(req.result || null);
                 req.onerror = () => resolve(null);
             });
@@ -2263,7 +2263,7 @@
         try {
             const db = await openStoreIdb();
             const tx = db.transaction(IDB_STORE, 'readwrite');
-            tx.objectStore(IDB_STORE).put(compact, 'catalog_v2');
+            tx.objectStore(IDB_STORE).put(compact, 'catalog_v3');
         } catch (e) {}
     }
 
@@ -2351,7 +2351,7 @@
     }
 
     async function initDataLayer() {
-        try { localStorage.removeItem(LEGACY_CACHE_KEY); } catch (e) {}
+        try { localStorage.removeItem(LEGACY_CACHE_KEY); localStorage.removeItem('kael_catalog_cache_v2'); } catch (e) {}
 
         try {
             const savedSec = JSON.parse(localStorage.getItem(HOME_SECTIONS_KEY));
