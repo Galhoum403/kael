@@ -411,6 +411,104 @@
         };
     }
 
+    // ========== BUILT-IN GIFT CARDS ==========
+    const BUILTIN_GIFT_CARDS = [
+        {
+            id: 'kael-gift-card-200',
+            dbKey: 'kael-gift-card-200',
+            _isCatalogStub: false,
+            _isBuiltin: true,
+            name: 'بطاقة هدايا كايل Kael Gift Card بقيمة 200 جنيه',
+            sku: 'KAEL-GC-200',
+            excerpt: 'كارت إهداء فاخر بظرف أخضر زمردي وختم شمع ذهبي للاستخدام على جميع منتجات المتجر',
+            description: 'بطاقة هدايا كايل الرسمية بقيمة 200 جنيه مصري، تأتي بتصميم فاخر مع ظرف أخضر زمردي وختم شمع ذهبي يحمل شعار Kael.\n• صالحة لاستبدالها بأي منتج أو إكسسوار داخل المتجر.\n• مثالية لترك حرية الاختيار لمن تحب بتغليف راقٍ وجاهز للإهداء.',
+            price: 200,
+            compareAtPrice: 0,
+            discountPct: 0,
+            image: 'assets/img/giftcard-200.jpg',
+            gallery: ['assets/img/giftcard-200.jpg'],
+            colors: [],
+            sizes: [],
+            categories: ['1601001006'],
+            inStock: true,
+            showStockCount: false,
+            stockQty: null,
+            salesCount: 0,
+            isNew: false,
+            isFeatured: false,
+            onSale: false,
+            badge: 'Gift Card',
+            createdAt: 1700000000000
+        },
+        {
+            id: 'kael-gift-card-500',
+            dbKey: 'kael-gift-card-500',
+            _isCatalogStub: false,
+            _isBuiltin: true,
+            name: 'بطاقة هدايا كايل Kael Gift Card بقيمة 500 جنيه',
+            sku: 'KAEL-GC-500',
+            excerpt: 'كارت إهداء فاخر بظرف أخضر زمردي وختم شمع ذهبي للاستخدام على جميع منتجات المتجر',
+            description: 'بطاقة هدايا كايل الرسمية بقيمة 500 جنيه مصري، تأتي بتصميم فاخر مع ظرف أخضر زمردي وختم شمع ذهبي يحمل شعار Kael.\n• صالحة لاستبدالها بأي منتج أو بوكس هدايا داخل المتجر.\n• اختيار مثالي لأعياد الميلاد والمناسبات السعيدة مع تقديم أنيق جاهز للإهداء.',
+            price: 500,
+            compareAtPrice: 0,
+            discountPct: 0,
+            image: 'assets/img/giftcard-500.jpg',
+            gallery: ['assets/img/giftcard-500.jpg'],
+            colors: [],
+            sizes: [],
+            categories: ['1601001006'],
+            inStock: true,
+            showStockCount: false,
+            stockQty: null,
+            salesCount: 0,
+            isNew: false,
+            isFeatured: false,
+            onSale: false,
+            badge: 'Gift Card',
+            createdAt: 1700000000001
+        },
+        {
+            id: 'kael-gift-card-1000',
+            dbKey: 'kael-gift-card-1000',
+            _isCatalogStub: false,
+            _isBuiltin: true,
+            name: 'بطاقة هدايا كايل Kael Gift Card بقيمة 1000 جنيه',
+            sku: 'KAEL-GC-1000',
+            excerpt: 'كارت إهداء فاخر بظرف أخضر زمردي وختم شمع ذهبي للاستخدام على جميع منتجات المتجر',
+            description: 'بطاقة هدايا كايل الرسمية بقيمة 1000 جنيه مصري، تأتي بتصميم فاخر مع ظرف أخضر زمردي وختم شمع ذهبي يحمل شعار Kael.\n• صالحة لاستبدالها بأي منتج أو ساعة أو بوكس هدايا فاخر داخل المتجر.\n• هدية راقية تمنح من تحب حرية اختيار ما يفضله بأعلى قيمة.',
+            price: 1000,
+            compareAtPrice: 0,
+            discountPct: 0,
+            image: 'assets/img/giftcard-1000.jpg',
+            gallery: ['assets/img/giftcard-1000.jpg'],
+            colors: [],
+            sizes: [],
+            categories: ['1601001006'],
+            inStock: true,
+            showStockCount: false,
+            stockQty: null,
+            salesCount: 0,
+            isNew: false,
+            isFeatured: false,
+            onSale: false,
+            badge: 'Gift Card',
+            createdAt: 1700000000002
+        }
+    ];
+
+    function mergeBuiltinCatalogItems(list) {
+        const base = Array.isArray(list) ? list.filter(Boolean) : [];
+        const existingIds = new Set(base.map(p => String(p.id || '')));
+        const existingSkus = new Set(base.map(p => String(p.sku || '').toUpperCase()).filter(Boolean));
+        const merged = [...base];
+        BUILTIN_GIFT_CARDS.forEach(gc => {
+            if (existingIds.has(String(gc.id))) return;
+            if (gc.sku && existingSkus.has(String(gc.sku).toUpperCase())) return;
+            merged.push({ ...gc, gallery: [...gc.gallery], colors: [], sizes: [], categories: [...gc.categories] });
+        });
+        return merged;
+    }
+
     // ========== CART STATE ==========
     function getCart() {
         try {
@@ -1051,7 +1149,7 @@
                 const parentMap = {
                     '979852273': ['601704586', '766123984', '780330277', '607399455', '1052647750', '865502379'],
                     '888236600': ['1333493095', '1237856653', '1243649810'],
-                    '1079230708': ['1601001001', '1601001002', '1601001003', '1601001004', '1601001005', '1501892014', '1152034393', '1524486963']
+                    '1079230708': ['1601001001', '1601001002', '1601001003', '1601001004', '1601001005', '1501892014', '1152034393', '1524486963', '1601001006']
                 };
                 const children = parentMap[activeCat] || [];
                 const match = p.categories.includes(activeCat) || p.categories.some(c => children.includes(c));
@@ -1093,7 +1191,6 @@
         const sectionKey = ['new', 'bestsellers', 'sale'].includes(sectionParam) ? sectionParam : 'all';
 
         const tabs = document.querySelectorAll('#kael-section-tabs .kael-section-pill');
-        tabs.forEach(t => t.classList.toggle('active', t.dataset.sec === sectionKey));
 
         let baseList = state.products;
         let defaultSort = 'newest';
@@ -1117,6 +1214,9 @@
             onFilterChange: renderShopCatalog,
             emptyMsg: 'لم نجد منتجات مطابقة للبحث أو القسم المحدد'
         });
+
+        const activeTabKey = (res.activeCat === '1601001006' && sectionKey === 'all') ? 'giftcards' : sectionKey;
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.sec === activeTabKey));
 
         const shopTitle = document.getElementById('lylix-shop-title');
         const breadcrumb = document.getElementById('lylix-breadcrumb-current');
@@ -2185,8 +2285,7 @@
     }
 
     function toCompactCatalogCache(list) {
-        return (Array.isArray(list) ? list : []).map(p => {
-            if (!p) return null;
+        return (Array.isArray(list) ? list : []).filter(p => p && !p._isBuiltin).map(p => {
             const mainImg = p.image || '';
             const cols = (Array.isArray(p.colors) ? p.colors : []).map((c, ci) => {
                 const cImg = (c && c.image) || '';
@@ -2297,18 +2396,27 @@
             })
             .filter(Boolean);
         if (!nextList.length) return false;
-        state.products = nextList;
+        state.products = mergeBuiltinCatalogItems(nextList);
         state.usingCatalogIndex = true;
         state.loaded = true;
         state.source = 'firebase-catalog';
         renderAllPageViews();
-        saveCatalogCache(nextList);
+        saveCatalogCache(state.products);
         return true;
     }
 
     async function loadSingleProductDetail(id, dbKey) {
         const targetId = String(id || '').trim();
         if (!targetId) return;
+        const builtinGc = BUILTIN_GIFT_CARDS.find(gc => String(gc.id) === targetId);
+        if (builtinGc && String(dbKey || targetId).trim() === targetId) {
+            if (!state.products.some(p => String(p.id) === targetId)) {
+                state.products = mergeBuiltinCatalogItems(state.products);
+                state.loaded = true;
+            }
+            renderProductPage();
+            return;
+        }
         const keyToFetch = String(dbKey || targetId).trim();
         if (state.fetchingDetailKeys.has(keyToFetch)) return;
         state.fetchingDetailKeys.add(keyToFetch);
@@ -2341,10 +2449,13 @@
             const rawList = Array.isArray(json.data) ? json.data : [];
             const normalized = rawList.map(r => normalizeProduct(r)).filter(Boolean);
             if (normalized.length) {
-                state.products = normalized;
+                state.products = mergeBuiltinCatalogItems(normalized);
                 state.loaded = true;
                 state.source = 'reflow-fallback';
-                saveCatalogCache(normalized);
+                saveCatalogCache(state.products);
+            } else if (!state.loaded) {
+                state.products = mergeBuiltinCatalogItems([]);
+                state.loaded = true;
             }
         } catch (e) {}
         renderAllPageViews();
@@ -2373,7 +2484,7 @@
         try {
             const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
             if (Array.isArray(cached) && cached.length) {
-                state.products = cached.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean);
+                state.products = mergeBuiltinCatalogItems(cached.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean));
                 if (state.products.length) {
                     hydratedFromCache = true;
                     state.loaded = true;
@@ -2386,7 +2497,7 @@
             renderSkeletonPlaceholders();
             readCatalogFromIdb().then(idbList => {
                 if (!state.loaded && Array.isArray(idbList) && idbList.length) {
-                    state.products = idbList.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean);
+                    state.products = mergeBuiltinCatalogItems(idbList.map(p => expandCatalogEntry(p.dbKey || p.id, p)).filter(Boolean));
                     if (state.products.length) {
                         hydratedFromCache = true;
                         state.loaded = true;
@@ -2442,11 +2553,11 @@
                     if (val && typeof val === 'object') {
                         const list = Object.entries(val).map(([k, v]) => normalizeProduct(v, k)).filter(Boolean);
                         if (list.length) {
-                            state.products = list;
+                            state.products = mergeBuiltinCatalogItems(list);
                             state.loaded = true;
                             state.source = 'firebase-rest';
                             renderAllPageViews();
-                            saveCatalogCache(list);
+                            saveCatalogCache(state.products);
                         }
                     }
                 }
@@ -2509,11 +2620,11 @@
                             .map(([k, v]) => normalizeProduct(v, k))
                             .filter(Boolean);
                         if (list.length) {
-                            state.products = list;
+                            state.products = mergeBuiltinCatalogItems(list);
                             state.loaded = true;
                             state.source = 'firebase';
                             renderAllPageViews();
-                            saveCatalogCache(list);
+                            saveCatalogCache(state.products);
                             return;
                         }
                     }

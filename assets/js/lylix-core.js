@@ -197,7 +197,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             { id: '1501892014', name: 'إكسسوارات' },
             { id: '1601001005', name: 'نظارات شمسية' },
             { id: '1601001004', name: 'بوكسات وأطقم هدايا' },
-            { id: '1524486963', name: 'هدايا مخصصة بالاسم' }
+            { id: '1524486963', name: 'هدايا مخصصة بالاسم' },
+            { id: '1601001006', name: 'بطاقات الهدايا Gift Card' }
         ];
         knownCategories.forEach(cat => {
             const option = document.createElement('option');

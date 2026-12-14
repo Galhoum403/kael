@@ -60,7 +60,9 @@ const LylixConfig = {
         sunglasses: "1601001005",
         accessories: "1501892014",
         watches: "1152034393",
-        custom: "1524486963"
+        custom: "1524486963",
+        giftcard: "1601001006",
+        giftcards: "1601001006"
     },
 
     categoryNames: {
@@ -85,7 +87,8 @@ const LylixConfig = {
         "1601001005": "نظارات شمسية",
         "1501892014": "إكسسوارات",
         "1152034393": "ساعات فاخرة",
-        "1524486963": "هدايا مخصصة بالاسم"
+        "1524486963": "هدايا مخصصة بالاسم",
+        "1601001006": "بطاقات الهدايا Gift Card"
     },
 
     // 5. Dynamic Navigation Menu (Rendered across both Desktop & Mobile menus automatically)
@@ -114,7 +117,8 @@ const LylixConfig = {
             { title: "إكسسوارات", url: "shop.html?category=1501892014" },
             { title: "نظارات شمسية", url: "shop.html?category=1601001005" },
             { title: "بوكسات وأطقم هدايا", url: "shop.html?category=1601001004" },
-            { title: "مخصصة بالاسم", url: "shop.html?category=1524486963" }
+            { title: "مخصصة بالاسم", url: "shop.html?category=1524486963" },
+            { title: "بطاقات الهدايا Gift Card", url: "shop.html?category=1601001006" }
         ]},
         { title: "اعرض منتجاتك 🤝", url: "partners.html", highlight: true },
         { title: "تواصل معنا", url: "contact.html" }
