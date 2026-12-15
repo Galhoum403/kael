@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html data-bs-theme="light" lang="ar" dir="rtl">
 
 <head>
@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261205d">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261215">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -655,6 +655,7 @@
             <button type="button" class="mobile-tab-btn active" data-section="products"><i class="fas fa-box-open"></i> المنتجات</button>
             <button type="button" class="mobile-tab-btn" data-section="orders"><i class="fas fa-shopping-bag"></i> الطلبات</button>
             <button type="button" class="mobile-tab-btn" data-section="promos"><i class="fas fa-tags"></i> الكوبونات</button>
+            <button type="button" class="mobile-tab-btn" data-section="giftcards"><i class="fas fa-gift"></i> بطاقات الهدايا</button>
             <button type="button" class="mobile-tab-btn" data-section="slider"><i class="fas fa-images"></i> السلايدر</button>
             <button type="button" class="mobile-tab-btn" data-section="wheel"><i class="fas fa-dice"></i> عجلة الحظ</button>
             <button type="button" class="mobile-tab-btn" data-section="packaging"><i class="fas fa-gift"></i> التغليف</button>
@@ -681,6 +682,10 @@
                 <a class="sidebar-link" data-section="promos">
                     <span><i class="fas fa-tags ms-2 text-warning"></i> أكواد الخصم</span>
                     <span class="badge bg-light text-dark rounded-pill" id="nav-promos-count">0</span>
+                </a>
+                <a class="sidebar-link" data-section="giftcards">
+                    <span><i class="fas fa-gift ms-2 text-warning"></i> بطاقات الهدايا</span>
+                    <span class="badge bg-warning text-dark rounded-pill" id="nav-giftcards-count">0</span>
                 </a>
                 <a class="sidebar-link" data-section="slider">
                     <span><i class="fas fa-images ms-2 text-warning"></i> سلايدر العروض</span>
@@ -960,6 +965,138 @@
                             </thead>
                             <tbody id="promos-table-body">
                                 <tr><td colspan="5" class="text-center text-muted py-4">لا توجد كوبونات مضافة بعد</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3B: GIFT CARDS -->
+            <section id="giftcards-section" class="section-panel">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                    <div>
+                        <h3 class="fw-bold mb-0" style="color: #103C2B;"><i class="fas fa-gift text-warning ms-2"></i> إدارة بطاقات الهدايا (Gift Cards)</h3>
+                        <small class="text-muted">إصدار أكواد بطاقات الهدايا ذات الاستخدام الواحد وتجهيز رسائل الإيميل الاحترافية للعميل أو للمُهدى إليه</small>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: rgba(16,60,43,0.1); color:#103C2B;"><i class="fas fa-gift"></i></div>
+                            <div>
+                                <div class="text-muted small">إجمالي البطاقات</div>
+                                <div class="fw-bold fs-4" id="gc-kpi-total">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: rgba(25,135,84,0.12); color:#198754;"><i class="fas fa-check-circle"></i></div>
+                            <div>
+                                <div class="text-muted small">نشطة (غير مستخدمة)</div>
+                                <div class="fw-bold fs-4" id="gc-kpi-active">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: rgba(197,160,89,0.18); color:#8A6D2D;"><i class="fas fa-receipt"></i></div>
+                            <div>
+                                <div class="text-muted small">تم استخدامها</div>
+                                <div class="fw-bold fs-4" id="gc-kpi-used">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon" style="background: rgba(220,53,69,0.12); color:#dc3545;"><i class="fas fa-clock"></i></div>
+                            <div>
+                                <div class="text-muted small">طلبات بانتظار الإصدار</div>
+                                <div class="fw-bold fs-4" id="gc-kpi-pending">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-plus-circle text-warning ms-1"></i> إصدار كارت هدايا جديد وتجهيز الإيميل مباشرة</h6>
+                    <form id="add-giftcard-form" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">قيمة الكارت (ج.م) *</label>
+                            <div class="input-group">
+                                <input type="number" id="gc-manual-value" class="form-control text-start" dir="ltr" value="500" min="50" step="10" required>
+                                <span class="input-group-text">ج.م</span>
+                            </div>
+                            <div class="d-flex gap-1 mt-1">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 gc-preset-val" data-val="200">200</button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 gc-preset-val" data-val="500">500</button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 gc-preset-val" data-val="1000">1000</button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">نوع الإرسال *</label>
+                            <select id="gc-manual-mode" class="form-select">
+                                <option value="self">للعميل نفسه (استخدام شخصي)</option>
+                                <option value="gift">هدية لشخص آخر 🎁</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">الإيميل المستلم للكود *</label>
+                            <input type="email" id="gc-manual-email" class="form-control text-start" dir="ltr" placeholder="name@example.com" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">كود مخصص (اختياري)</label>
+                            <input type="text" id="gc-manual-code" class="form-control text-start" dir="ltr" placeholder="يُنشأ تلقائياً مثل KAEL-XXXX-XXXX">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold" id="gc-manual-rec-label">اسم العميل / المُهدى إليه</label>
+                            <input type="text" id="gc-manual-rec-name" class="form-control" placeholder="مثال: أحمد محمد">
+                        </div>
+                        <div class="col-md-3 d-none" id="gc-manual-sender-wrap">
+                            <label class="form-label small fw-bold">اسم المُهدي (المرسل)</label>
+                            <input type="text" id="gc-manual-sender-name" class="form-control" placeholder="مثال: كريم علي">
+                        </div>
+                        <div class="col-md-6 d-none" id="gc-manual-msg-wrap">
+                            <label class="form-label small fw-bold">رسالة الإهداء</label>
+                            <input type="text" id="gc-manual-message" class="form-control" placeholder="مثال: كل سنة وأنت طيب وبألف خير ✨">
+                        </div>
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="submit" class="btn fw-bold text-white px-4" style="background: #103C2B;">
+                                <i class="fas fa-magic ms-1"></i> إصدار الكود ومعاينة الإيميل
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="admin-card">
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-md-6">
+                            <input type="text" id="gc-search-input" class="form-control form-control-sm" placeholder="ابحث بالكود، الإيميل، اسم العميل، أو رقم الطلب...">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="gc-status-filter" class="form-select form-select-sm">
+                                <option value="all">كل الحالات</option>
+                                <option value="active">نشط (غير مستخدم)</option>
+                                <option value="used">مستخدم</option>
+                                <option value="disabled">متوقف</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>الكود</th>
+                                    <th>القيمة</th>
+                                    <th>النوع والتفاصيل</th>
+                                    <th>الطلب</th>
+                                    <th>الحالة</th>
+                                    <th class="text-center">تحكم</th>
+                                </tr>
+                            </thead>
+                            <tbody id="giftcards-table-body">
+                                <tr><td colspan="6" class="text-center text-muted py-4">لا توجد بطاقات هدايا مصدرة حتى الآن</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1463,6 +1600,57 @@
         </div>
     </div>
 
+    <!-- Gift Card Email Preview & Copy Modal -->
+    <div class="modal fade" id="giftCardEmailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+                <div class="modal-header text-white" style="background: #103C2B;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-envelope-open-text text-warning ms-2"></i> تجهيز ونسخ إيميل بطاقة الهدايا</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="gc-modal-tabs" class="d-flex flex-wrap gap-2 mb-3 d-none"></div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted mb-1">إرسال إلى الإيميل (To):</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="gc-email-to-input" class="form-control text-start fw-bold" dir="ltr" readonly>
+                                <button type="button" class="btn btn-outline-dark" id="gc-copy-to-btn"><i class="fas fa-copy ms-1"></i> نسخ</button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-muted mb-1">عنوان الرسالة (Subject):</label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" id="gc-email-subject-input" class="form-control fw-bold" readonly>
+                                <button type="button" class="btn btn-outline-dark" id="gc-copy-subject-btn"><i class="fas fa-copy ms-1"></i> نسخ</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-eye text-warning ms-1"></i> معاينة الإيميل الاحترافي (جاهز للصق مباشرة في Gmail):</span>
+                        <span id="gc-email-mode-badge" class="badge bg-success-subtle text-success border"></span>
+                    </div>
+                    <div id="gc-email-html-preview" class="border rounded-3 p-2 bg-light" style="overflow-x:auto;"></div>
+                </div>
+                <div class="modal-footer flex-wrap justify-content-between gap-2 bg-light">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="gc-copy-html-btn" class="btn fw-bold text-white" style="background:#103C2B;">
+                            <i class="fas fa-paste ms-1"></i> نسخ الإيميل بالتنسيق الفاخر (لصق في Gmail)
+                        </button>
+                        <button type="button" id="gc-copy-text-btn" class="btn btn-outline-dark fw-bold">
+                            <i class="fas fa-align-right ms-1"></i> نسخ النص فقط
+                        </button>
+                    </div>
+                    <a id="gc-open-gmail-btn" href="https://mail.google.com/mail/?view=cm&fs=1" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-bold text-dark">
+                        <i class="fas fa-external-link-alt ms-1"></i> فتح Gmail لإرسال الرسالة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
@@ -1494,6 +1682,14 @@
                 rules: {
                     products: { ".read": true, ".write": isAdminExpr },
                     promo_codes: { ".read": true, ".write": isAdminExpr },
+                    gift_cards: { ".read": true, ".write": isAdminExpr },
+                    gift_card_redemptions: {
+                        ".read": true,
+                        "$code": {
+                            ".write": `(${isAdminExpr}) || !data.exists()`,
+                            ".validate": "newData.hasChildren(['code', 'orderId', 'cardValue', 'appliedAmount', 'usedAt']) && newData.child('code').isString() && newData.child('code').val().length <= 32 && newData.child('appliedAmount').isNumber() && newData.child('appliedAmount').val() >= 0"
+                        }
+                    },
                     offers_slider: { ".read": true, ".write": isAdminExpr },
                     lucky_wheel: { ".read": true, ".write": isAdminExpr },
                     store_settings: { ".read": true, ".write": isAdminExpr },
@@ -1543,6 +1739,8 @@
         let allProducts = [];
         let allOrders = [];
         let allPromos = [];
+        let allGiftCards = [];
+        let allGiftCardRedemptions = {};
         let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
@@ -1637,7 +1835,7 @@
 
         // ====== Section Navigation ======
         function switchSection(sectionKey) {
-            const valid = ['products', 'orders', 'promos', 'slider', 'wheel', 'packaging', 'shipping', 'settings'];
+            const valid = ['products', 'orders', 'promos', 'giftcards', 'slider', 'wheel', 'packaging', 'shipping', 'settings'];
             const target = valid.includes(sectionKey) ? sectionKey : 'products';
 
             document.querySelectorAll('.section-panel').forEach(p => p.classList.remove('active'));
@@ -1669,11 +1867,12 @@
             const banner = document.getElementById('rules-warning-banner');
             if (!banner) return;
             try {
-                const [prodRes, ordersRes] = await Promise.all([
+                const [prodRes, gcRes, ordersRes] = await Promise.all([
                     fetch('https://kael-85f70-default-rtdb.firebaseio.com/products.json?shallow=true'),
+                    fetch('https://kael-85f70-default-rtdb.firebaseio.com/gift_cards.json?shallow=true').catch(() => ({ ok: false })),
                     fetch('https://kael-85f70-default-rtdb.firebaseio.com/orders.json?shallow=true').catch(() => ({ ok: false }))
                 ]);
-                const needsFix = !prodRes.ok || Boolean(ordersRes && ordersRes.ok);
+                const needsFix = !prodRes.ok || !(gcRes && gcRes.ok) || Boolean(ordersRes && ordersRes.ok);
                 banner.classList.toggle('d-none', !needsFix);
             } catch (e) {
                 banner.classList.remove('d-none');
@@ -1867,6 +2066,21 @@
                 const val = snap.val();
                 allPromos = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 renderPromosTable();
+            });
+
+            onValue(ref(db, 'gift_cards'), (snap) => {
+                const val = snap.val();
+                allGiftCards = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
+                allGiftCards.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+                syncGiftCardRedemptionsToCards();
+                renderGiftCardsTable();
+            });
+
+            onValue(ref(db, 'gift_card_redemptions'), (snap) => {
+                const val = snap.val();
+                allGiftCardRedemptions = (val && typeof val === 'object') ? val : {};
+                syncGiftCardRedemptionsToCards();
+                renderGiftCardsTable();
             });
 
             onValue(ref(db, 'custom_packaging'), (snap) => {
@@ -3607,28 +3821,71 @@
             container.innerHTML = filtered.map(o => {
                 const st = o.status || 'جديد';
                 const badgeCls = statusColors[st] || 'primary';
-                const itemsHtml = Array.isArray(o.items) ? o.items.map(it => {
+                const orderItems = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
+                const hasGiftCards = Boolean(o.hasGiftCards || o.isGiftCardOnly || orderItems.some(it => it && (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-'))));
+                const issuedList = Array.isArray(o.issuedGiftCards) ? o.issuedGiftCards : (o.issuedGiftCards ? Object.values(o.issuedGiftCards) : []);
+                const deliveriesList = Array.isArray(o.giftCardDeliveries) ? o.giftCardDeliveries : (o.giftCardDeliveries ? Object.values(o.giftCardDeliveries) : []);
+
+                const itemsHtml = orderItems.map(it => {
                     const colorBadge = it.color
                         ? `<span class="badge bg-light text-dark border ms-1"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${safePortalCssColor(it.colorHex, '#103C2B')};border:1px solid #999;margin-left:4px;"></span>${escapeHtml(it.color)}</span>`
                         : '';
                     const sizeBadge = it.size
                         ? `<span class="badge bg-light text-dark border ms-1">${escapeHtml(it.size)}</span>`
                         : '';
+                    const gcBadge = (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-'))
+                        ? `<span class="badge bg-warning text-dark ms-1"><i class="fas fa-gift ms-1"></i> كارت هدايا</span>`
+                        : '';
                     return `<li class="d-flex justify-content-between align-items-center small py-1 border-bottom border-light">
-                        <span>${escapeHtml(it.name)} × <strong>${Number(it.qty || 1)}</strong> ${colorBadge}${sizeBadge}</span>
+                        <span>${escapeHtml(it.name)} × <strong>${Number(it.qty || 1)}</strong> ${gcBadge}${colorBadge}${sizeBadge}</span>
                         <span class="fw-bold">${Number(it.price || 0) * Number(it.qty || 1)} ج.م</span>
                     </li>`;
-                }).join('') : '';
+                }).join('');
+
+                let gcDeliveryHtml = '';
+                if (hasGiftCards) {
+                    const deliveryLines = deliveriesList.length
+                        ? deliveriesList.map(d => d.mode === 'gift'
+                            ? `<div class="small">• <strong>${escapeHtml(d.itemName)} (×${Number(d.qty || 1)})</strong> — 🎁 هدية إلى: <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)${d.senderName ? ` | من: ${escapeHtml(d.senderName)}` : ''}${d.giftMessage ? `<div class="text-muted fst-italic me-2">"${escapeHtml(d.giftMessage)}"</div>` : ''}</div>`
+                            : `<div class="small">• <strong>${escapeHtml(d.itemName)} (×${Number(d.qty || 1)})</strong> — 👤 للعميل نفسه (<span dir="ltr">${escapeHtml(d.buyerEmail || o.customerEmail || '')}</span>)</div>`
+                        ).join('')
+                        : `<div class="small">• الإيميل المسجل: <span dir="ltr">${escapeHtml(o.customerEmail || 'غير محدد')}</span></div>`;
+
+                    const issuedBadges = issuedList.length
+                        ? `<div class="mt-2 pt-2 border-top d-flex flex-wrap gap-1 align-items-center"><span class="small fw-bold text-success ms-1">الأكواد الصادرة:</span>${issuedList.map(c => `<span class="badge bg-dark font-monospace" dir="ltr">${escapeHtml(c.code)} (${Number(c.value || 0)} ج.م)</span>`).join('')}</div>`
+                        : '';
+
+                    gcDeliveryHtml = `
+                        <div class="mt-2 p-2 rounded border" style="background:#F3F9F6; border-color:#B7DEC8 !important;">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                                <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> تسليم بطاقة الهدايا بالإيميل</span>
+                                ${issuedList.length
+                                    ? `<button type="button" class="btn btn-sm btn-outline-success fw-bold py-0 px-2" data-open-gc-email="${escapeHtml(o.id)}"><i class="fas fa-envelope ms-1"></i> عرض / نسخ الإيميل</button>`
+                                    : (st !== 'ملغي' ? `<button type="button" class="btn btn-sm fw-bold text-white py-0 px-2" style="background:#103C2B;" data-issue-gc="${escapeHtml(o.id)}"><i class="fas fa-check-circle ms-1"></i> تأكيد الدفع وإصدار الكود</button>` : '')
+                                }
+                            </div>
+                            ${deliveryLines}
+                            ${issuedBadges}
+                        </div>`;
+                }
 
                 const cleanPhone = String(o.phone || '').replace(/[^0-9]/g, '');
                 const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
                 const waText = encodeURIComponent(`مرحباً ${o.customerName || ''}، بخصوص طلبك رقم ${o.id} من متجر كايل، حالته الآن: ${st}.`);
 
+                const promoSummaryTxt = o.promoCode
+                    ? ((o.promoKind === 'giftcard' || o.giftCardUsedCode)
+                        ? `🎁 خصم كارت هدايا (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م`
+                        : `كوبون (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م`)
+                    : 'بدون كوبون خصم';
+
                 return `<div class="admin-card">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
                         <div>
                             <span class="badge bg-${badgeCls} ms-2">${escapeHtml(st)}</span>
-                            ${o.stockDeducted ? '<span class="badge bg-success-subtle text-success border ms-2">✓ مخصوم من المخزون</span>' : (st !== 'ملغي' ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2 ms-2 fw-bold" data-deduct-stock="${escapeHtml(o.id)}"><i class="fas fa-boxes ms-1"></i> خصم المخزون</button>` : '')}
+                            ${hasGiftCards ? '<span class="badge bg-warning text-dark ms-2"><i class="fas fa-gift ms-1"></i> طلب Gift Card</span>' : ''}
+                            ${o.isGiftCardOnly ? '<span class="badge bg-info-subtle text-dark border ms-2">تسليم إلكتروني (بدون شحن)</span>' : ''}
+                            ${!o.isGiftCardOnly ? (o.stockDeducted ? '<span class="badge bg-success-subtle text-success border ms-2">✓ مخصوم من المخزون</span>' : (st !== 'ملغي' ? `<button type="button" class="btn btn-sm btn-outline-warning py-0 px-2 ms-2 fw-bold" data-deduct-stock="${escapeHtml(o.id)}"><i class="fas fa-boxes ms-1"></i> خصم المخزون</button>` : '')) : ''}
                             <strong dir="ltr">${escapeHtml(o.id)}</strong>
                             <small class="text-muted me-2">${o.date ? new Date(o.date).toLocaleString('ar-EG') : ''}</small>
                         </div>
@@ -3646,18 +3903,20 @@
                         <div class="col-md-5 small">
                             <div><strong>العميل:</strong> ${escapeHtml(o.customerName)}</div>
                             <div><strong>الهاتف:</strong> <span dir="ltr">${escapeHtml(o.phone)}</span></div>
+                            ${o.customerEmail ? `<div><strong>الإيميل:</strong> <span dir="ltr">${escapeHtml(o.customerEmail)}</span></div>` : ''}
                             <div><strong>العنوان:</strong> ${escapeHtml(o.city)} - ${escapeHtml(o.address)}</div>
                             ${o.landmark ? `<div><strong>علامة مميزة:</strong> ${escapeHtml(o.landmark)}</div>` : ''}
                             <div><strong>الدفع:</strong> ${escapeHtml(o.paymentMethod || 'عند الاستلام')}</div>
                             ${o.packaging ? `<div class="mt-1 text-primary fw-bold"><i class="fas fa-gift ms-1"></i> تغليف خاص: ${escapeHtml(o.packaging.boxName || o.packaging.boxType || '')}${o.packaging.code ? ` (${escapeHtml(o.packaging.code)})` : ''}${o.packaging.addons ? ` — ${escapeHtml(o.packaging.addons)}` : (o.packaging.giftText ? ` (${escapeHtml(o.packaging.giftText)})` : '')}</div>` : ''}
                             ${o.notes ? `<div class="mt-1 text-muted"><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ''}
+                            ${gcDeliveryHtml}
                         </div>
                         <div class="col-md-7">
                             <ul class="list-unstyled mb-2">${itemsHtml}</ul>
                             <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 rounded small">
                                 <div class="d-flex flex-wrap gap-3">
-                                    <span>${o.promoCode ? `كوبون (${escapeHtml(o.promoCode)}): -${Number(o.discountAmount || 0)} ج.م` : 'بدون كوبون خصم'}</span>
-                                    <span>${o.shippingFee > 0 ? `الشحن: ${Number(o.shippingFee)} ج.م` : (o.isFreeShipping ? '<span class="text-success fw-bold">شحن مجاني</span>' : '')}</span>
+                                    <span>${promoSummaryTxt}</span>
+                                    <span>${o.isGiftCardOnly ? '<span class="text-info-emphasis fw-bold">بدون مصاريف شحن</span>' : (o.shippingFee > 0 ? `الشحن: ${Number(o.shippingFee)} ج.م` : (o.isFreeShipping ? '<span class="text-success fw-bold">شحن مجاني</span>' : ''))}</span>
                                 </div>
                                 <strong class="fs-6" style="color:#103C2B;">الإجمالي: ${Number(o.total || 0)} ج.م</strong>
                             </div>
@@ -3665,6 +3924,7 @@
                     </div>
                 </div>`;
             }).join('');
+            renderGiftCardsTable();
         }
 
         document.getElementById('order-search').addEventListener('input', renderOrdersList);
@@ -3785,6 +4045,22 @@
             toast('success', 'تم تحديث حالة الطلب');
         });
         document.getElementById('orders-list-container').addEventListener('click', async (e) => {
+            const issueGcBtn = e.target.closest('[data-issue-gc]');
+            if (issueGcBtn) {
+                const ord = allOrders.find(o => String(o.id) === String(issueGcBtn.dataset.issueGc));
+                if (ord) await issueGiftCardsForOrder(ord);
+                return;
+            }
+            const openEmailBtn = e.target.closest('[data-open-gc-email]');
+            if (openEmailBtn) {
+                const ord = allOrders.find(o => String(o.id) === String(openEmailBtn.dataset.openGcEmail));
+                if (ord) {
+                    const list = Array.isArray(ord.issuedGiftCards) ? ord.issuedGiftCards : (ord.issuedGiftCards ? Object.values(ord.issuedGiftCards) : []);
+                    const resolved = list.map(entry => allGiftCards.find(c => c.code === entry.code) || entry);
+                    if (resolved.length) openGiftCardEmailModal(resolved);
+                }
+                return;
+            }
             const deductBtn = e.target.closest('[data-deduct-stock]');
             if (deductBtn) {
                 const ord = allOrders.find(o => String(o.id) === String(deductBtn.dataset.deductStock));
@@ -3860,6 +4136,582 @@
             if (del) {
                 await remove(ref(db, 'promo_codes/' + del.dataset.delPromo));
                 toast('success', 'تم حذف الكوبون');
+            }
+        });
+
+        // ====== GIFT CARDS & LUXURY EMAIL ENGINE ======
+        let gcModalInstance = null;
+        let gcModalList = [];
+        let gcModalActiveIndex = 0;
+        let gcRedeemSyncInFlight = false;
+
+        function generateGiftCardCode() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const pick = (len) => {
+                let out = '';
+                const bytes = (window.crypto && window.crypto.getRandomValues) ? window.crypto.getRandomValues(new Uint8Array(len)) : null;
+                for (let i = 0; i < len; i++) {
+                    const rnd = bytes ? bytes[i] : Math.floor(Math.random() * 256);
+                    out += alphabet[rnd % alphabet.length];
+                }
+                return out;
+            };
+            for (let attempt = 0; attempt < 25; attempt++) {
+                const candidate = `KAEL-${pick(4)}-${pick(4)}`;
+                const existsGc = allGiftCards.some(c => String(c.code).toUpperCase() === candidate);
+                const existsPr = allPromos.some(p => String(p.code).toUpperCase() === candidate);
+                if (!existsGc && !existsPr) return candidate;
+            }
+            return 'KAEL-' + Date.now().toString(36).toUpperCase().slice(-8);
+        }
+
+        function isGiftCardUsed(card) {
+            if (!card) return false;
+            const code = String(card.code || '').toUpperCase();
+            return Boolean(card.used || (allGiftCardRedemptions && allGiftCardRedemptions[code]));
+        }
+
+        async function syncGiftCardRedemptionsToCards() {
+            if (gcRedeemSyncInFlight || !allGiftCards.length || !allGiftCardRedemptions) return;
+            const updates = {};
+            allGiftCards.forEach(card => {
+                const code = String(card.code || '').toUpperCase();
+                const red = allGiftCardRedemptions[code];
+                if (red && !card.used) {
+                    card.used = true;
+                    card.usedOrderId = red.orderId || '';
+                    card.appliedAmount = Number(red.appliedAmount || 0);
+                    card.usedAt = red.usedAt || '';
+                    updates[`gift_cards/${code}/used`] = true;
+                    updates[`gift_cards/${code}/usedOrderId`] = card.usedOrderId;
+                    updates[`gift_cards/${code}/appliedAmount`] = card.appliedAmount;
+                    updates[`gift_cards/${code}/usedAt`] = card.usedAt;
+                }
+            });
+            if (Object.keys(updates).length > 0) {
+                gcRedeemSyncInFlight = true;
+                try {
+                    await update(ref(db), updates);
+                } catch (err) {
+                    console.warn('Gift card redemption sync skipped:', err);
+                } finally {
+                    gcRedeemSyncInFlight = false;
+                }
+            }
+        }
+
+        function countPendingGiftCardOrders() {
+            return allOrders.filter(o => {
+                if (!o || o.status === 'ملغي') return false;
+                const items = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
+                const hasGc = Boolean(o.hasGiftCards || o.isGiftCardOnly || items.some(it => it && (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-'))));
+                const issued = Array.isArray(o.issuedGiftCards) ? o.issuedGiftCards : (o.issuedGiftCards ? Object.values(o.issuedGiftCards) : []);
+                return hasGc && issued.length === 0;
+            }).length;
+        }
+
+        function renderGiftCardsTable() {
+            const totalCount = allGiftCards.length;
+            const usedCount = allGiftCards.filter(isGiftCardUsed).length;
+            const activeCount = allGiftCards.filter(c => c.active !== false && !isGiftCardUsed(c)).length;
+            const pendingOrdersCount = countPendingGiftCardOrders();
+
+            const navBadge = document.getElementById('nav-giftcards-count');
+            if (navBadge) navBadge.textContent = pendingOrdersCount > 0 ? `${pendingOrdersCount} بانتظار` : totalCount;
+
+            const kpiTotal = document.getElementById('gc-kpi-total');
+            const kpiActive = document.getElementById('gc-kpi-active');
+            const kpiUsed = document.getElementById('gc-kpi-used');
+            const kpiPending = document.getElementById('gc-kpi-pending');
+            if (kpiTotal) kpiTotal.textContent = totalCount;
+            if (kpiActive) kpiActive.textContent = activeCount;
+            if (kpiUsed) kpiUsed.textContent = usedCount;
+            if (kpiPending) kpiPending.textContent = pendingOrdersCount;
+
+            const tbody = document.getElementById('giftcards-table-body');
+            if (!tbody) return;
+
+            const q = (document.getElementById('gc-search-input')?.value || '').trim().toLowerCase();
+            const stFilter = document.getElementById('gc-status-filter')?.value || 'all';
+
+            const filtered = allGiftCards.filter(card => {
+                const used = isGiftCardUsed(card);
+                const disabled = card.active === false;
+                if (stFilter === 'active' && (used || disabled)) return false;
+                if (stFilter === 'used' && !used) return false;
+                if (stFilter === 'disabled' && (used || !disabled)) return false;
+                if (q) {
+                    const hay = `${card.code || ''} ${card.buyerEmail || ''} ${card.recipientEmail || ''} ${card.recipientName || ''} ${card.customerName || ''} ${card.orderId || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">لا توجد بطاقات هدايا مطابقة</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(card => {
+                const used = isGiftCardUsed(card);
+                const red = allGiftCardRedemptions[String(card.code || '').toUpperCase()] || {};
+                const usedOrderId = card.usedOrderId || red.orderId || '';
+                const appliedAmt = Number(card.appliedAmount || red.appliedAmount || 0);
+                const isGift = card.mode === 'gift';
+                const targetEmail = isGift ? (card.recipientEmail || card.buyerEmail || '') : (card.buyerEmail || card.recipientEmail || '');
+
+                let statusHtml = '';
+                if (used) {
+                    statusHtml = `<span class="badge bg-secondary">مستخدم ✔️</span>${usedOrderId ? `<div class="small text-muted mt-1" dir="ltr">#${escapeHtml(usedOrderId)}${appliedAmt ? ` (-${appliedAmt} ج.م)` : ''}</div>` : ''}`;
+                } else {
+                    statusHtml = `<button type="button" class="btn btn-sm ${card.active !== false ? 'btn-success' : 'btn-outline-secondary'}" data-toggle-gc="${escapeHtml(card.code)}">${card.active !== false ? 'نشط وجاهز' : 'متوقف'}</button>`;
+                }
+
+                return `<tr>
+                    <td>
+                        <span class="badge bg-dark font-monospace fs-6" dir="ltr">${escapeHtml(card.code)}</span>
+                    </td>
+                    <td class="fw-bold" style="color:#103C2B;">${Number(card.value || 0).toLocaleString('ar-EG')} ج.م</td>
+                    <td class="small">
+                        ${isGift
+                            ? `<span class="badge bg-warning text-dark mb-1">🎁 هدية</span> <strong>إلى: ${escapeHtml(card.recipientName || 'مستلم الهدية')}</strong>${card.senderName ? ` <span class="text-muted">(من: ${escapeHtml(card.senderName)})</span>` : ''}`
+                            : `<span class="badge bg-info-subtle text-dark border mb-1">👤 استخدام شخصي</span> <strong>${escapeHtml(card.customerName || card.recipientName || 'عميل كايل')}</strong>`
+                        }
+                        <div class="text-muted" dir="ltr">${escapeHtml(targetEmail)}</div>
+                    </td>
+                    <td class="small" dir="ltr">${card.orderId ? `#${escapeHtml(card.orderId)}` : '<span class="text-muted">إصدار يدوي</span>'}</td>
+                    <td>${statusHtml}</td>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" data-preview-gc="${escapeHtml(card.code)}" title="معاينة ونسخ الإيميل">
+                                <i class="fas fa-envelope-open-text ms-1"></i> الإيميل
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-del-gc="${escapeHtml(card.code)}" title="حذف الكارت">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function buildGiftCardEmailContent(card) {
+            const code = String(card.code || '').toUpperCase();
+            const valNum = Number(card.value || 0);
+            const valStr = valNum.toLocaleString('ar-EG');
+            const isGift = card.mode === 'gift';
+            const toEmail = isGift
+                ? String(card.recipientEmail || card.buyerEmail || '').trim()
+                : String(card.buyerEmail || card.recipientEmail || '').trim();
+            const recipientName = String(card.recipientName || card.customerName || 'عميلنا العزيز').trim();
+            const senderName = String(card.senderName || card.customerName || 'محب لك').trim();
+            const giftMessage = String(card.giftMessage || '').trim();
+
+            const subject = isGift
+                ? `🎁 لديك هدية فاخرة من ${senderName} — بطاقة هدايا Kael بقيمة ${valNum} ج.م`
+                : `✨ بطاقة هدايا Kael بقيمة ${valNum} ج.م — كودك الحصري جاهز للاستخدام`;
+
+            const introHeadline = isGift
+                ? `تهانينا يا ${escapeHtml(recipientName)} ✨`
+                : `أهلاً بك في عالم الفخامة يا ${escapeHtml(recipientName)} ✨`;
+
+            const introParagraph = isGift
+                ? `أرسل لك <strong>${escapeHtml(senderName)}</strong> هدية استثنائية تعبّر عن تقديره وذوقه الرفيع: <strong>بطاقة هدايا رقمية فاخرة من متجر Kael</strong> بقيمة <strong style="color:#103C2B;">${valStr} جنيه مصري</strong>، لتختار هديتك المفضلة من أرقى تشكيلة ساعات وإكسسوارات وعطور مختارة بعناية.`
+                : `يسعدنا في <strong>متجر Kael</strong> تأكيد طلبك وتجهيز <strong>بطاقة الهدايا الرقمية الخاصة بك</strong> بقيمة <strong style="color:#103C2B;">${valStr} جنيه مصري</strong>. استمتع بتجربة تسوق فاخرة واختر ما يناسب ذوقك من أرقى المنتجات.`;
+
+            const dedicationBlockHtml = isGift ? `
+                <tr>
+                    <td style="padding: 0 28px 20px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FCF8EE; border:1px solid #E5CE95; border-right:4px solid #C5A059; border-radius:12px;">
+                            <tr>
+                                <td style="padding:16px 18px; text-align:right; direction:rtl;">
+                                    <div style="font-size:12px; font-weight:bold; color:#8A6D2D; margin-bottom:6px;">💌 رسالة إهداء خاصة من ${escapeHtml(senderName)}:</div>
+                                    <div style="font-size:15px; line-height:1.7; color:#103C2B; font-weight:600;">"${escapeHtml(giftMessage || 'كل الأمنيات لك بأجمل اللحظات والفخامة الدائمة مع Kael.')}"</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>` : '';
+
+            const html = `
+<div dir="rtl" style="margin:0; padding:20px 10px; background-color:#F4F1EA; font-family:'Segoe UI', Tahoma, Arial, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px; margin:0 auto; background-color:#FFFFFF; border-radius:18px; overflow:hidden; border:1px solid #E5DEC9; box-shadow:0 10px 30px rgba(16,60,43,0.08);">
+    <tr>
+      <td style="background:linear-gradient(135deg, #0D3123 0%, #103C2B 60%, #174E39 100%); padding:28px 24px 24px; text-align:center; border-bottom:3px solid #C5A059;">
+        <img src="https://kael-egy.com/assets/img/logo.png" alt="Kael Luxury" width="90" style="display:block; margin:0 auto 12px; max-height:56px; width:auto;">
+        <div style="font-size:11px; letter-spacing:2.5px; color:#C5A059; text-transform:uppercase; font-weight:bold; margin-bottom:6px;">KAEL LUXURY GIFT CARD</div>
+        <h1 style="margin:0; font-size:22px; color:#FFFFFF; font-weight:bold;">${isGift ? '🎁 بطاقة هدايا مُهداة إليك بكل أناقة' : '✨ بطاقة الهدايا الحصرية الخاصة بك'}</h1>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:28px 28px 18px; text-align:right; direction:rtl;">
+        <h2 style="margin:0 0 10px; font-size:19px; color:#103C2B;">${introHeadline}</h2>
+        <p style="margin:0; font-size:15px; line-height:1.85; color:#3D4742;">${introParagraph}</p>
+      </td>
+    </tr>
+
+    ${dedicationBlockHtml}
+
+    <tr>
+      <td style="padding:4px 28px 22px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg, #103C2B 0%, #09241A 100%); border:2px solid #C5A059; border-radius:16px; text-align:center;">
+          <tr>
+            <td style="padding:24px 20px;">
+              <div style="font-size:12px; color:#E7D3A1; letter-spacing:1.5px; margin-bottom:6px;">قيمة بطاقة الهدايا</div>
+              <div style="font-size:32px; font-weight:800; color:#F3D999; margin-bottom:14px;">${valStr} <span style="font-size:18px;">ج.م</span></div>
+              <div style="font-size:12px; color:#DCE7E1; margin-bottom:8px;">كود الخصم السري الخاص بك (أدخله في السلة عند الدفع):</div>
+              <div dir="ltr" style="display:inline-block; background-color:#FFFFFF; color:#103C2B; font-family:'Courier New', Courier, monospace; font-size:22px; font-weight:bold; letter-spacing:2.5px; padding:12px 24px; border-radius:10px; border:2px dashed #C5A059;">${escapeHtml(code)}</div>
+              <div style="margin-top:12px; font-size:12px; color:#C5A059; font-weight:bold;">صالح للاستخدام مرة واحدة في متجر Kael</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:0 28px 22px; text-align:right; direction:rtl;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F8F9F8; border:1px solid #E2E7E4; border-radius:12px;">
+          <tr>
+            <td style="padding:16px 18px;">
+              <div style="font-size:14px; font-weight:bold; color:#103C2B; margin-bottom:8px;">📌 طريقة وشروط استخدام البطاقة:</div>
+              <ul style="margin:0; padding:0 18px 0 0; font-size:13px; line-height:1.9; color:#4A5550;">
+                <li>أضف المنتجات التي تفضلها إلى السلة، ثم أدخل كود البطاقة <strong dir="ltr" style="color:#103C2B;">${escapeHtml(code)}</strong> في خانة كود الخصم واضغط «تطبيق».</li>
+                <li>تُستخدم البطاقة <strong>لمرة واحدة فقط</strong> وتُستهلك قيمتها بالكامل عند إتمام الطلب (سواء كانت قيمة المنتجات أقل من ${valStr} ج.م أو أعلى، ولا يتبقى رصيد بعد الاستخدام).</li>
+                <li>البطاقة تخصم من <strong>قيمة المنتجات فقط</strong> ولا تشمل مصاريف الشحن.</li>
+              </ul>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:0 28px 28px; text-align:center;">
+        <a href="https://kael-egy.com/shop.html" target="_blank" rel="noopener noreferrer" style="display:inline-block; background-color:#103C2B; color:#F5DDA5; text-decoration:none; font-size:15px; font-weight:bold; padding:14px 36px; border-radius:30px; border:1.5px solid #C5A059;">تسوق الآن واختر هديتك من Kael 🛍️</a>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="background-color:#F7F4EC; padding:16px 24px; text-align:center; border-top:1px solid #E5DEC9; font-size:12px; color:#6D7571;">
+        <strong style="color:#103C2B;">Kael Luxury Store</strong> — فخامة تليق بذوقك<br>
+        <a href="https://kael-egy.com" style="color:#8A6D2D; text-decoration:none;">kael-egy.com</a> &nbsp;|&nbsp; للدعم والاستفسار: واتساب <span dir="ltr">+20 111 311 9058</span>
+      </td>
+    </tr>
+  </table>
+</div>`.trim();
+
+            const text = [
+                isGift ? `🎁 لديك هدية فاخرة من ${senderName} — بطاقة هدايا Kael` : `✨ بطاقة هدايا Kael الحصرية الخاصة بك`,
+                ``,
+                isGift
+                    ? `مرحباً ${recipientName}،\nأرسل لك ${senderName} هدية مميزة: بطاقة هدايا فاخرة من متجر Kael بقيمة ${valStr} ج.م لتختار هديتك بنفسك!`
+                    : `مرحباً ${recipientName}،\nيسعدنا في متجر Kael تأكيد طلبك وإرسال بطاقة الهدايا الخاصة بك بقيمة ${valStr} ج.م.`,
+                isGift ? `\n💌 رسالة الإهداء من ${senderName}:\n"${giftMessage || 'كل الأمنيات لك بأجمل اللحظات والفخامة الدائمة مع Kael.'}"` : ``,
+                ``,
+                `══════════════════════`,
+                `💳 قيمة البطاقة: ${valStr} ج.م`,
+                `🔑 كود البطاقة: ${code}`,
+                `══════════════════════`,
+                ``,
+                `📌 طريقة وشروط الاستخدام:`,
+                `1. أضف منتجاتك للسلة ثم أدخل الكود (${code}) في خانة كود الخصم.`,
+                `2. تُستخدم البطاقة لمرة واحدة فقط وتُستهلك قيمتها بالكامل عند الطلب (لا يتبقى منها رصيد إذا كانت المشتريات أقل من قيمة البطاقة، وإذا كانت أعلى يُخصم مبلغ ${valStr} ج.م من إجمالي المنتجات).`,
+                `3. الخصم يشمل قيمة المنتجات فقط ولا ينطبق على مصاريف الشحن.`,
+                ``,
+                `🛍️ تسوق الآن: https://kael-egy.com/shop.html`,
+                `متجر Kael للفخامة — kael-egy.com`
+            ].filter(line => line !== undefined).join('\n');
+
+            return { toEmail, subject, html, text, isGift };
+        }
+
+        function renderGiftCardEmailModalContent() {
+            if (!gcModalList.length) return;
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            const emailData = buildGiftCardEmailContent(card);
+
+            const tabsEl = document.getElementById('gc-modal-tabs');
+            if (tabsEl) {
+                if (gcModalList.length > 1) {
+                    tabsEl.classList.remove('d-none');
+                    tabsEl.innerHTML = gcModalList.map((c, idx) => `
+                        <button type="button" class="btn btn-sm ${idx === gcModalActiveIndex ? 'btn-dark' : 'btn-outline-dark'} fw-bold" data-gc-modal-tab="${idx}">
+                            كارت #${idx + 1} — ${Number(c.value || 0)} ج.م (<span dir="ltr">${escapeHtml(c.code)}</span>)
+                        </button>`).join('');
+                } else {
+                    tabsEl.classList.add('d-none');
+                    tabsEl.innerHTML = '';
+                }
+            }
+
+            document.getElementById('gc-email-to-input').value = emailData.toEmail;
+            document.getElementById('gc-email-subject-input').value = emailData.subject;
+            document.getElementById('gc-email-mode-badge').textContent = emailData.isGift ? '🎁 نص هدية لشخص آخر' : '👤 نص للعميل نفسه';
+            document.getElementById('gc-email-html-preview').innerHTML = emailData.html;
+
+            const gmailBtn = document.getElementById('gc-open-gmail-btn');
+            if (gmailBtn) {
+                gmailBtn.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailData.toEmail)}&su=${encodeURIComponent(emailData.subject)}`;
+            }
+        }
+
+        function openGiftCardEmailModal(cardsArray) {
+            gcModalList = (Array.isArray(cardsArray) ? cardsArray : [cardsArray]).filter(Boolean);
+            gcModalActiveIndex = 0;
+            if (!gcModalList.length) return;
+            if (!gcModalInstance && window.bootstrap && bootstrap.Modal) {
+                gcModalInstance = new bootstrap.Modal(document.getElementById('giftCardEmailModal'));
+            }
+            renderGiftCardEmailModalContent();
+            if (gcModalInstance) gcModalInstance.show();
+        }
+
+        async function issueGiftCardsForOrder(order) {
+            if (!order) return;
+            const existing = Array.isArray(order.issuedGiftCards) ? order.issuedGiftCards : (order.issuedGiftCards ? Object.values(order.issuedGiftCards) : []);
+            if (existing.length) {
+                openGiftCardEmailModal(existing.map(c => allGiftCards.find(g => g.code === c.code) || c));
+                return;
+            }
+
+            const deliveries = Array.isArray(order.giftCardDeliveries) ? order.giftCardDeliveries : (order.giftCardDeliveries ? Object.values(order.giftCardDeliveries) : []);
+            const items = Array.isArray(order.items) ? order.items : (order.items ? Object.values(order.items) : []);
+            const sourceRows = deliveries.length
+                ? deliveries
+                : items.filter(it => it && (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-'))).map(it => ({
+                    itemId: it.id,
+                    itemName: it.name,
+                    qty: Number(it.qty || 1),
+                    unitValue: Number(it.price || 0),
+                    mode: (it.giftConfig && it.giftConfig.mode) || 'self',
+                    buyerEmail: (it.giftConfig && it.giftConfig.buyerEmail) || order.customerEmail || '',
+                    recipientName: (it.giftConfig && it.giftConfig.recipientName) || order.customerName || '',
+                    recipientEmail: (it.giftConfig && it.giftConfig.recipientEmail) || order.customerEmail || '',
+                    senderName: (it.giftConfig && it.giftConfig.senderName) || order.customerName || '',
+                    giftMessage: (it.giftConfig && it.giftConfig.giftMessage) || ''
+                }));
+
+            if (!sourceRows.length) {
+                toast('warning', 'لا توجد بطاقات هدايا داخل هذا الطلب');
+                return;
+            }
+
+            const issuedCards = [];
+            const dbUpdates = {};
+            const nowIso = new Date().toISOString();
+
+            sourceRows.forEach(row => {
+                const count = Math.max(1, Math.min(20, parseInt(row.qty, 10) || 1));
+                const unitValue = Number(row.unitValue || 0);
+                for (let k = 0; k < count; k++) {
+                    let code = generateGiftCardCode();
+                    while (issuedCards.some(ic => ic.code === code)) code = generateGiftCardCode();
+                    const mode = row.mode === 'gift' ? 'gift' : 'self';
+                    const cardObj = {
+                        code,
+                        value: unitValue,
+                        mode,
+                        buyerEmail: String(row.buyerEmail || order.customerEmail || '').trim(),
+                        recipientName: String(row.recipientName || order.customerName || '').trim(),
+                        recipientEmail: String(row.recipientEmail || row.buyerEmail || order.customerEmail || '').trim(),
+                        senderName: String(row.senderName || order.customerName || '').trim(),
+                        giftMessage: String(row.giftMessage || '').trim(),
+                        orderId: String(order.id || ''),
+                        customerName: String(order.customerName || '').trim(),
+                        customerPhone: String(order.phone || '').trim(),
+                        itemName: String(row.itemName || `بطاقة هدايا ${unitValue} ج.م`),
+                        createdAt: nowIso,
+                        active: true,
+                        used: false
+                    };
+                    issuedCards.push(cardObj);
+                    dbUpdates[`gift_cards/${code}`] = cardObj;
+                }
+            });
+
+            dbUpdates[`orders/${order.id}/issuedGiftCards`] = issuedCards.map(c => ({
+                code: c.code,
+                value: c.value,
+                mode: c.mode,
+                buyerEmail: c.buyerEmail,
+                recipientName: c.recipientName,
+                recipientEmail: c.recipientEmail,
+                senderName: c.senderName,
+                giftMessage: c.giftMessage,
+                itemName: c.itemName,
+                createdAt: c.createdAt
+            }));
+            dbUpdates[`orders/${order.id}/paymentConfirmed`] = true;
+            if (order.isGiftCardOnly) {
+                dbUpdates[`orders/${order.id}/status`] = 'مكتمل';
+                order.status = 'مكتمل';
+            }
+            order.issuedGiftCards = dbUpdates[`orders/${order.id}/issuedGiftCards`];
+
+            try {
+                await update(ref(db), dbUpdates);
+                renderOrdersList();
+                renderGiftCardsTable();
+                toast('success', `تم إصدار ${issuedCards.length} كود هدايا بنجاح`);
+                openGiftCardEmailModal(issuedCards);
+            } catch (err) {
+                console.error(err);
+                toast('error', 'تعذر حفظ الأكواد، تأكد من تحديث قواعد Firebase أولاً');
+            }
+        }
+
+        // Manual Gift Card form events
+        const gcManualModeEl = document.getElementById('gc-manual-mode');
+        if (gcManualModeEl) {
+            gcManualModeEl.addEventListener('change', () => {
+                const isGift = gcManualModeEl.value === 'gift';
+                document.getElementById('gc-manual-sender-wrap')?.classList.toggle('d-none', !isGift);
+                document.getElementById('gc-manual-msg-wrap')?.classList.toggle('d-none', !isGift);
+                const lbl = document.getElementById('gc-manual-rec-label');
+                if (lbl) lbl.textContent = isGift ? 'اسم المُهدى إليه *' : 'اسم العميل';
+            });
+        }
+        document.querySelectorAll('.gc-preset-val').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const inp = document.getElementById('gc-manual-value');
+                if (inp) inp.value = btn.dataset.val;
+            });
+        });
+        document.getElementById('add-giftcard-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const val = Math.round(parseFloat(document.getElementById('gc-manual-value').value) || 0);
+            const mode = document.getElementById('gc-manual-mode').value === 'gift' ? 'gift' : 'self';
+            const targetEmail = document.getElementById('gc-manual-email').value.trim();
+            let rawCode = document.getElementById('gc-manual-code').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            const recName = document.getElementById('gc-manual-rec-name').value.trim();
+            const senderName = document.getElementById('gc-manual-sender-name').value.trim();
+            const giftMessage = document.getElementById('gc-manual-message').value.trim();
+
+            if (val <= 0 || !targetEmail) {
+                toast('warning', 'أدخل قيمة صحيحة وبريداً إلكترونياً مستلماً');
+                return;
+            }
+            if (!rawCode) rawCode = generateGiftCardCode();
+            if (allGiftCards.some(c => String(c.code).toUpperCase() === rawCode)) {
+                toast('warning', 'هذا الكود موجود مسبقاً، اختر كوداً آخر أو اتركه فارغاً للتوليد التلقائي');
+                return;
+            }
+
+            const cardObj = {
+                code: rawCode,
+                value: val,
+                mode,
+                buyerEmail: mode === 'self' ? targetEmail : '',
+                recipientName: recName || 'عميلنا العزيز',
+                recipientEmail: mode === 'gift' ? targetEmail : '',
+                senderName: mode === 'gift' ? (senderName || 'متجر Kael') : '',
+                giftMessage: mode === 'gift' ? giftMessage : '',
+                orderId: '',
+                customerName: recName || '',
+                customerPhone: '',
+                itemName: `بطاقة هدايا ${val} ج.م`,
+                createdAt: new Date().toISOString(),
+                active: true,
+                used: false
+            };
+
+            try {
+                await set(ref(db, 'gift_cards/' + rawCode), cardObj);
+                e.target.reset();
+                document.getElementById('gc-manual-value').value = '500';
+                gcManualModeEl.dispatchEvent(new Event('change'));
+                toast('success', `تم إنشاء بطاقة الهدايا ${rawCode}`);
+                openGiftCardEmailModal([cardObj]);
+            } catch (err) {
+                toast('error', 'تعذر حفظ البطاقة، تأكد من قواعد Firebase');
+            }
+        });
+
+        document.getElementById('gc-search-input')?.addEventListener('input', renderGiftCardsTable);
+        document.getElementById('gc-status-filter')?.addEventListener('change', renderGiftCardsTable);
+
+        document.getElementById('giftcards-table-body')?.addEventListener('click', async (e) => {
+            const previewBtn = e.target.closest('[data-preview-gc]');
+            if (previewBtn) {
+                const found = allGiftCards.find(c => c.code === previewBtn.dataset.previewGc);
+                if (found) openGiftCardEmailModal([found]);
+                return;
+            }
+            const togBtn = e.target.closest('[data-toggle-gc]');
+            if (togBtn) {
+                const code = togBtn.dataset.toggleGc;
+                const found = allGiftCards.find(c => c.code === code);
+                if (found && !isGiftCardUsed(found)) {
+                    await update(ref(db, 'gift_cards/' + code), { active: found.active === false });
+                    toast('success', 'تم تحديث حالة البطاقة');
+                }
+                return;
+            }
+            const delBtn = e.target.closest('[data-del-gc]');
+            if (delBtn) {
+                const code = delBtn.dataset.delGc;
+                const res = await Swal.fire({ title: 'حذف بطاقة الهدايا؟', text: code, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', confirmButtonText: 'حذف', cancelButtonText: 'إلغاء' });
+                if (res.isConfirmed) {
+                    await remove(ref(db, 'gift_cards/' + code));
+                    toast('success', 'تم حذف بطاقة الهدايا');
+                }
+            }
+        });
+
+        // Gift Card Email Modal controls
+        document.getElementById('gc-modal-tabs')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-gc-modal-tab]');
+            if (!btn) return;
+            gcModalActiveIndex = Number(btn.dataset.gcModalTab) || 0;
+            renderGiftCardEmailModalContent();
+        });
+        document.getElementById('gc-copy-to-btn')?.addEventListener('click', async () => {
+            const val = document.getElementById('gc-email-to-input')?.value || '';
+            try { await navigator.clipboard.writeText(val); toast('success', 'تم نسخ الإيميل (To)'); } catch (err) {}
+        });
+        document.getElementById('gc-copy-subject-btn')?.addEventListener('click', async () => {
+            const val = document.getElementById('gc-email-subject-input')?.value || '';
+            try { await navigator.clipboard.writeText(val); toast('success', 'تم نسخ عنوان الرسالة'); } catch (err) {}
+        });
+        document.getElementById('gc-copy-text-btn')?.addEventListener('click', async () => {
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            if (!card) return;
+            const { text } = buildGiftCardEmailContent(card);
+            try {
+                await navigator.clipboard.writeText(text);
+                toast('success', 'تم نسخ النص الاحترافي للإيميل');
+            } catch (err) {
+                toast('error', 'تعذر النسخ التلقائي');
+            }
+        });
+        document.getElementById('gc-copy-html-btn')?.addEventListener('click', async () => {
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            if (!card) return;
+            const { html, text } = buildGiftCardEmailContent(card);
+            try {
+                if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({
+                            'text/html': new Blob([html], { type: 'text/html' }),
+                            'text/plain': new Blob([text], { type: 'text/plain' })
+                        })
+                    ]);
+                    toast('success', 'تم نسخ الإيميل بالتنسيق الفاخر! الصقه (Ctrl+V) مباشرة في Gmail ✨');
+                    return;
+                }
+            } catch (err) {}
+            // Selection fallback for older browsers
+            const previewEl = document.getElementById('gc-email-html-preview');
+            if (previewEl && window.getSelection) {
+                const range = document.createRange();
+                range.selectNodeContents(previewEl);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                document.execCommand('copy');
+                sel.removeAllRanges();
+                toast('success', 'تم نسخ التصميم! الصقه في Gmail الآن');
             }
         });
 
@@ -4557,6 +5409,7 @@
             { key: 'new', title: 'وصل حديثاً', icon: 'fas fa-sparkles' },
             { key: 'wheel', title: 'عجلة الحظ', icon: 'fas fa-dice' },
             { key: 'bestsellers', title: 'الأكثر مبيعاً', icon: 'fas fa-fire' },
+            { key: 'giftcards', title: 'بطاقات الهدايا Gift Cards', icon: 'fas fa-gift' },
             { key: 'sale', title: 'عروض وخصومات مميزة', icon: 'fas fa-tags' },
             { key: 'all', title: 'جميع المنتجات', icon: 'fas fa-th-large' }
         ];

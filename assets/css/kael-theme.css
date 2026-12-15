@@ -2090,6 +2090,55 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     gap: 20px;
 }
 
+.kael-giftcards-section-wrap {
+    background: linear-gradient(180deg, rgba(197, 160, 89, 0.06) 0%, rgba(16, 60, 43, 0.03) 100%);
+    border-top: 1px solid rgba(197, 160, 89, 0.22);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.22);
+    padding: 36px 0;
+}
+
+.kael-giftcards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.kael-giftcards-grid .kael-product-card {
+    border-color: rgba(197, 160, 89, 0.38);
+    box-shadow: 0 8px 24px rgba(16, 60, 43, 0.07);
+}
+
+.kael-giftcards-grid .kael-product-media {
+    height: 260px;
+    background: #faf7f0;
+    padding: 10px;
+}
+
+.kael-giftcards-grid .kael-card-img {
+    max-height: 100%;
+    border-radius: 10px;
+}
+
+@media (max-width: 991px) {
+    .kael-giftcards-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+    .kael-giftcards-grid .kael-product-media {
+        height: 200px;
+    }
+}
+
+@media (max-width: 767px) {
+    .kael-giftcards-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .kael-giftcards-grid .kael-product-media {
+        height: 220px;
+    }
+}
+
 @media (max-width: 1199px) {
     .kael-products-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
