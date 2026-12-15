@@ -2606,23 +2606,45 @@
                 date: new Date().toISOString()
             };
 
+            const cleanOrderObj = JSON.parse(JSON.stringify({
+                ...orderObj,
+                customerName: String(orderObj.customerName || '').slice(0, 120) || 'عميل',
+                phone: String(orderObj.phone || '').slice(0, 30) || '-',
+                city: String(orderObj.city || '').trim() || 'غير محدد',
+                address: String(orderObj.address || '').trim() || 'غير محدد',
+                total: Math.max(0, Number(orderObj.total) || 0)
+            }));
+
             // 1. Save to Firebase orders (SDK first, REST PUT fallback if SDK not ready)
             let fbSaved = false;
+            let fbErrorDetail = '';
             if (state.fbMod) {
                 try {
-                    await state.fbMod.set(state.fbMod.ref(state.fbMod.db, 'orders/' + orderId), orderObj);
+                    await state.fbMod.set(state.fbMod.ref(state.fbMod.db, 'orders/' + orderId), cleanOrderObj);
                     fbSaved = true;
-                } catch (err) {}
+                } catch (err) {
+                    fbErrorDetail = (err && (err.code || err.message)) ? String(err.code || err.message) : 'sdk-error';
+                    console.warn('Firebase SDK order save failed:', err);
+                }
             }
             if (!fbSaved) {
                 try {
                     const putResp = await fetch(`${RTDB_BASE}/orders/${encodeURIComponent(orderId)}.json`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(orderObj)
+                        body: JSON.stringify(cleanOrderObj)
                     });
-                    if (putResp.ok) fbSaved = true;
-                } catch (err) {}
+                    if (putResp.ok) {
+                        fbSaved = true;
+                    } else {
+                        const errBody = await putResp.text().catch(() => '');
+                        fbErrorDetail = `HTTP ${putResp.status}${errBody ? ': ' + errBody.slice(0, 140) : ''}`;
+                        console.warn('Firebase REST order save rejected:', fbErrorDetail);
+                    }
+                } catch (err) {
+                    fbErrorDetail = (err && err.message) ? err.message : 'network-error';
+                    console.warn('Firebase REST order save error:', err);
+                }
             }
 
             // 1b. Consume single-use Gift Card atomically in gift_card_redemptions
@@ -2630,9 +2652,9 @@
                 const redemptionPayload = {
                     code: finalPromo.code,
                     orderId: orderId,
-                    cardValue: Number(finalPromo.value || 0),
-                    appliedAmount: finalDiscount,
-                    usedAt: orderObj.date
+                    cardValue: Math.max(0, Number(finalPromo.value) || 0),
+                    appliedAmount: Math.max(0, Number(finalDiscount) || 0),
+                    usedAt: cleanOrderObj.date
                 };
                 try {
                     if (state.fbMod) {
@@ -2645,7 +2667,9 @@
                         });
                     }
                     state.giftCardRedemptions[finalPromo.code] = redemptionPayload;
-                } catch (err) {}
+                } catch (err) {
+                    console.warn('Gift card redemption record failed:', err);
+                }
             }
 
             const gcSummaryLines = giftCardDeliveries.map(d =>
@@ -2684,14 +2708,15 @@
                 `\n💰 الإجمالي: ${formatPrice(finalTotal)}`
             );
 
-            if (!fbSaved && !emailSaved) {
+            if (!fbSaved) {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = verifiedNow.isGiftCardOnly ? 'تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬' : 'تأكيد الطلب الآن 🛍️';
+                const errHint = fbErrorDetail ? `<br><small class="text-muted" dir="ltr">(${escapeHtml(fbErrorDetail)})</small>` : '';
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'error',
-                        title: 'تعذر تسجيل الطلب',
-                        html: 'تحقق من اتصال الإنترنت وحاول مرة أخرى، أو أرسل طلبك مباشرة عبر واتساب (سلتك ما زالت محفوظة).',
+                        title: 'تعذر تسجيل الطلب في لوحة المتجر',
+                        html: `لم يتم حفظ الطلب في قاعدة البيانات، تحقق من الاتصال أو قواعد Firebase وحاول مرة أخرى، أو أرسل طلبك عبر واتساب (سلتك ما زالت محفوظة).${errHint}`,
                         showCancelButton: true,
                         confirmButtonText: 'إرسال عبر واتساب',
                         cancelButtonText: 'حاول مرة أخرى',
@@ -2700,7 +2725,7 @@
                         if (r.isConfirmed) window.open(`https://wa.me/${waNum}?text=${waText}`, '_blank', 'noopener,noreferrer');
                     });
                 } else {
-                    alert('تعذر تسجيل الطلب. يرجى التأكد من الاتصال بالإنترنت والمحاولة مرة أخرى.');
+                    alert('تعذر تسجيل الطلب في قاعدة البيانات. يرجى المحاولة مرة أخرى أو الإرسال عبر واتساب.');
                 }
                 return;
             }

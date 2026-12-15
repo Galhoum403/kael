@@ -2020,6 +2020,35 @@
             }
         }
 
+        let permissionModalShown = false;
+        function handleFirebasePermissionIssue(contextLabel, err, forcePrompt) {
+            console.warn('Firebase error in', contextLabel, err);
+            const banner = document.getElementById('rules-warning-banner');
+            if (banner) banner.classList.remove('d-none');
+            const msg = String((err && (err.code || err.message)) || '');
+            if (/permission/i.test(msg) && (!permissionModalShown || forcePrompt)) {
+                permissionModalShown = true;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'قاعدة البيانات تحتاج تحديث الصلاحيات (Rules)',
+                    html: `تعذر الوصول/الحفظ في <b>${escapeHtml(contextLabel)}</b> لأن قواعد Firebase الحالية لم تُحدَّث بعد بالمسارات الجديدة (مثل <code>gift_cards</code>).<br><br>انسخ القواعد المحدثة وضعها في Firebase Rules ثم اضغط <b>Publish</b>.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'نسخ القواعد المطلوبة 📋',
+                    cancelButtonText: 'إغلاق',
+                    confirmButtonColor: '#103C2B'
+                }).then(async (r) => {
+                    if (r.isConfirmed) {
+                        const rulesJson = getHardenedDbRulesJson();
+                        try {
+                            await navigator.clipboard.writeText(rulesJson);
+                            toast('success', 'تم نسخ القواعد! الصقها في Firebase Rules ثم اضغط Publish');
+                        } catch (e) {}
+                        window.open('https://console.firebase.google.com/project/kael-85f70/database/kael-85f70-default-rtdb/rules', '_blank', 'noopener,noreferrer');
+                    }
+                });
+            }
+        }
+
         function attachFirebaseListeners() {
             productsLoaded = false;
             ordersLoaded = false;
@@ -2049,7 +2078,7 @@
                 if ((!initialProductsSynced || !wheelActive) && wheelData.length) renderWheelProducts();
                 initialProductsSynced = true;
                 scheduleCatalogSync();
-            });
+            }, (err) => handleFirebasePermissionIssue('products', err));
 
             onValue(ref(db, 'orders'), (snap) => {
                 const val = snap.val();
@@ -2060,13 +2089,13 @@
                 syncPendingOrderStockDeductions();
                 renderOrdersList();
                 if (productsLoaded) renderProductsTable();
-            });
+            }, (err) => handleFirebasePermissionIssue('orders', err));
 
             onValue(ref(db, 'promo_codes'), (snap) => {
                 const val = snap.val();
                 allPromos = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 renderPromosTable();
-            });
+            }, (err) => handleFirebasePermissionIssue('promo_codes', err));
 
             onValue(ref(db, 'gift_cards'), (snap) => {
                 const val = snap.val();
@@ -2074,14 +2103,14 @@
                 allGiftCards.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
                 syncGiftCardRedemptionsToCards();
                 renderGiftCardsTable();
-            });
+            }, (err) => handleFirebasePermissionIssue('gift_cards', err));
 
             onValue(ref(db, 'gift_card_redemptions'), (snap) => {
                 const val = snap.val();
                 allGiftCardRedemptions = (val && typeof val === 'object') ? val : {};
                 syncGiftCardRedemptionsToCards();
                 renderGiftCardsTable();
-            });
+            }, (err) => console.warn('gift_card_redemptions listener error:', err));
 
             onValue(ref(db, 'custom_packaging'), (snap) => {
                 const val = snap.val();
@@ -4545,18 +4574,19 @@
             dbUpdates[`orders/${order.id}/paymentConfirmed`] = true;
             if (order.isGiftCardOnly) {
                 dbUpdates[`orders/${order.id}/status`] = 'مكتمل';
-                order.status = 'مكتمل';
             }
-            order.issuedGiftCards = dbUpdates[`orders/${order.id}/issuedGiftCards`];
 
             try {
                 await update(ref(db), dbUpdates);
+                order.issuedGiftCards = dbUpdates[`orders/${order.id}/issuedGiftCards`];
+                if (order.isGiftCardOnly) order.status = 'مكتمل';
                 renderOrdersList();
                 renderGiftCardsTable();
                 toast('success', `تم إصدار ${issuedCards.length} كود هدايا بنجاح`);
                 openGiftCardEmailModal(issuedCards);
             } catch (err) {
                 console.error(err);
+                handleFirebasePermissionIssue('gift_cards / orders', err, true);
                 toast('error', 'تعذر حفظ الأكواد، تأكد من تحديث قواعد Firebase أولاً');
             }
         }
@@ -4624,6 +4654,8 @@
                 toast('success', `تم إنشاء بطاقة الهدايا ${rawCode}`);
                 openGiftCardEmailModal([cardObj]);
             } catch (err) {
+                console.error(err);
+                handleFirebasePermissionIssue('gift_cards', err, true);
                 toast('error', 'تعذر حفظ البطاقة، تأكد من قواعد Firebase');
             }
         });
