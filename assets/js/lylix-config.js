@@ -11,7 +11,9 @@ const LylixConfig = {
 
     // 2. Contact Information
     phone: "0111 311 9058",
-    transferNumber: "0111 311 9058",
+    instapayNumber: "01146232215",
+    walletNumber: "01063318540",
+    transferNumber: "01146232215",
     email: "kael.customer@gmail.com",
     address: "القاهرة، مصر",
     whatsappNumber: "201113119058",

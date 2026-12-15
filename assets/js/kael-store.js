@@ -85,7 +85,9 @@
         wheelPrizes: [],
         wheelPrizesLoaded: false,
         storeSettings: {
-            transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '0111 311 9058',
+            instapayPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.instapayNumber) ? LylixConfig.instapayNumber : '01146232215',
+            walletPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.walletNumber) ? LylixConfig.walletNumber : '01063318540',
+            transferPhone: (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) ? LylixConfig.transferNumber : '01146232215',
             homeSectionOrder: DEFAULT_HOME_SECTION_ORDER.slice(),
             homeSectionHidden: {},
             shippingConfig: normalizeShippingConfig(null)
@@ -2092,7 +2094,29 @@
         const rawCart = getCart();
         const pkg = getPackagingSelection();
         const rawPromo = getAppliedPromo();
-        const transferPhone = state.storeSettings.transferPhone || (typeof LylixConfig !== 'undefined' && LylixConfig.transferNumber) || '0111 311 9058';
+
+        function getTransferChannels() {
+            const cfg = typeof LylixConfig !== 'undefined' ? LylixConfig : {};
+            return {
+                instapayPhone: String(state.storeSettings.instapayPhone || cfg.instapayNumber || '01146232215').trim(),
+                walletPhone: String(state.storeSettings.walletPhone || cfg.walletNumber || '01063318540').trim()
+            };
+        }
+
+        function buildTransferChannelsHtml() {
+            const { instapayPhone, walletPhone } = getTransferChannels();
+            return `
+                <div class="d-flex flex-column gap-1 mt-2 text-end">
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded border bg-light">
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-bolt text-warning ms-1"></i> إنستاباي (InstaPay):</span>
+                        <strong class="fs-6" style="color:#103C2B; user-select:all;" dir="ltr">${escapeHtml(instapayPhone)}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded border bg-light">
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-wallet text-warning ms-1"></i> المحافظ الإلكترونية:</span>
+                        <strong class="fs-6" style="color:#103C2B; user-select:all;" dir="ltr">${escapeHtml(walletPhone)}</strong>
+                    </div>
+                </div>`;
+        }
 
         if (!rawCart.length) {
             appEl.innerHTML = `
@@ -2254,9 +2278,9 @@
                                         <span class="fw-bold">انستاباي / محفظة إلكترونية (وتأكيد الدفع واتساب)</span>
                                     </label>
                                     <div id="co-transfer-box" class="mt-2 p-2 rounded bg-white border border-warning" style="display:block; font-size:13px;">
-                                        حول مبلغ <strong>${formatPrice(total)}</strong> على رقم انستاباي / المحفظة:
-                                        <div class="fw-bold fs-6 mt-1" style="color:#103C2B;" dir="ltr">${escapeHtml(transferPhone)}</div>
-                                        <small class="text-muted d-block mt-1"><i class="fab fa-whatsapp text-success ms-1"></i> بعد تأكيد الطلب أرسل صورة التحويل على واتساب لتفعيل وإرسال كارت الهدايا بالبريد الإلكتروني.</small>
+                                        حول مبلغ <strong>${formatPrice(total)}</strong> عبر أحد الرقمين التاليين:
+                                        ${buildTransferChannelsHtml()}
+                                        <small class="text-muted d-block mt-2"><i class="fab fa-whatsapp text-success ms-1"></i> بعد تأكيد الطلب أرسل صورة التحويل على واتساب لتفعيل وإرسال كارت الهدايا بالبريد الإلكتروني.</small>
                                     </div>
                                 </div>` : `
                                 <div class="border rounded p-2 mb-2 bg-light">
@@ -2271,9 +2295,9 @@
                                         <span class="fw-bold">انستاباي / محفظة إلكترونية</span>
                                     </label>
                                     <div id="co-transfer-box" class="mt-2 p-2 rounded bg-white border border-warning" style="display:none; font-size:13px;">
-                                        حول المبلغ على رقم انستاباي / المحفظة:
-                                        <div class="fw-bold fs-6 mt-1" style="color:#103C2B;" dir="ltr">${escapeHtml(transferPhone)}</div>
-                                        <small class="text-muted">أرسل صورة التحويل على واتساب بعد تأكيد الطلب.</small>
+                                        حول المبلغ عبر أحد الرقمين التاليين:
+                                        ${buildTransferChannelsHtml()}
+                                        <small class="text-muted d-block mt-2">أرسل صورة التحويل على واتساب بعد تأكيد الطلب.</small>
                                     </div>
                                 </div>`}
                             </div>
@@ -2760,9 +2784,9 @@
                     ${payMethod === 'instapay' ? `
                     <div class="alert alert-warning mx-auto mb-4" style="max-width:520px; border-radius:14px;">
                         <strong>تعليمات الدفع (${verifiedNow.isGiftCardOnly ? 'إنستاباي / محفظة إلكترونية وتأكيد واتساب' : 'انستاباي / محفظة'}):</strong><br>
-                        يرجى تحويل مبلغ <strong>${formatPrice(finalTotal)}</strong> إلى الرقم:<br>
-                        <strong class="fs-5" dir="ltr">${escapeHtml(transferPhone)}</strong><br>
-                        <small>ثم إرسال صورة التحويل وتأكيد الدفع عبر واتساب لإصدار كود الكارت فوراً.</small>
+                        يرجى تحويل مبلغ <strong>${formatPrice(finalTotal)}</strong> عبر أحد الرقمين التاليين:
+                        ${buildTransferChannelsHtml()}
+                        <small class="d-block mt-2">ثم إرسال صورة التحويل وتأكيد الدفع عبر واتساب${verifiedNow.hasGiftCards ? ' لإصدار كود الكارت فوراً' : ''}.</small>
                     </div>` : ''}
                     <div class="d-flex justify-content-center gap-3 flex-wrap">
                         <a href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-success px-4 py-2 fw-bold" style="border-radius:30px;">
@@ -3047,6 +3071,8 @@
             if (sResp.ok) {
                 const sv = await sResp.json();
                 if (sv && typeof sv === 'object') {
+                    if (sv.instapayPhone) state.storeSettings.instapayPhone = sv.instapayPhone;
+                    if (sv.walletPhone) state.storeSettings.walletPhone = sv.walletPhone;
                     if (sv.transferPhone) state.storeSettings.transferPhone = sv.transferPhone;
                     if (sv.shippingConfig) {
                         state.storeSettings.shippingConfig = normalizeShippingConfig(sv.shippingConfig);
@@ -3128,6 +3154,8 @@
 
             fd.onValue(fd.ref(db, 'store_settings'), snap => {
                 const v = snap.val();
+                if (v && v.instapayPhone) state.storeSettings.instapayPhone = v.instapayPhone;
+                if (v && v.walletPhone) state.storeSettings.walletPhone = v.walletPhone;
                 if (v && v.transferPhone) state.storeSettings.transferPhone = v.transferPhone;
                 if (v && v.shippingConfig) {
                     state.storeSettings.shippingConfig = normalizeShippingConfig(v.shippingConfig);

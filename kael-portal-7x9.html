@@ -1278,12 +1278,17 @@
                     </div>
 
                     <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">رقم التحويل المعتمد (InstaPay / المحافظ الإلكترونية)</label>
-                            <input type="text" id="transfer-phone-input" class="form-control text-start" dir="ltr" placeholder="0111 311 9058">
-                            <small class="text-muted">يظهر تلقائياً للعملاء في صفحة السلة والدفع.</small>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">رقم التحويل — إنستاباي (InstaPay)</label>
+                            <input type="text" id="instapay-phone-input" class="form-control text-start" dir="ltr" placeholder="01146232215">
+                            <small class="text-muted">يظهر للعملاء كرقم إنستاباي في صفحة السلة والدفع.</small>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">رقم التحويل — المحافظ الإلكترونية</label>
+                            <input type="text" id="wallet-phone-input" class="form-control text-start" dir="ltr" placeholder="01063318540">
+                            <small class="text-muted">يظهر للعملاء كرقم المحافظ الإلكترونية في صفحة السلة والدفع.</small>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label fw-bold">رابط خريطة المتجر (Google Maps Embed URL)</label>
                             <input type="url" id="map-url-input" class="form-control text-start" dir="ltr" placeholder="https://www.google.com/maps/embed?...">
                             <small class="text-muted">رابط src الخاص بإطار الخريطة في صفحة تواصل معنا.</small>
@@ -1718,7 +1723,7 @@
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script src="assets/js/lylix-config.js?v=20261214"></script>
+    <script src="assets/js/lylix-config.js?v=20261216"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1808,7 +1813,7 @@
         let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
-        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', emailWebhookUrl: '', hasCatalogIndex: false, catalogSignature: '', shippingConfig: null };
+        let currentSettings = { mapUrl: '', instapayPhone: '01146232215', walletPhone: '01063318540', transferPhone: '01146232215', emailWebhookUrl: '', hasCatalogIndex: false, catalogSignature: '', shippingConfig: null };
         let settingsLoaded = false;
         let catalogSyncTimer = null;
         let isCatalogSyncing = false;
@@ -2208,7 +2213,9 @@
             onValue(ref(db, 'store_settings'), (snap) => {
                 const val = snap.val() || {};
                 currentSettings.mapUrl = val.mapUrl || '';
-                currentSettings.transferPhone = val.transferPhone || '0111 311 9058';
+                currentSettings.instapayPhone = val.instapayPhone || '01146232215';
+                currentSettings.walletPhone = val.walletPhone || '01063318540';
+                currentSettings.transferPhone = val.transferPhone || currentSettings.instapayPhone;
                 currentSettings.emailWebhookUrl = val.emailWebhookUrl || '';
                 currentSettings.hasCatalogIndex = Boolean(val.catalogIndex && typeof val.catalogIndex === 'object' && Object.keys(val.catalogIndex).length > 0);
                 currentSettings.catalogSignature = String(val.catalogSignature || '');
@@ -2217,7 +2224,8 @@
                 currentSettings.homeSectionHidden = (val.homeSectionHidden && typeof val.homeSectionHidden === 'object') ? { ...val.homeSectionHidden } : {};
                 currentSettings.shippingConfig = normalizeAdminShippingConfig(val.shippingConfig);
                 document.getElementById('map-url-input').value = currentSettings.mapUrl;
-                document.getElementById('transfer-phone-input').value = currentSettings.transferPhone;
+                document.getElementById('instapay-phone-input').value = currentSettings.instapayPhone;
+                document.getElementById('wallet-phone-input').value = currentSettings.walletPhone;
                 const webhookInp = document.getElementById('email-webhook-input');
                 if (webhookInp) webhookInp.value = currentSettings.emailWebhookUrl;
                 renderHomeSectionsOrderBuilder();
@@ -6027,7 +6035,9 @@
         document.getElementById('save-settings-btn').addEventListener('click', async () => {
             const isThemeActive = document.getElementById('theme-toggle').checked;
             const mapUrl = document.getElementById('map-url-input').value.trim();
-            const transferPhone = document.getElementById('transfer-phone-input').value.trim() || '0111 311 9058';
+            const instapayPhone = document.getElementById('instapay-phone-input').value.trim() || '01146232215';
+            const walletPhone = document.getElementById('wallet-phone-input').value.trim() || '01063318540';
+            const transferPhone = `InstaPay: ${instapayPhone} | محفظة: ${walletPhone}`;
             const emailWebhookUrl = (document.getElementById('email-webhook-input')?.value || '').trim();
             const homeSectionOrder = normalizeAdminHomeSectionOrder(currentSettings.homeSectionOrder);
             const homeSectionHidden = {};
@@ -6039,9 +6049,12 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
             try {
                 await Promise.all([
-                    update(ref(db, 'store_settings'), { mapUrl, transferPhone, emailWebhookUrl, homeSectionOrder, homeSectionHidden }),
+                    update(ref(db, 'store_settings'), { mapUrl, instapayPhone, walletPhone, transferPhone, emailWebhookUrl, homeSectionOrder, homeSectionHidden }),
                     update(ref(db, 'kael_config'), { seasonal_theme: isThemeActive })
                 ]);
+                currentSettings.instapayPhone = instapayPhone;
+                currentSettings.walletPhone = walletPhone;
+                currentSettings.transferPhone = transferPhone;
                 currentSettings.emailWebhookUrl = emailWebhookUrl;
                 toast('success', 'تم حفظ الإعدادات وترتيب الأقسام بنجاح');
             } catch (err) {
