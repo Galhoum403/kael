@@ -1009,7 +1009,7 @@
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="kpi-card">
+                        <div class="kpi-card" id="gc-pending-kpi-card" style="cursor:pointer;" title="اضغط للانتقال إلى الطلبات قيد الإصدار">
                             <div class="kpi-icon" style="background: rgba(220,53,69,0.12); color:#dc3545;"><i class="fas fa-clock"></i></div>
                             <div>
                                 <div class="text-muted small">طلبات بانتظار الإصدار</div>
@@ -1017,6 +1017,18 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Pending Gift Card Orders awaiting payment confirmation & code issuance -->
+                <div id="gc-pending-orders-card" class="admin-card border border-warning d-none" style="background:#FFFDF7;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h6 class="fw-bold mb-0" style="color:#103C2B;"><i class="fas fa-hourglass-half text-warning ms-1"></i> طلبات بطاقات هدايا بانتظار تأكيد الدفع وإصدار الكود</h6>
+                            <small class="text-muted">تظهر هنا فور تسجيل طلب العميل من الموقع؛ اضغط «تأكيد الدفع وإصدار الكود» لتوليد الكود وتجهيز الإيميل فوراً.</small>
+                        </div>
+                        <span class="badge bg-danger rounded-pill" id="gc-pending-orders-badge">0</span>
+                    </div>
+                    <div id="gc-pending-orders-list" class="d-flex flex-column gap-2"></div>
                 </div>
 
                 <div class="admin-card">
@@ -4229,21 +4241,85 @@
             }
         }
 
-        function countPendingGiftCardOrders() {
+        function getPendingGiftCardOrders() {
             return allOrders.filter(o => {
                 if (!o || o.status === 'ملغي') return false;
                 const items = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
                 const hasGc = Boolean(o.hasGiftCards || o.isGiftCardOnly || items.some(it => it && (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-'))));
                 const issued = Array.isArray(o.issuedGiftCards) ? o.issuedGiftCards : (o.issuedGiftCards ? Object.values(o.issuedGiftCards) : []);
                 return hasGc && issued.length === 0;
-            }).length;
+            });
+        }
+
+        function renderPendingGiftCardOrdersBox(pendingOrders) {
+            const cardEl = document.getElementById('gc-pending-orders-card');
+            const listEl = document.getElementById('gc-pending-orders-list');
+            const badgeEl = document.getElementById('gc-pending-orders-badge');
+            if (!cardEl || !listEl) return;
+
+            if (!pendingOrders.length) {
+                cardEl.classList.add('d-none');
+                listEl.innerHTML = '';
+                if (badgeEl) badgeEl.textContent = '0';
+                return;
+            }
+
+            cardEl.classList.remove('d-none');
+            if (badgeEl) badgeEl.textContent = pendingOrders.length;
+
+            listEl.innerHTML = pendingOrders.map(o => {
+                const items = Array.isArray(o.items) ? o.items : (o.items ? Object.values(o.items) : []);
+                const deliveries = Array.isArray(o.giftCardDeliveries) ? o.giftCardDeliveries : (o.giftCardDeliveries ? Object.values(o.giftCardDeliveries) : []);
+                const gcItems = items.filter(it => it && (it.isGiftCard || String(it.id || '').startsWith('kael-gift-card-')));
+
+                const deliveryDetailsHtml = deliveries.length
+                    ? deliveries.map(d => d.mode === 'gift'
+                        ? `<div class="small">• <strong>${escapeHtml(d.itemName)} (×${Number(d.qty || 1)})</strong> — 🎁 هدية إلى: <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)${d.senderName ? ` | من: ${escapeHtml(d.senderName)}` : ''}${d.giftMessage ? `<div class="text-muted fst-italic me-2">"${escapeHtml(d.giftMessage)}"</div>` : ''}</div>`
+                        : `<div class="small">• <strong>${escapeHtml(d.itemName)} (×${Number(d.qty || 1)})</strong> — 👤 للعميل نفسه (<span dir="ltr">${escapeHtml(d.buyerEmail || o.customerEmail || '')}</span>)</div>`
+                    ).join('')
+                    : gcItems.map(it => `<div class="small">• <strong>${escapeHtml(it.name)} (×${Number(it.qty || 1)})</strong> — ${Number(it.price || 0)} ج.م | الإيميل: <span dir="ltr">${escapeHtml(o.customerEmail || 'غير محدد')}</span></div>`).join('');
+
+                const cleanPhone = String(o.phone || '').replace(/[^0-9]/g, '');
+                const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
+                const waText = encodeURIComponent(`مرحباً ${o.customerName || ''}، بخصوص طلب بطاقة الهدايا رقم ${o.id} من متجر Kael، نرجو إرسال صورة التحويل لتأكيد الدفع وإرسال الكود فوراً.`);
+
+                return `
+                <div class="p-3 rounded-3 bg-white border shadow-sm">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+                        <div>
+                            <span class="badge bg-danger ms-1">${escapeHtml(o.status || 'جديد')}</span>
+                            <strong dir="ltr">${escapeHtml(o.id)}</strong>
+                            <small class="text-muted me-2">${o.date ? new Date(o.date).toLocaleString('ar-EG') : ''}</small>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${waPhone ? `<a href="https://wa.me/${escapeHtml(waPhone)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-bold"><i class="fab fa-whatsapp ms-1"></i> واتساب</a>` : ''}
+                            <button type="button" class="btn btn-sm fw-bold text-white px-3" style="background:#103C2B;" data-pending-issue-gc="${escapeHtml(o.id)}">
+                                <i class="fas fa-check-circle ms-1"></i> تأكيد الدفع وإصدار الكود + الإيميل 🎁
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-md-5">
+                            <div><strong>العميل:</strong> ${escapeHtml(o.customerName || '—')}</div>
+                            <div><strong>الموبايل:</strong> <span dir="ltr">${escapeHtml(o.phone || '—')}</span></div>
+                            <div><strong>الإجمالي:</strong> <strong style="color:#103C2B;">${Number(o.total || 0)} ج.م</strong> (${escapeHtml(o.paymentMethod || '')})</div>
+                        </div>
+                        <div class="col-md-7">
+                            <div class="p-2 rounded bg-light border">${deliveryDetailsHtml || '<span class="text-muted">لا توجد تفاصيل إضافية</span>'}</div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
         }
 
         function renderGiftCardsTable() {
             const totalCount = allGiftCards.length;
             const usedCount = allGiftCards.filter(isGiftCardUsed).length;
             const activeCount = allGiftCards.filter(c => c.active !== false && !isGiftCardUsed(c)).length;
-            const pendingOrdersCount = countPendingGiftCardOrders();
+            const pendingOrders = getPendingGiftCardOrders();
+            const pendingOrdersCount = pendingOrders.length;
+
+            renderPendingGiftCardOrdersBox(pendingOrders);
 
             const navBadge = document.getElementById('nav-giftcards-count');
             if (navBadge) navBadge.textContent = pendingOrdersCount > 0 ? `${pendingOrdersCount} بانتظار` : totalCount;
@@ -4662,6 +4738,15 @@
 
         document.getElementById('gc-search-input')?.addEventListener('input', renderGiftCardsTable);
         document.getElementById('gc-status-filter')?.addEventListener('change', renderGiftCardsTable);
+        document.getElementById('gc-pending-kpi-card')?.addEventListener('click', () => {
+            document.getElementById('gc-pending-orders-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        document.getElementById('gc-pending-orders-list')?.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-pending-issue-gc]');
+            if (!btn) return;
+            const ord = allOrders.find(o => String(o.id) === String(btn.dataset.pendingIssueGc));
+            if (ord) await issueGiftCardsForOrder(ord);
+        });
 
         document.getElementById('giftcards-table-body')?.addEventListener('click', async (e) => {
             const previewBtn = e.target.closest('[data-preview-gc]');
