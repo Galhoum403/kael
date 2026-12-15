@@ -1288,6 +1288,20 @@
                             <input type="url" id="map-url-input" class="form-control text-start" dir="ltr" placeholder="https://www.google.com/maps/embed?...">
                             <small class="text-muted">رابط src الخاص بإطار الخريطة في صفحة تواصل معنا.</small>
                         </div>
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div>
+                                        <label class="form-label fw-bold mb-0"><i class="fas fa-paper-plane text-warning ms-1"></i> ربط الإرسال التلقائي لإيميلات بطاقات الهدايا (Google Apps Script)</label>
+                                        <small class="text-muted d-block">اتركه فارغاً لاستخدام النسخ اليدوي وصورة الكارت، أو اربطه مجاناً بحساب Gmail الشركة لإرسال التصميم الفاخر بضغطة زر واحدة.</small>
+                                    </div>
+                                    <button type="button" id="setup-gmail-script-btn" class="btn btn-sm btn-outline-dark fw-bold">
+                                        <i class="fas fa-code ms-1"></i> شرح ونسخ كود الربط (دقيقة واحدة)
+                                    </button>
+                                </div>
+                                <input type="url" id="email-webhook-input" class="form-control text-start" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec">
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mt-4 pt-4 border-top">
@@ -1617,7 +1631,7 @@
         <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
                 <div class="modal-header text-white" style="background: #103C2B;">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-envelope-open-text text-warning ms-2"></i> تجهيز ونسخ إيميل بطاقة الهدايا</h5>
+                    <h5 class="modal-title fw-bold"><i class="fas fa-envelope-open-text text-warning ms-2"></i> إرسال ومعاينة بطاقة الهدايا الفاخرة</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4">
@@ -1640,24 +1654,62 @@
                         </div>
                     </div>
 
+                    <!-- Personalized PNG Card Image Generator (works everywhere: Mobile Gmail, WhatsApp, Desktop) -->
+                    <div class="p-3 rounded-3 border mb-3" style="background:#FAF7EF; border-color:#E5CE95 !important;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-image text-warning ms-1"></i> صورة الكارت جاهزة بالكود والاسم (تصل بنفس الشياكة على الموبايل وواتساب والإيميل):</span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" id="gc-copy-img-btn" class="btn btn-sm btn-outline-dark fw-bold">
+                                    <i class="fas fa-copy ms-1"></i> نسخ الصورة
+                                </button>
+                                <button type="button" id="gc-download-img-btn" class="btn btn-sm btn-warning text-dark fw-bold">
+                                    <i class="fas fa-download ms-1"></i> تحميل الكارت (PNG)
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <canvas id="gc-card-canvas" width="1200" height="720" style="width:100%; max-width:520px; border-radius:14px; box-shadow:0 8px 24px rgba(16,60,43,0.18);"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border small py-2 px-3 mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span>
+                                <i class="fas fa-info-circle text-warning ms-1"></i>
+                                <strong>ملاحظة:</strong> زر «فتح Gmail» يفتح صفحة فارغة بالعنوان فقط لأن Google تمنع تمرير HTML في الرابط. للحصول على <strong>الشكل الفاخر كاملًا تلقائياً</strong> اضغط <strong>«إرسال تلقائي من Gmail»</strong>، أو على الكمبيوتر انسخ التصميم ثم اضغط <code>Ctrl+V</code>، أو أرفق <strong>صورة الكارت</strong> أعلاه (خاصة من الموبايل).
+                            </span>
+                            <span id="gc-email-sent-badge" class="badge bg-success d-none"></span>
+                        </div>
+                    </div>
+
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-eye text-warning ms-1"></i> معاينة الإيميل الاحترافي (جاهز للصق مباشرة في Gmail):</span>
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-eye text-warning ms-1"></i> معاينة الإيميل الاحترافي:</span>
                         <span id="gc-email-mode-badge" class="badge bg-success-subtle text-success border"></span>
                     </div>
                     <div id="gc-email-html-preview" class="border rounded-3 p-2 bg-light" style="overflow-x:auto;"></div>
                 </div>
                 <div class="modal-footer flex-wrap justify-content-between gap-2 bg-light">
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" id="gc-copy-html-btn" class="btn fw-bold text-white" style="background:#103C2B;">
-                            <i class="fas fa-paste ms-1"></i> نسخ الإيميل بالتنسيق الفاخر (لصق في Gmail)
+                        <button type="button" id="gc-send-direct-btn" class="btn fw-bold text-white px-3" style="background:#103C2B;">
+                            <i class="fas fa-paper-plane ms-1 text-warning"></i> إرسال تلقائي بالتصميم من Gmail
+                        </button>
+                        <button type="button" id="gc-copy-html-btn" class="btn btn-outline-success fw-bold">
+                            <i class="fas fa-paste ms-1"></i> نسخ التصميم (كمبيوتر)
                         </button>
                         <button type="button" id="gc-copy-text-btn" class="btn btn-outline-dark fw-bold">
-                            <i class="fas fa-align-right ms-1"></i> نسخ النص فقط
+                            <i class="fas fa-align-right ms-1"></i> نسخ النص
                         </button>
                     </div>
-                    <a id="gc-open-gmail-btn" href="https://mail.google.com/mail/?view=cm&fs=1" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-bold text-dark">
-                        <i class="fas fa-external-link-alt ms-1"></i> فتح Gmail لإرسال الرسالة
-                    </a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" id="gc-setup-auto-btn" class="btn btn-sm btn-outline-secondary fw-bold" title="ربط الإرسال التلقائي عبر Gmail">
+                            <i class="fas fa-cog ms-1"></i> ربط Gmail التلقائي
+                        </button>
+                        <a id="gc-open-gmail-btn" href="https://mail.google.com/mail/?view=cm&fs=1" target="_blank" rel="noopener noreferrer" class="btn btn-warning fw-bold text-dark">
+                            <i class="fas fa-external-link-alt ms-1"></i> فتح Gmail (لصق يدوي)
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1756,7 +1808,7 @@
         let allPackaging = [];
         let sliderData = [];
         let wheelData = [];
-        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', hasCatalogIndex: false, catalogSignature: '', shippingConfig: null };
+        let currentSettings = { mapUrl: '', transferPhone: '0111 311 9058', emailWebhookUrl: '', hasCatalogIndex: false, catalogSignature: '', shippingConfig: null };
         let settingsLoaded = false;
         let catalogSyncTimer = null;
         let isCatalogSyncing = false;
@@ -2157,6 +2209,7 @@
                 const val = snap.val() || {};
                 currentSettings.mapUrl = val.mapUrl || '';
                 currentSettings.transferPhone = val.transferPhone || '0111 311 9058';
+                currentSettings.emailWebhookUrl = val.emailWebhookUrl || '';
                 currentSettings.hasCatalogIndex = Boolean(val.catalogIndex && typeof val.catalogIndex === 'object' && Object.keys(val.catalogIndex).length > 0);
                 currentSettings.catalogSignature = String(val.catalogSignature || '');
                 settingsLoaded = true;
@@ -2165,6 +2218,8 @@
                 currentSettings.shippingConfig = normalizeAdminShippingConfig(val.shippingConfig);
                 document.getElementById('map-url-input').value = currentSettings.mapUrl;
                 document.getElementById('transfer-phone-input').value = currentSettings.transferPhone;
+                const webhookInp = document.getElementById('email-webhook-input');
+                if (webhookInp) webhookInp.value = currentSettings.emailWebhookUrl;
                 renderHomeSectionsOrderBuilder();
                 renderShippingAdminUI();
                 scheduleCatalogSync();
@@ -4385,11 +4440,11 @@
                         <div class="text-muted" dir="ltr">${escapeHtml(targetEmail)}</div>
                     </td>
                     <td class="small" dir="ltr">${card.orderId ? `#${escapeHtml(card.orderId)}` : '<span class="text-muted">إصدار يدوي</span>'}</td>
-                    <td>${statusHtml}</td>
+                    <td>${statusHtml}${card.emailSentAt ? `<div class="mt-1"><span class="badge bg-success-subtle text-success border">تم إرسال الإيميل ✉️</span></div>` : ''}</td>
                     <td class="text-center">
                         <div class="d-flex justify-content-center gap-1">
-                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" data-preview-gc="${escapeHtml(card.code)}" title="معاينة ونسخ الإيميل">
-                                <i class="fas fa-envelope-open-text ms-1"></i> الإيميل
+                            <button type="button" class="btn btn-sm btn-outline-success fw-bold" data-preview-gc="${escapeHtml(card.code)}" title="إرسال ومعاينة الإيميل">
+                                <i class="fas fa-envelope-open-text ms-1"></i> ${card.emailSentAt ? 'عرض / إعادة إرسال' : 'إرسال الإيميل'}
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger" data-del-gc="${escapeHtml(card.code)}" title="حذف الكارت">
                                 <i class="fas fa-trash"></i>
@@ -4426,8 +4481,8 @@
 
             const dedicationBlockHtml = isGift ? `
                 <tr>
-                    <td style="padding: 0 28px 20px;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FCF8EE; border:1px solid #E5CE95; border-right:4px solid #C5A059; border-radius:12px;">
+                    <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding: 0 28px 20px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FCF8EE" style="background-color:#FCF8EE; border:1px solid #E5CE95; border-right:4px solid #C5A059; border-radius:12px;">
                             <tr>
                                 <td style="padding:16px 18px; text-align:right; direction:rtl;">
                                     <div style="font-size:12px; font-weight:bold; color:#8A6D2D; margin-bottom:6px;">💌 رسالة إهداء خاصة من ${escapeHtml(senderName)}:</div>
@@ -4440,17 +4495,17 @@
 
             const html = `
 <div dir="rtl" style="margin:0; padding:20px 10px; background-color:#F4F1EA; font-family:'Segoe UI', Tahoma, Arial, sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px; margin:0 auto; background-color:#FFFFFF; border-radius:18px; overflow:hidden; border:1px solid #E5DEC9; box-shadow:0 10px 30px rgba(16,60,43,0.08);">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" align="center" bgcolor="#FFFFFF" style="max-width:620px; width:100%; margin:0 auto; background-color:#FFFFFF; border-radius:18px; border:1px solid #E5DEC9;">
     <tr>
-      <td style="background:linear-gradient(135deg, #0D3123 0%, #103C2B 60%, #174E39 100%); padding:28px 24px 24px; text-align:center; border-bottom:3px solid #C5A059;">
-        <img src="https://kael-egy.com/assets/img/logo.png" alt="Kael Luxury" width="90" style="display:block; margin:0 auto 12px; max-height:56px; width:auto;">
+      <td bgcolor="#0E3526" style="background-color:#0E3526; padding:28px 24px 24px; text-align:center; border-bottom:3px solid #C5A059;">
+        <img src="https://kael-egy.com/assets/img/logo.png" alt="Kael Luxury" width="90" style="display:block; margin:0 auto 12px; max-height:56px; width:auto; border:0;">
         <div style="font-size:11px; letter-spacing:2.5px; color:#C5A059; text-transform:uppercase; font-weight:bold; margin-bottom:6px;">KAEL LUXURY GIFT CARD</div>
         <h1 style="margin:0; font-size:22px; color:#FFFFFF; font-weight:bold;">${isGift ? '🎁 بطاقة هدايا مُهداة إليك بكل أناقة' : '✨ بطاقة الهدايا الحصرية الخاصة بك'}</h1>
       </td>
     </tr>
 
     <tr>
-      <td style="padding:28px 28px 18px; text-align:right; direction:rtl;">
+      <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:28px 28px 18px; text-align:right; direction:rtl;">
         <h2 style="margin:0 0 10px; font-size:19px; color:#103C2B;">${introHeadline}</h2>
         <p style="margin:0; font-size:15px; line-height:1.85; color:#3D4742;">${introParagraph}</p>
       </td>
@@ -4459,14 +4514,18 @@
     ${dedicationBlockHtml}
 
     <tr>
-      <td style="padding:4px 28px 22px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg, #103C2B 0%, #09241A 100%); border:2px solid #C5A059; border-radius:16px; text-align:center;">
+      <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:4px 28px 22px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#103C2B" style="background-color:#103C2B; border:2px solid #C5A059; border-radius:16px; text-align:center;">
           <tr>
-            <td style="padding:24px 20px;">
+            <td bgcolor="#103C2B" style="background-color:#103C2B; padding:24px 20px;">
               <div style="font-size:12px; color:#E7D3A1; letter-spacing:1.5px; margin-bottom:6px;">قيمة بطاقة الهدايا</div>
-              <div style="font-size:32px; font-weight:800; color:#F3D999; margin-bottom:14px;">${valStr} <span style="font-size:18px;">ج.م</span></div>
-              <div style="font-size:12px; color:#DCE7E1; margin-bottom:8px;">كود الخصم السري الخاص بك (أدخله في السلة عند الدفع):</div>
-              <div dir="ltr" style="display:inline-block; background-color:#FFFFFF; color:#103C2B; font-family:'Courier New', Courier, monospace; font-size:22px; font-weight:bold; letter-spacing:2.5px; padding:12px 24px; border-radius:10px; border:2px dashed #C5A059;">${escapeHtml(code)}</div>
+              <div style="font-size:32px; font-weight:800; color:#F3D999; margin-bottom:14px;">${valStr} <span style="font-size:18px; color:#F3D999;">ج.م</span></div>
+              <div style="font-size:12px; color:#DCE7E1; margin-bottom:10px;">كود الخصم السري الخاص بك (أدخله في السلة عند الدفع):</div>
+              <table role="presentation" cellpadding="0" cellspacing="0" align="center" bgcolor="#FFFFFF" style="margin:0 auto; background-color:#FFFFFF; border-radius:10px; border:2px dashed #C5A059;">
+                <tr>
+                  <td dir="ltr" bgcolor="#FFFFFF" style="background-color:#FFFFFF; color:#103C2B; font-family:'Courier New', Courier, monospace; font-size:22px; font-weight:bold; letter-spacing:2.5px; padding:12px 24px; text-align:center;">${escapeHtml(code)}</td>
+                </tr>
+              </table>
               <div style="margin-top:12px; font-size:12px; color:#C5A059; font-weight:bold;">صالح للاستخدام مرة واحدة في متجر Kael</div>
             </td>
           </tr>
@@ -4475,10 +4534,10 @@
     </tr>
 
     <tr>
-      <td style="padding:0 28px 22px; text-align:right; direction:rtl;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F8F9F8; border:1px solid #E2E7E4; border-radius:12px;">
+      <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:0 28px 22px; text-align:right; direction:rtl;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F8F9F8" style="background-color:#F8F9F8; border:1px solid #E2E7E4; border-radius:12px;">
           <tr>
-            <td style="padding:16px 18px;">
+            <td bgcolor="#F8F9F8" style="background-color:#F8F9F8; padding:16px 18px;">
               <div style="font-size:14px; font-weight:bold; color:#103C2B; margin-bottom:8px;">📌 طريقة وشروط استخدام البطاقة:</div>
               <ul style="margin:0; padding:0 18px 0 0; font-size:13px; line-height:1.9; color:#4A5550;">
                 <li>أضف المنتجات التي تفضلها إلى السلة، ثم أدخل كود البطاقة <strong dir="ltr" style="color:#103C2B;">${escapeHtml(code)}</strong> في خانة كود الخصم واضغط «تطبيق».</li>
@@ -4492,13 +4551,19 @@
     </tr>
 
     <tr>
-      <td style="padding:0 28px 28px; text-align:center;">
-        <a href="https://kael-egy.com/shop.html" target="_blank" rel="noopener noreferrer" style="display:inline-block; background-color:#103C2B; color:#F5DDA5; text-decoration:none; font-size:15px; font-weight:bold; padding:14px 36px; border-radius:30px; border:1.5px solid #C5A059;">تسوق الآن واختر هديتك من Kael 🛍️</a>
+      <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; padding:0 28px 28px; text-align:center;">
+        <table role="presentation" cellpadding="0" cellspacing="0" align="center" bgcolor="#103C2B" style="margin:0 auto; background-color:#103C2B; border-radius:30px; border:1.5px solid #C5A059;">
+          <tr>
+            <td bgcolor="#103C2B" style="background-color:#103C2B; padding:14px 36px; text-align:center;">
+              <a href="https://kael-egy.com/shop.html" target="_blank" rel="noopener noreferrer" style="color:#F5DDA5; text-decoration:none; font-size:15px; font-weight:bold; display:inline-block;">تسوق الآن واختر هديتك من Kael 🛍️</a>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
 
     <tr>
-      <td style="background-color:#F7F4EC; padding:16px 24px; text-align:center; border-top:1px solid #E5DEC9; font-size:12px; color:#6D7571;">
+      <td bgcolor="#F7F4EC" style="background-color:#F7F4EC; padding:16px 24px; text-align:center; border-top:1px solid #E5DEC9; font-size:12px; color:#6D7571;">
         <strong style="color:#103C2B;">Kael Luxury Store</strong> — فخامة تليق بذوقك<br>
         <a href="https://kael-egy.com" style="color:#8A6D2D; text-decoration:none;">kael-egy.com</a> &nbsp;|&nbsp; للدعم والاستفسار: واتساب <span dir="ltr">+20 111 311 9058</span>
       </td>
@@ -4531,6 +4596,103 @@
             return { toEmail, subject, html, text, isGift };
         }
 
+        function renderGiftCardCanvas(card) {
+            const canvas = document.getElementById('gc-card-canvas');
+            if (!canvas || !canvas.getContext || !card) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const code = String(card.code || '').toUpperCase();
+            const valNum = Number(card.value || 0);
+            const valStr = valNum.toLocaleString('ar-EG');
+            const isGift = card.mode === 'gift';
+            const recipientName = String(card.recipientName || card.customerName || 'عميلنا العزيز').trim();
+            const senderName = String(card.senderName || card.customerName || '').trim();
+
+            ctx.save();
+            // Luxury emerald gradient background
+            const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+            bgGrad.addColorStop(0, '#071F16');
+            bgGrad.addColorStop(0.5, '#103C2B');
+            bgGrad.addColorStop(1, '#164E38');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Soft gold radial highlight
+            const glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 40, w * 0.5, h * 0.42, 560);
+            glow.addColorStop(0, 'rgba(218, 179, 102, 0.20)');
+            glow.addColorStop(1, 'rgba(218, 179, 102, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, w, h);
+
+            // Outer & inner metallic gold frames
+            ctx.strokeStyle = '#C5A059';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(24, 24, w - 48, h - 48);
+            ctx.strokeStyle = 'rgba(229, 206, 149, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(42, 42, w - 84, h - 84);
+
+            // Header brand
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#E7D3A1';
+            ctx.font = 'bold 28px Georgia, serif';
+            ctx.fillText('K A E L   L U X U R Y   S T O R E', w / 2, 110);
+
+            ctx.fillStyle = '#C5A059';
+            ctx.font = 'bold 24px Tahoma, Arial, sans-serif';
+            ctx.fillText(isGift ? 'بطاقة إهداء رقمية فاخرة  •  E-GIFT CARD' : 'بطاقة هدايا رقمية حصرية  •  E-GIFT CARD', w / 2, 155);
+
+            // Divider line
+            ctx.strokeStyle = 'rgba(197, 160, 89, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.22, 182);
+            ctx.lineTo(w * 0.78, 182);
+            ctx.stroke();
+
+            // Hero value
+            const goldGrad = ctx.createLinearGradient(w * 0.3, 210, w * 0.7, 320);
+            goldGrad.addColorStop(0, '#F7E5B1');
+            goldGrad.addColorStop(0.5, '#D4AF37');
+            goldGrad.addColorStop(1, '#F5DDA5');
+            ctx.fillStyle = goldGrad;
+            ctx.font = 'bold 116px Tahoma, Arial, sans-serif';
+            ctx.fillText(`${valStr} ج.م`, w / 2, 318);
+
+            ctx.fillStyle = '#DCE7E1';
+            ctx.font = '24px Tahoma, Arial, sans-serif';
+            ctx.fillText('كود البطاقة الخاص بك (يُدخل في خانة الخصم بالسلة)', w / 2, 378);
+
+            // White & gold dashed voucher box for the code
+            const boxW = 660;
+            const boxH = 104;
+            const boxX = (w - boxW) / 2;
+            const boxY = 406;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(boxX, boxY, boxW, boxH);
+            ctx.strokeStyle = '#C5A059';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+            ctx.fillStyle = '#103C2B';
+            ctx.font = 'bold 52px "Courier New", Courier, monospace';
+            ctx.fillText(code, w / 2, boxY + 69);
+
+            // Personalization footer
+            ctx.fillStyle = '#F3D999';
+            ctx.font = 'bold 30px Tahoma, Arial, sans-serif';
+            const personLine = isGift
+                ? `إهداء إلى: ${recipientName}${senderName ? `  |  من: ${senderName}` : ''}`
+                : `مُخصّصة لـ: ${recipientName}`;
+            ctx.fillText(personLine.slice(0, 62), w / 2, 578);
+
+            ctx.fillStyle = '#B8CCC2';
+            ctx.font = '21px Tahoma, Arial, sans-serif';
+            ctx.fillText('kael-egy.com   •   تُستخدم لمرة واحدة على قيمة المنتجات فقط', w / 2, 634);
+            ctx.restore();
+        }
+
         function renderGiftCardEmailModalContent() {
             if (!gcModalList.length) return;
             const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
@@ -4554,6 +4716,17 @@
             document.getElementById('gc-email-subject-input').value = emailData.subject;
             document.getElementById('gc-email-mode-badge').textContent = emailData.isGift ? '🎁 نص هدية لشخص آخر' : '👤 نص للعميل نفسه';
             document.getElementById('gc-email-html-preview').innerHTML = emailData.html;
+            renderGiftCardCanvas(card);
+
+            const sentBadge = document.getElementById('gc-email-sent-badge');
+            if (sentBadge) {
+                if (card.emailSentAt) {
+                    sentBadge.classList.remove('d-none');
+                    sentBadge.textContent = `أُرسل تلقائياً في ${new Date(card.emailSentAt).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })}`;
+                } else {
+                    sentBadge.classList.add('d-none');
+                }
+            }
 
             const gmailBtn = document.getElementById('gc-open-gmail-btn');
             if (gmailBtn) {
@@ -4776,6 +4949,108 @@
             }
         });
 
+        function getGmailAppsScriptSource() {
+            const adminUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '<ADMIN_UID>';
+            const fbKey = firebaseConfig.apiKey || '';
+            return [
+                `const ADMIN_UID = '${adminUid}';`,
+                `const FIREBASE_API_KEY = '${fbKey}';`,
+                ``,
+                `function doPost(e) {`,
+                `  try {`,
+                `    var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');`,
+                `    var verifyRes = UrlFetchApp.fetch(`,
+                `      'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + FIREBASE_API_KEY,`,
+                `      {`,
+                `        method: 'post',`,
+                `        contentType: 'application/json',`,
+                `        payload: JSON.stringify({ idToken: String(data.idToken || '') }),`,
+                `        muteHttpExceptions: true`,
+                `      }`,
+                `    );`,
+                `    var verifyJson = JSON.parse(verifyRes.getContentText() || '{}');`,
+                `    var uid = (verifyJson.users && verifyJson.users[0] && verifyJson.users[0].localId) || '';`,
+                `    if (!uid || uid !== ADMIN_UID) {`,
+                `      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Unauthorized' }))`,
+                `        .setMimeType(ContentService.MimeType.JSON);`,
+                `    }`,
+                `    var opts = {`,
+                `      htmlBody: String(data.htmlBody || ''),`,
+                `      name: 'Kael Luxury Store'`,
+                `    };`,
+                `    if (data.cardPngBase64) {`,
+                `      var pngBytes = Utilities.base64Decode(String(data.cardPngBase64));`,
+                `      var safeName = 'KAEL-GiftCard-' + String(data.code || 'CARD').replace(/[^A-Z0-9-]/gi, '') + '.png';`,
+                `      opts.attachments = [Utilities.newBlob(pngBytes, 'image/png', safeName)];`,
+                `    }`,
+                `    GmailApp.sendEmail(String(data.to || '').trim(), String(data.subject || 'Kael Gift Card').trim(), String(data.textBody || ''), opts);`,
+                `    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);`,
+                `  } catch (err) {`,
+                `    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);`,
+                `  }`,
+                `}`
+            ].join('\n');
+        }
+
+        async function openGmailAppsScriptSetupModal() {
+            const scriptCode = getGmailAppsScriptSource();
+            const existingUrl = currentSettings.emailWebhookUrl || '';
+            const res = await Swal.fire({
+                title: 'ربط الإرسال التلقائي من Gmail (مجاناً)',
+                width: 680,
+                html: `
+                    <div class="text-end small" dir="rtl">
+                        <p class="mb-2">لأن المتصفح لا يملك صلاحية إرسال HTML مباشرة عبر Gmail بدون سيرفر، يمكنك ربط حساب <strong>kael.customer@gmail.com</strong> مجاناً في دقيقة واحدة:</p>
+                        <ol class="mb-3 pe-3">
+                            <li>افتح <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" class="fw-bold">script.google.com</a> بحساب Gmail الشركة، واضغط <strong>New Project</strong>.</li>
+                            <li>امسح الكود الموجود والصق الكود التالي:
+                                <div class="mt-1 mb-2">
+                                    <button type="button" id="swal-copy-gas-btn" class="btn btn-sm btn-warning fw-bold text-dark"><i class="fas fa-copy ms-1"></i> نسخ كود الربط المخصص لك</button>
+                                </div>
+                            </li>
+                            <li>اضغط <strong>Deploy → New deployment → Web app</strong>، واختر:<br>
+                                • <b>Execute as:</b> Me &nbsp;|&nbsp; <b>Who has access:</b> Anyone &nbsp;(مع حماية التوكن لأدمن لوحتك فقط).</li>
+                            <li>انسخ رابط <b>Web app URL</b> والصقه بالأسفل:</li>
+                        </ol>
+                        <input type="url" id="swal-webhook-url" class="form-control text-start" dir="ltr" value="${escapeHtml(existingUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
+                    </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'حفظ الرابط وتفعيل الإرسال التلقائي ✅',
+                cancelButtonText: 'إغلاق',
+                confirmButtonColor: '#103C2B',
+                didOpen: () => {
+                    document.getElementById('swal-copy-gas-btn')?.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(scriptCode);
+                            toast('success', 'تم نسخ الكود بنجاح! الصقه في script.google.com');
+                        } catch (err) {
+                            toast('error', 'تعذر النسخ التلقائي');
+                        }
+                    });
+                },
+                preConfirm: () => {
+                    const url = (document.getElementById('swal-webhook-url')?.value || '').trim();
+                    if (url && !/^https:\/\/script\.google\.com\/macros\//i.test(url)) {
+                        Swal.showValidationMessage('أدخل رابط Web App صحيح يبدأ بـ https://script.google.com/macros/');
+                        return false;
+                    }
+                    return url;
+                }
+            });
+            if (res.isConfirmed) {
+                const nextUrl = String(res.value || '').trim();
+                try {
+                    await update(ref(db, 'store_settings'), { emailWebhookUrl: nextUrl });
+                    currentSettings.emailWebhookUrl = nextUrl;
+                    const inp = document.getElementById('email-webhook-input');
+                    if (inp) inp.value = nextUrl;
+                    toast('success', nextUrl ? 'تم حفظ رابط Gmail التلقائي بنجاح 🚀' : 'تم مسح رابط الإرسال التلقائي');
+                } catch (err) {
+                    toast('error', 'تعذر حفظ الرابط في قاعدة البيانات');
+                }
+            }
+        }
+
         // Gift Card Email Modal controls
         document.getElementById('gc-modal-tabs')?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-gc-modal-tab]');
@@ -4790,6 +5065,38 @@
         document.getElementById('gc-copy-subject-btn')?.addEventListener('click', async () => {
             const val = document.getElementById('gc-email-subject-input')?.value || '';
             try { await navigator.clipboard.writeText(val); toast('success', 'تم نسخ عنوان الرسالة'); } catch (err) {}
+        });
+        document.getElementById('gc-download-img-btn')?.addEventListener('click', () => {
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            const canvas = document.getElementById('gc-card-canvas');
+            if (!card || !canvas) return;
+            renderGiftCardCanvas(card);
+            const a = document.createElement('a');
+            a.download = `KAEL-GiftCard-${String(card.code || 'CARD').replace(/[^A-Z0-9-]/gi, '')}.png`;
+            a.href = canvas.toDataURL('image/png');
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            toast('success', 'تم تحميل صورة الكارت الفاخرة بالكود والاسم 🖼️');
+        });
+        document.getElementById('gc-copy-img-btn')?.addEventListener('click', async () => {
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            const canvas = document.getElementById('gc-card-canvas');
+            if (!card || !canvas) return;
+            renderGiftCardCanvas(card);
+            if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) {
+                toast('warning', 'المتصفح الحالي لا يدعم نسخ الصور مباشرة — استخدم «تحميل الكارت (PNG)»');
+                return;
+            }
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    toast('success', 'تم نسخ صورة الكارت! الصقها (Ctrl+V) داخل Gmail أو واتساب 🖼️');
+                } catch (err) {
+                    toast('warning', 'تعذر نسخ الصورة في هذا المتصفح — اضغط «تحميل الكارت (PNG)»');
+                }
+            }, 'image/png');
         });
         document.getElementById('gc-copy-text-btn')?.addEventListener('click', async () => {
             const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
@@ -4806,29 +5113,114 @@
             const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
             if (!card) return;
             const { html, text } = buildGiftCardEmailContent(card);
+            const fullHtml = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#F4F1EA;">${html}</body></html>`;
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+            let copied = false;
             try {
                 if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
                     await navigator.clipboard.write([
                         new ClipboardItem({
-                            'text/html': new Blob([html], { type: 'text/html' }),
+                            'text/html': new Blob([fullHtml], { type: 'text/html' }),
                             'text/plain': new Blob([text], { type: 'text/plain' })
                         })
                     ]);
-                    toast('success', 'تم نسخ الإيميل بالتنسيق الفاخر! الصقه (Ctrl+V) مباشرة في Gmail ✨');
-                    return;
+                    copied = true;
                 }
             } catch (err) {}
-            // Selection fallback for older browsers
-            const previewEl = document.getElementById('gc-email-html-preview');
-            if (previewEl && window.getSelection) {
+
+            if (!copied) {
+                // Editable DOM container selection fallback preserves rich HTML layout
+                const tmp = document.createElement('div');
+                tmp.contentEditable = 'true';
+                tmp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;background:#FFFFFF;';
+                tmp.innerHTML = html;
+                document.body.appendChild(tmp);
                 const range = document.createRange();
-                range.selectNodeContents(previewEl);
+                range.selectNodeContents(tmp);
                 const sel = window.getSelection();
                 sel.removeAllRanges();
                 sel.addRange(range);
-                document.execCommand('copy');
+                try { copied = document.execCommand('copy'); } catch (err) {}
                 sel.removeAllRanges();
-                toast('success', 'تم نسخ التصميم! الصقه في Gmail الآن');
+                tmp.remove();
+            }
+
+            if (copied) {
+                if (isMobile) {
+                    toast('info', 'تم النسخ، لكن Gmail الموبايل يلصق النص فقط — لتحفظ الشكل استخدم «إرسال تلقائي» أو «تحميل الكارت PNG»');
+                } else {
+                    toast('success', 'تم نسخ الإيميل بالتصميم الكامل! الصقه (Ctrl+V) داخل مربع الرسالة في Gmail ✨');
+                }
+            } else {
+                toast('error', 'تعذر النسخ التلقائي في هذا المتصفح');
+            }
+        });
+        document.getElementById('gc-setup-auto-btn')?.addEventListener('click', openGmailAppsScriptSetupModal);
+        document.getElementById('gc-send-direct-btn')?.addEventListener('click', async () => {
+            const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
+            if (!card) return;
+            const webhookUrl = String(currentSettings.emailWebhookUrl || '').trim();
+            if (!webhookUrl) {
+                await openGmailAppsScriptSetupModal();
+                return;
+            }
+            const emailData = buildGiftCardEmailContent(card);
+            if (!emailData.toEmail) {
+                toast('warning', 'لا يوجد بريد إلكتروني مستلم مسجل لهذا الكارت');
+                return;
+            }
+            const btn = document.getElementById('gc-send-direct-btn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري الإرسال بالتصميم...';
+            try {
+                renderGiftCardCanvas(card);
+                const canvas = document.getElementById('gc-card-canvas');
+                const dataUrl = canvas ? canvas.toDataURL('image/png') : '';
+                const cardPngBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+                const idToken = auth && auth.currentUser ? await auth.currentUser.getIdToken() : '';
+
+                const res = await fetch(webhookUrl, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        idToken,
+                        to: emailData.toEmail,
+                        subject: emailData.subject,
+                        htmlBody: emailData.html,
+                        textBody: emailData.text,
+                        code: card.code,
+                        cardPngBase64
+                    })
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || json.ok === false) {
+                    throw new Error(json.error || `HTTP ${res.status}`);
+                }
+                const sentAt = new Date().toISOString();
+                card.emailSentAt = sentAt;
+                card.emailSentTo = emailData.toEmail;
+                if (card.code) {
+                    await update(ref(db, 'gift_cards/' + card.code), {
+                        emailSentAt: sentAt,
+                        emailSentTo: emailData.toEmail
+                    }).catch(() => {});
+                }
+                renderGiftCardEmailModalContent();
+                renderGiftCardsTable();
+                toast('success', `تم إرسال بطاقة الهدايا بالتصميم الفاخر + صورة الكارت إلى ${emailData.toEmail} 🚀`);
+            } catch (err) {
+                console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'تعذر الإرسال التلقائي عبر الرابط',
+                    html: `تأكد من نشر Google Apps Script بـ <b>Who has access: Anyone</b> وإعادة لصق الرابط.<br><small class="text-muted" dir="ltr">${escapeHtml(err.message || '')}</small>`,
+                    confirmButtonColor: '#103C2B'
+                });
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
             }
         });
 
@@ -5636,6 +6028,7 @@
             const isThemeActive = document.getElementById('theme-toggle').checked;
             const mapUrl = document.getElementById('map-url-input').value.trim();
             const transferPhone = document.getElementById('transfer-phone-input').value.trim() || '0111 311 9058';
+            const emailWebhookUrl = (document.getElementById('email-webhook-input')?.value || '').trim();
             const homeSectionOrder = normalizeAdminHomeSectionOrder(currentSettings.homeSectionOrder);
             const homeSectionHidden = {};
             DEFAULT_HOME_SECTION_KEYS.forEach(k => {
@@ -5646,9 +6039,10 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
             try {
                 await Promise.all([
-                    update(ref(db, 'store_settings'), { mapUrl, transferPhone, homeSectionOrder, homeSectionHidden }),
+                    update(ref(db, 'store_settings'), { mapUrl, transferPhone, emailWebhookUrl, homeSectionOrder, homeSectionHidden }),
                     update(ref(db, 'kael_config'), { seasonal_theme: isThemeActive })
                 ]);
+                currentSettings.emailWebhookUrl = emailWebhookUrl;
                 toast('success', 'تم حفظ الإعدادات وترتيب الأقسام بنجاح');
             } catch (err) {
                 Swal.fire('فشل الحفظ', 'تأكد من صلاحيات الحساب.', 'error');
@@ -5656,6 +6050,10 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-save ms-1"></i> حفظ الإعدادات';
             }
+        });
+
+        document.getElementById('setup-gmail-script-btn')?.addEventListener('click', () => {
+            if (typeof openGmailAppsScriptSetupModal === 'function') openGmailAppsScriptSetupModal();
         });
 
         // ====== SHIPPING & GOVERNORATES MANAGER ======
