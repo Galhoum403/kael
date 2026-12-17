@@ -445,10 +445,11 @@
     }
 
     // ========== BUILT-IN GIFT CARDS ==========
-    const DIGITAL_GC_EXCERPT = 'بطاقة هدايا رقمية تُرسل عبر الإيميل بدون مصاريف شحن — يمكنك إهداؤها لمن تحب أو استخدامها لنفسك ليختار هديته بنفسه.';
+    const DIGITAL_GC_EXCERPT = 'بطاقة هدايا رقمية تُرسل عبر الإيميل بدون مصاريف شحن — أهدِها لمن تحب ليختار هديته بنفسه من متجر Kael.';
     const makeDigitalGcDesc = (amount) =>
         `بطاقة هدايا كايل الرقمية بقيمة ${amount} جنيه مصري — منتج رقمي 100% يُرسل كود الخصم الخاص به عبر البريد الإلكتروني (بدون كارت فعلي أو مصاريف شحن).\n` +
-        `• يمكنك شراؤها لنفسك أو إهداؤها لشخص عزيز ليختار ما يفضله من جميع منتجات متجر Kael.\n` +
+        `• أهدِها لمن تحب ليختار ما يفضله بنفسه من جميع منتجات متجر Kael.\n` +
+        `• يمكنك إرسالها مباشرة إلى بريد المُهدى إليه مع رسالة إهداء خاصة، أو استلام الكود على بريدك لتتصرف فيه أو ترسله له بنفسك لاحقاً.\n` +
         `• تُستخدم البطاقة لمرة واحدة فقط في خانة كود الخصم عند الطلب (تُخصم من قيمة المنتجات فقط ولا تشمل مصاريف الشحن، وتُستهلك بالكامل عند الاستخدام).\n` +
         `• بعد تسجيل الطلب يتم تأكيد الدفع عبر واتساب لإرسال الكود مباشرة إلى البريد الإلكتروني المحدد.`;
 
@@ -1440,26 +1441,27 @@
         const giftCardDetailBoxHtml = isGcProd ? `
             <div id="pd-giftcard-box" class="mb-4 p-3 rounded-4 border" style="background:#FAF8F4; border-color:rgba(197,160,89,0.5) !important;">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <span class="fw-bold" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> لمن بطاقة الهدايا؟</span>
+                    <span class="fw-bold" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> طريقة استلام وإرسال بطاقة الهدايا:</span>
                     <span class="badge bg-success-subtle text-success border border-success-subtle">تسليم بالإيميل — شحن مجاني 0 ج.م</span>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-white h-100" style="cursor:pointer;">
                             <input type="radio" name="pd-gc-mode" value="self" checked>
-                            <span class="small fw-bold" style="color:#103C2B;">لنفسى</span>
+                            <span class="small fw-bold" style="color:#103C2B;">استلام الكود على بريدي</span>
                         </label>
                     </div>
                     <div class="col-6">
                         <label class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-white h-100" style="cursor:pointer;">
                             <input type="radio" name="pd-gc-mode" value="gift">
-                            <span class="small fw-bold" style="color:#103C2B;">هدية لشخص آخر 🎁</span>
+                            <span class="small fw-bold" style="color:#103C2B;">إهداء مباشر لشخص آخر 🎁</span>
                         </label>
                     </div>
                 </div>
                 <div id="pd-gc-self-fields">
                     <label class="form-label small fw-bold mb-1">البريد الإلكتروني لاستلام كود الكارت</label>
                     <input type="email" id="pd-gc-buyer-email" class="form-control form-control-sm text-end" dir="ltr" placeholder="example@mail.com">
+                    <small class="text-muted d-block mt-1" style="font-size:11.5px;">يصل الكود إلى بريدك لتستخدمه أو ترسله لمن تحب بنفسك لاحقاً.</small>
                 </div>
                 <div id="pd-gc-gift-fields" class="d-none">
                     <div class="row g-2 mb-2">
@@ -2156,16 +2158,17 @@
                         <div class="d-flex gap-2 mb-2">
                             <label class="flex-fill d-flex align-items-center gap-1 p-2 rounded border bg-light small fw-bold" style="cursor:pointer;">
                                 <input type="radio" name="co-gc-mode-${idx}" class="co-gc-mode-radio" data-gc-idx="${idx}" value="self" ${gc.mode !== 'gift' ? 'checked' : ''}>
-                                <span>لنفسى</span>
+                                <span>استلام الكود على بريدي</span>
                             </label>
                             <label class="flex-fill d-flex align-items-center gap-1 p-2 rounded border bg-light small fw-bold" style="cursor:pointer;">
                                 <input type="radio" name="co-gc-mode-${idx}" class="co-gc-mode-radio" data-gc-idx="${idx}" value="gift" ${gc.mode === 'gift' ? 'checked' : ''}>
-                                <span>هدية لشخص آخر</span>
+                                <span>إهداء مباشر لشخص آخر 🎁</span>
                             </label>
                         </div>
                         <div id="co-gc-self-wrap-${idx}" class="${gc.mode === 'gift' ? 'd-none' : ''}">
                             <label class="form-label small fw-bold mb-1">البريد الإلكتروني لاستلام الكود *</label>
                             <input type="email" id="co-gc-buyer-email-${idx}" data-gc-idx="${idx}" data-gc-field="buyerEmail" class="form-control form-control-sm text-end co-gc-input" dir="ltr" placeholder="example@mail.com" value="${escapeHtml(gc.buyerEmail)}" ${gc.mode !== 'gift' ? 'required' : ''}>
+                            <small class="text-muted d-block mt-1" style="font-size:11px;">تستلم الكود على بريدك لتتصرف فيه أو ترسله لمن تحب بنفسك لاحقاً.</small>
                         </div>
                         <div id="co-gc-gift-wrap-${idx}" class="${gc.mode === 'gift' ? '' : 'd-none'}">
                             <div class="row g-2 mb-2">
@@ -2328,8 +2331,8 @@
                 : '';
             const gcSummaryNote = item.isGiftCard && item.giftConfig
                 ? `<div class="small text-muted mt-1">${item.giftConfig.mode === 'gift'
-                    ? `هدية إلى: ${escapeHtml(item.giftConfig.recipientName || '—')} (${escapeHtml(item.giftConfig.recipientEmail || 'أكمل البريد باليسار')})`
-                    : `لنفسى (${escapeHtml(item.giftConfig.buyerEmail || 'أدخل بريدك باليسار')})`}</div>`
+                    ? `إهداء إلى: ${escapeHtml(item.giftConfig.recipientName || '—')} (${escapeHtml(item.giftConfig.recipientEmail || 'أكمل البريد باليسار')})`
+                    : `استلام الكود على بريدي (${escapeHtml(item.giftConfig.buyerEmail || 'أدخل بريدك باليسار')})`}</div>`
                 : '';
             const outBadge = item.outOfStock
                 ? `<span class="badge bg-danger ms-1 px-2 py-1" style="font-size:0.72rem;border-radius:20px;">نفد المخزون — احذفه للمتابعة</span>`
@@ -2698,8 +2701,8 @@
 
             const gcSummaryLines = giftCardDeliveries.map(d =>
                 d.mode === 'gift'
-                    ? `• ${d.itemName} (×${d.qty}) — هدية إلى: ${d.recipientName} | إيميل: ${d.recipientEmail}${d.senderName ? ` | من: ${d.senderName}` : ''}${d.giftMessage ? ` | رسالة: ${d.giftMessage}` : ''}`
-                    : `• ${d.itemName} (×${d.qty}) — لنفسى | إيميل الاستلام: ${d.buyerEmail}`
+                    ? `• ${d.itemName} (×${d.qty}) — إهداء إلى: ${d.recipientName} | إيميل: ${d.recipientEmail}${d.senderName ? ` | من: ${d.senderName}` : ''}${d.giftMessage ? ` | رسالة: ${d.giftMessage}` : ''}`
+                    : `• ${d.itemName} (×${d.qty}) — استلام الكود على بريد المشتري: ${d.buyerEmail}`
             ).join('\n');
 
             // 2. Notify via Web3Forms email backup
@@ -2776,8 +2779,8 @@
                         <div class="small mb-2">برجاء تأكيد الدفع معنا عبر واتساب بالأسفل، وسيتم إرسال الكارت بكود الخصم الخاص به فور التأكيد إلى:</div>
                         <ul class="small mb-0 ps-3">
                             ${giftCardDeliveries.map(d => d.mode === 'gift'
-                                ? `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — هدية إلى <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)</li>`
-                                : `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — لنفسك (<span dir="ltr">${escapeHtml(d.buyerEmail)}</span>)</li>`
+                                ? `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — إهداء إلى <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)</li>`
+                                : `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — إرسال الكود لبريدك (<span dir="ltr">${escapeHtml(d.buyerEmail)}</span>)</li>`
                             ).join('')}
                         </ul>
                     </div>` : ''}

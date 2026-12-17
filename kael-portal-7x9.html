@@ -1049,8 +1049,8 @@
                         <div class="col-md-3">
                             <label class="form-label small fw-bold">نوع الإرسال *</label>
                             <select id="gc-manual-mode" class="form-select">
-                                <option value="self">للعميل نفسه (استخدام شخصي)</option>
-                                <option value="gift">هدية لشخص آخر 🎁</option>
+                                <option value="self">لبريد العميل (ليتصرف فيه أو يرسله لاحقاً)</option>
+                                <option value="gift">إهداء مباشر لشخص آخر 🎁</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -4442,8 +4442,8 @@
                     <td class="fw-bold" style="color:#103C2B;">${Number(card.value || 0).toLocaleString('ar-EG')} ج.م</td>
                     <td class="small">
                         ${isGift
-                            ? `<span class="badge bg-warning text-dark mb-1">🎁 هدية</span> <strong>إلى: ${escapeHtml(card.recipientName || 'مستلم الهدية')}</strong>${card.senderName ? ` <span class="text-muted">(من: ${escapeHtml(card.senderName)})</span>` : ''}`
-                            : `<span class="badge bg-info-subtle text-dark border mb-1">👤 استخدام شخصي</span> <strong>${escapeHtml(card.customerName || card.recipientName || 'عميل كايل')}</strong>`
+                            ? `<span class="badge bg-warning text-dark mb-1">🎁 إهداء مباشر</span> <strong>إلى: ${escapeHtml(card.recipientName || 'مستلم الهدية')}</strong>${card.senderName ? ` <span class="text-muted">(من: ${escapeHtml(card.senderName)})</span>` : ''}`
+                            : `<span class="badge bg-info-subtle text-dark border mb-1">👤 لبريد المشتري</span> <strong>${escapeHtml(card.customerName || card.recipientName || 'عميل كايل')}</strong>`
                         }
                         <div class="text-muted" dir="ltr">${escapeHtml(targetEmail)}</div>
                     </td>
@@ -4485,7 +4485,7 @@
 
             const introParagraph = isGift
                 ? `أرسل لك <strong>${escapeHtml(senderName)}</strong> هدية استثنائية تعبّر عن تقديره وذوقه الرفيع: <strong>بطاقة هدايا رقمية فاخرة من متجر Kael</strong> بقيمة <strong style="color:#103C2B;">${valStr} جنيه مصري</strong>، لتختار هديتك المفضلة من أرقى تشكيلة ساعات وإكسسوارات وعطور مختارة بعناية.`
-                : `يسعدنا في <strong>متجر Kael</strong> تأكيد طلبك وتجهيز <strong>بطاقة الهدايا الرقمية الخاصة بك</strong> بقيمة <strong style="color:#103C2B;">${valStr} جنيه مصري</strong>. استمتع بتجربة تسوق فاخرة واختر ما يناسب ذوقك من أرقى المنتجات.`;
+                : `يسعدنا في <strong>متجر Kael</strong> تأكيد طلبك وتجهيز <strong>بطاقة الهدايا الرقمية الخاصة بك</strong> بقيمة <strong style="color:#103C2B;">${valStr} جنيه مصري</strong>. يمكنك استخدام الكود مباشرة عند الشراء أو مشاركته وإهداؤه لمن تحب ليختار هديته بنفسه.`;
 
             const dedicationBlockHtml = isGift ? `
                 <tr>
@@ -4584,7 +4584,7 @@
                 ``,
                 isGift
                     ? `مرحباً ${recipientName}،\nأرسل لك ${senderName} هدية مميزة: بطاقة هدايا فاخرة من متجر Kael بقيمة ${valStr} ج.م لتختار هديتك بنفسك!`
-                    : `مرحباً ${recipientName}،\nيسعدنا في متجر Kael تأكيد طلبك وإرسال بطاقة الهدايا الخاصة بك بقيمة ${valStr} ج.م.`,
+                    : `مرحباً ${recipientName}،\nيسعدنا في متجر Kael تأكيد طلبك وإرسال بطاقة الهدايا الخاصة بك بقيمة ${valStr} ج.م. يمكنك استخدام الكود عند الشراء أو مشاركته وإهداؤه لمن تحب.`,
                 isGift ? `\n💌 رسالة الإهداء من ${senderName}:\n"${giftMessage || 'كل الأمنيات لك بأجمل اللحظات والفخامة الدائمة مع Kael.'}"` : ``,
                 ``,
                 `══════════════════════`,
