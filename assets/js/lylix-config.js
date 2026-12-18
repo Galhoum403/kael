@@ -31,6 +31,16 @@ const LylixConfig = {
     reflowProjectID: "1911270116",
     web3formsAccessKey: "585d1f02-f9d1-4a09-86f9-955c5233b239",
 
+    // 3b. Google Analytics, Search Console & Behavior Analytics (Public Tracking IDs only - Safe for client code)
+    seo: {
+        // ضع كود Google Analytics 4 (Measurement ID) هنا بمجرد إنشائه، مثال: "G-XXXXXXXXXX"
+        ga4MeasurementId: "",
+        // ضع كود التحقق من Google Search Console (قيمة content فقط)
+        googleSiteVerification: "",
+        // اختياري: Microsoft Clarity Project ID لخرائط الحرارة وسلوك الزوار
+        clarityId: ""
+    },
+
     // 4. Design & Colors
     colors: {
         primary: "#C5A059",    // Gold

@@ -684,6 +684,17 @@
             });
         }
         saveCart(cart);
+        if (typeof window !== 'undefined' && window.KaelSEO && typeof window.KaelSEO.trackAddToCart === 'function') {
+            window.KaelSEO.trackAddToCart({
+                id: String(product.id),
+                name: product.name,
+                price: effectivePrice,
+                categories: product.categories,
+                color: chosenColor,
+                size: chosenSize,
+                isGiftCard: isGc
+            }, isWheelDeal ? 1 : addQty);
+        }
         const variantNote = [chosenColor, chosenSize].filter(Boolean).map(trVariant).join(' - ');
         const dispName = getProductDisplayCopy(product).name;
         showToast(tr('تمت إضافة "' + dispName + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق',
@@ -709,8 +720,13 @@
 
     function removeFromCart(keyOrId) {
         const target = String(keyOrId);
-        const cart = getCart().filter(x => (x.variantKey || String(x.id)) !== target);
+        const existing = getCart();
+        const removedItem = existing.find(x => (x.variantKey || String(x.id)) === target);
+        const cart = existing.filter(x => (x.variantKey || String(x.id)) !== target);
         saveCart(cart);
+        if (removedItem && typeof window !== 'undefined' && window.KaelSEO && typeof window.KaelSEO.trackRemoveFromCart === 'function') {
+            window.KaelSEO.trackRemoveFromCart(removedItem);
+        }
         if (document.getElementById('kael-cart-app')) renderCartPage();
     }
 
@@ -1365,6 +1381,20 @@
             const others = state.products.filter(p => !res.list.includes(p)).slice(0, 4);
             renderGrid(recGrid, others.length ? others : state.products.slice(0, 4));
         }
+
+        if (typeof window !== 'undefined' && window.KaelSEO) {
+            const activeHeading = (shopTitle && shopTitle.textContent) ? shopTitle.textContent.trim() : sectionTitle;
+            const catParamRaw = (urlParams.get('category') || '').trim();
+            window.KaelSEO.updateShopSeo({
+                heading: activeHeading,
+                categoryParam: res.activeCat ? (catParamRaw || res.activeCat) : '',
+                sectionParam: sectionKey !== 'all' ? sectionKey : '',
+                searchTerm: res.query,
+                products: res.list
+            });
+            window.KaelSEO.trackViewItemList('shop_' + (res.activeCat || sectionKey || 'all'), activeHeading, res.list);
+            if (res.query) window.KaelSEO.trackSearch(res.query);
+        }
     }
 
     function renderOffersCatalog() {
@@ -1382,6 +1412,10 @@
         if (recGrid) {
             const others = state.products.filter(p => !res.list.includes(p)).slice(0, 4);
             renderGrid(recGrid, others.length ? others : state.products.slice(0, 4));
+        }
+
+        if (typeof window !== 'undefined' && window.KaelSEO) {
+            window.KaelSEO.trackViewItemList('offers', tr('العروض الخاصة', 'Special Offers'), res.list);
         }
     }
 
@@ -1471,6 +1505,11 @@
         const savings = product.compareAtPrice > currentState.price ? (product.compareAtPrice - currentState.price) : 0;
         const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || tr('هدايا Kael', 'Kael Gifts');
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
+
+        if (typeof window !== 'undefined' && window.KaelSEO) {
+            window.KaelSEO.updateProductSeo(product, pdCopy, currentState, catLabel);
+            window.KaelSEO.trackViewItem(product, currentState);
+        }
 
         const showStockCount = product.showStockCount === true;
         const colorsSelectorHtml = product.colors.length ? `
@@ -2205,6 +2244,9 @@
         const initialCity = savedForm ? savedForm.city : state.selectedCity;
         const pricing = computeVerifiedPricing(rawCart, pkg, rawPromo, initialCity);
         const { cart, subtotal, pkgPrice, promo, discountAmount, total, hasGiftCards, isGiftCardOnly, giftCardBlockedNoPhysical } = pricing;
+        if (typeof window !== 'undefined' && window.KaelSEO && typeof window.KaelSEO.trackBeginCheckout === 'function') {
+            window.KaelSEO.trackBeginCheckout(pricing);
+        }
         const shipCfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
         const enabledGovs = (shipCfg.governorates || []).filter(g => g && g.enabled !== false);
         const govOptionsHtml = [`<option value="">${tr('اختر المحافظة...', 'Select governorate...')}</option>`]
@@ -2838,6 +2880,9 @@
 
             // Mark checkout completed so background RTDB snapshots cannot overwrite confirmation
             state.checkoutCompleted = true;
+            if (typeof window !== 'undefined' && window.KaelSEO && typeof window.KaelSEO.trackPurchase === 'function') {
+                window.KaelSEO.trackPurchase(cleanOrderObj);
+            }
 
             // Clear cart
             localStorage.removeItem(CART_KEY);
