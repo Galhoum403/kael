@@ -192,10 +192,23 @@
                     `• After placing your order, confirm payment via WhatsApp so we issue and email the code right away.`
             };
         }
+        const enEntry = (typeof window !== 'undefined' && window.KaelCatalogEn && product.id)
+            ? window.KaelCatalogEn[String(product.id)]
+            : null;
+        const cleanArCopy = (s) => String(s || '')
+            .replace(/كلاسيكية\s+من\s+بملمس/g, 'كلاسيكية بملمس')
+            .replace(/بسهوله/g, 'بسهولة')
+            .replace(/ {2,}/g, ' ');
         return {
-            name: (isEnLang() && product.nameEn) ? product.nameEn : (product.name || ''),
-            excerpt: (isEnLang() && product.excerptEn) ? product.excerptEn : (product.excerpt || ''),
-            description: (isEnLang() && product.descriptionEn) ? product.descriptionEn : (product.description || '')
+            name: (isEnLang() && (product.nameEn || (enEntry && enEntry.nameEn)))
+                ? (product.nameEn || enEntry.nameEn)
+                : (product.name || ''),
+            excerpt: (isEnLang() && (product.excerptEn || (enEntry && enEntry.excerptEn)))
+                ? (product.excerptEn || enEntry.excerptEn)
+                : cleanArCopy(product.excerpt),
+            description: (isEnLang() && (product.descriptionEn || (enEntry && enEntry.descriptionEn)))
+                ? (product.descriptionEn || enEntry.descriptionEn)
+                : cleanArCopy(product.description)
         };
     }
 
@@ -1296,7 +1309,15 @@
             if (onlySale && !(p.onSale || p.compareAtPrice > getDisplayPrice(p) || p.categories.includes('52135929'))) return false;
             if (onlyInStock && !isProductAvailable(p)) return false;
             if (query) {
-                const hay = (p.name + ' ' + p.excerpt + ' ' + p.description + ' ' + p.sku).toLowerCase();
+                const enEntry = (typeof window !== 'undefined' && window.KaelCatalogEn && p.id)
+                    ? window.KaelCatalogEn[String(p.id)]
+                    : null;
+                const hay = (
+                    p.name + ' ' + p.excerpt + ' ' + p.description + ' ' + p.sku + ' ' +
+                    (p.nameEn || (enEntry && enEntry.nameEn) || '') + ' ' +
+                    (p.excerptEn || (enEntry && enEntry.excerptEn) || '') + ' ' +
+                    (p.descriptionEn || (enEntry && enEntry.descriptionEn) || '')
+                ).toLowerCase();
                 if (!hay.includes(query)) return false;
             }
             return true;

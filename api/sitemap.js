@@ -38,9 +38,9 @@ const CATEGORY_SLUGS = [
 ];
 
 const BUILTIN_GIFT_CARD_IDS = [
-    'kael-giftcard-200',
-    'kael-giftcard-500',
-    'kael-giftcard-1000'
+    'kael-gift-card-200',
+    'kael-gift-card-500',
+    'kael-gift-card-1000'
 ];
 
 function escapeXml(str) {
