@@ -722,6 +722,22 @@
                 </div>`;
         });
 
+        function positionCartDropdown(dd) {
+            if (!dd || !dd.parentElement) return;
+            const vw = document.documentElement.clientWidth || window.innerWidth || 360;
+            const pad = 12;
+            dd.style.right = 'auto';
+            dd.style.left = '0px';
+            const ddWidth = Math.min(dd.offsetWidth || 320, Math.max(220, vw - pad * 2));
+            const wrapRect = dd.parentElement.getBoundingClientRect();
+            let targetLeft = vw < 768
+                ? (vw - ddWidth) / 2
+                : (wrapRect.right - ddWidth);
+            const maxLeft = Math.max(pad, vw - ddWidth - pad);
+            targetLeft = Math.max(pad, Math.min(maxLeft, targetLeft));
+            dd.style.left = Math.round(targetLeft - wrapRect.left) + 'px';
+        }
+
         document.querySelectorAll('.kael-cart-wrapper .kael-cart-toggler').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -729,8 +745,15 @@
                 if (!dd) return;
                 const willOpen = !dd.classList.contains('open');
                 document.querySelectorAll('.kael-cart-dropdown.open').forEach(x => x.classList.remove('open'));
-                if (willOpen) dd.classList.add('open');
+                if (willOpen) {
+                    dd.classList.add('open');
+                    positionCartDropdown(dd);
+                }
             });
+        });
+
+        window.addEventListener('resize', () => {
+            document.querySelectorAll('.kael-cart-dropdown.open').forEach(positionCartDropdown);
         });
 
         document.addEventListener('click', (e) => {
