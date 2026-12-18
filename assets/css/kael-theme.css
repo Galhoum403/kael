@@ -36,23 +36,94 @@ a:hover, .header-links li a:hover, .main-nav > li > a:hover, .main-nav > li.acti
 
 #top-header {
   background-color: var(--kael-cream);
-  padding: 10px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--kael-border);
+}
+
+#top-header .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
 }
 
 .header-links {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0;
   list-style: none;
-  gap: 20px;
+  gap: 6px 18px;
 }
 
 .header-links li {
   color: var(--kael-green-dark);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+}
+
+.kael-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 160, 89, 0.72);
+  background: rgba(197, 160, 89, 0.14);
+  color: var(--kael-green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.kael-lang-btn:hover {
+  background: rgba(197, 160, 89, 0.28);
+  border-color: var(--kael-gold);
+  transform: translateY(-1px);
+}
+
+.kael-lang-btn i {
+  color: var(--kael-gold);
+  font-size: 12px;
+}
+
+.theme-yearend #top-header .kael-lang-btn {
+  color: #F9F5EB;
+  background: rgba(197, 160, 89, 0.2);
+  border-color: rgba(230, 198, 125, 0.72);
+}
+
+.theme-yearend #top-header .kael-lang-btn:hover {
+  background: rgba(197, 160, 89, 0.36);
+  color: #ffffff;
+}
+
+@media (max-width: 767.98px) {
+  #top-header {
+    padding: 7px 0;
+  }
+  #top-header .container {
+    justify-content: space-between;
+    gap: 5px 10px;
+  }
+  .header-links {
+    justify-content: flex-start !important;
+    gap: 4px 12px !important;
+    flex: 1 1 auto;
+  }
+  .header-links li {
+    font-size: 12px;
+  }
+  .header-links li i {
+    margin-left: 5px;
+  }
 }
 
 .header-links li i {
@@ -204,20 +275,36 @@ a:hover, .header-links li a:hover, .main-nav > li > a:hover, .main-nav > li.acti
 
 .main-nav {
   display: flex;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0;
   list-style: none;
-  gap: 30px;
+  gap: 4px 24px;
+}
+
+.main-nav > li + li {
+  margin-left: 0 !important;
 }
 
 .main-nav > li > a {
   padding: 15px 0;
-  color: var(--kael-green-dark);
+  color: var(--kael-green-dark) !important;
   font-weight: 700;
   font-size: 16px;
   display: block;
   text-decoration: none;
+  white-space: nowrap;
   transition: 0.3s;
+}
+
+@media (max-width: 991.98px) {
+  .main-nav {
+    gap: 2px 14px;
+  }
+  .main-nav > li > a {
+    padding: 10px 2px;
+    font-size: 14px;
+  }
 }
 
 /* =========================================
@@ -3225,6 +3312,187 @@ div[data-reflow-type="product"], div[data-reflow-type="product-list"], div[data-
     background: linear-gradient(90deg, #f3efe6 25%, #faf7f0 50%, #f3efe6 75%);
     background-size: 200% 100%;
     animation: kaelShimmer 1.3s infinite linear;
+}
+
+/* =========================================================
+   ENGLISH (LTR) BILINGUAL LAYOUT OVERRIDES
+   ========================================================= */
+
+html[data-kael-lang="en"] body {
+    direction: ltr;
+    text-align: left;
+}
+
+html[data-kael-lang="en"] [dir="rtl"] {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .text-center,
+html[data-kael-lang="en"] [dir="rtl"].text-center,
+html[data-kael-lang="en"] [dir="rtl"] .text-center {
+    text-align: center !important;
+}
+
+html[data-kael-lang="en"] .text-end:not([dir="ltr"]) {
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .header-links li i {
+    margin-left: 0;
+    margin-right: 6px;
+}
+
+html[data-kael-lang="en"] .header-search form .input {
+    border-radius: 0 !important;
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .header-search form .search-btn {
+    border-radius: 0 !important;
+}
+
+html[data-kael-lang="en"] .dropdown-menu {
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .mobile-nav li a:hover {
+    padding-right: 0;
+    padding-left: 10px;
+}
+
+html[data-kael-lang="en"] .shop {
+    direction: ltr;
+}
+
+html[data-kael-lang="en"] .shop .shop-img {
+    left: auto;
+    right: -20px;
+}
+
+html[data-kael-lang="en"] .shop:before {
+    right: auto;
+    left: 0;
+    transform: skewX(30deg);
+    transform-origin: top left;
+}
+
+html[data-kael-lang="en"] .shop .shop-body {
+    right: auto;
+    left: 0;
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .shop .shop-body .cta-btn i {
+    margin-right: 0;
+    margin-left: 8px;
+}
+
+html[data-kael-lang="en"] .kael-type-overlay,
+html[data-kael-lang="en"] .collection-body,
+html[data-kael-lang="en"] .product-widget .product-body,
+html[data-kael-lang="en"] .kael-cart-dropdown,
+html[data-kael-lang="en"] .ref-cart,
+html[data-kael-lang="en"] .ref-summary,
+html[data-kael-lang="en"] .ref-checkout-success {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+html[data-kael-lang="en"] .kael-type-nav-prev {
+    right: auto;
+    left: 12px;
+}
+
+html[data-kael-lang="en"] .kael-type-nav-next {
+    left: auto;
+    right: 12px;
+}
+
+html[data-kael-lang="en"] .kael-type-nav-btn i,
+html[data-kael-lang="en"] .kael-occ-cta i,
+html[data-kael-lang="en"] .kael-type-cta i,
+html[data-kael-lang="en"] .kael-view-more-btn i,
+html[data-kael-lang="en"] .collection-btn i,
+html[data-kael-lang="en"] .card-arrow i {
+    transform: scaleX(-1);
+}
+
+html[data-kael-lang="en"] .kael-product-badges {
+    left: auto;
+    right: 10px;
+}
+
+html[data-kael-lang="en"] .kael-wishlist-btn {
+    right: auto !important;
+    left: 10px !important;
+}
+
+html[data-kael-lang="en"] .lylix-wa-circle-btn {
+    right: auto !important;
+    left: 10px !important;
+}
+
+html[data-kael-lang="en"] .kael-cart-dropdown {
+    right: auto;
+    left: 0;
+}
+
+html[data-kael-lang="en"] .product-widget {
+    direction: ltr;
+}
+
+html[data-kael-lang="en"] .product-widget .product-img {
+    margin-left: 0;
+    margin-right: 15px;
+}
+
+html[data-kael-lang="en"] #premium-footer .footer-title::after,
+html[data-kael-lang="en"] #footer .footer-title::after {
+    right: auto;
+    left: 0;
+}
+
+html[data-kael-lang="en"] #premium-footer .footer-links i,
+html[data-kael-lang="en"] #footer .footer-links li i {
+    margin-left: 0;
+    margin-right: 10px;
+}
+
+html[data-kael-lang="en"] #premium-footer .footer-links a:hover,
+html[data-kael-lang="en"] #footer .footer-links li a:hover {
+    padding-right: 0;
+    padding-left: 5px;
+}
+
+html[data-kael-lang="en"] .kael-occ-card {
+    text-align: left;
+}
+
+html[data-kael-lang="en"] .kael-occ-card:hover .kael-occ-cta i,
+html[data-kael-lang="en"] .kael-type-card:hover .kael-type-cta i {
+    transform: scaleX(-1) translateX(-4px);
+}
+
+html[data-kael-lang="en"] .offers-hero .text-lg-end {
+    text-align: left !important;
+}
+
+@media (max-width: 991.98px) {
+    html[data-kael-lang="en"] .offers-hero .text-lg-end {
+        text-align: center !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    html[data-kael-lang="en"] .kael-type-nav-prev {
+        left: 6px;
+        right: auto;
+    }
+    html[data-kael-lang="en"] .kael-type-nav-next {
+        right: 6px;
+        left: auto;
+    }
 }
 
 

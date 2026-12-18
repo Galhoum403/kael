@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/slick-theme.css">
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261218">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261219">
     <link rel="stylesheet" href="assets/css/Mega-Menu-Dropdown-100-Editable---Ambrodu.css">
     <link rel="stylesheet" href="assets/css/lucky-wheel.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -752,7 +752,8 @@
                     $(this).find('.c-minutes').text(minutes < 10 ? '0'+minutes : minutes);
                     $(this).find('.c-seconds').text(seconds < 10 ? '0'+seconds : seconds);
                 } else {
-                    $(this).html('<h4 style="color:#C5A059; font-weight:bold;">انتهى العرض</h4>');
+                    var isEnCd = window.KaelI18n && window.KaelI18n.isEn();
+                    $(this).html('<h4 style="color:#C5A059; font-weight:bold;">' + (isEnCd ? 'Offer Ended' : 'انتهى العرض') + '</h4>');
                 }
             });
         }, 1000);
@@ -794,6 +795,9 @@
             };
 
             // Inject slides
+            const isEn = Boolean(window.KaelI18n && window.KaelI18n.isEn());
+            const currencyLbl = isEn ? 'EGP' : 'ج.م';
+            const numLocale = isEn ? 'en-US' : 'ar-EG';
             let html = '';
             sliderData.forEach(function(slide) {
                 if (!slide) return;
@@ -804,20 +808,22 @@
                 let priceHtml = '';
                 if (hasDisc) {
                     priceHtml = `<div class="mt-2 d-flex gap-3 align-items-center justify-content-center justify-content-lg-start flex-wrap">
-                           <span class="badge bg-danger fs-6 px-3 py-2">خصم ${discPct}%</span>
-                           <span style="text-decoration:line-through;color:rgba(255,255,255,0.6);font-size:1rem;">${origPrice.toLocaleString('ar-EG')} ج.م</span>
-                           <span style="color:#FFD700;font-weight:800;font-size:1.35rem;">${finalPrice.toLocaleString('ar-EG')} ج.م</span>
+                           <span class="badge bg-danger fs-6 px-3 py-2">${isEn ? `${discPct}% OFF` : `خصم ${discPct}%`}</span>
+                           <span style="text-decoration:line-through;color:rgba(255,255,255,0.6);font-size:1rem;">${origPrice.toLocaleString(numLocale)} ${currencyLbl}</span>
+                           <span style="color:#FFD700;font-weight:800;font-size:1.35rem;">${finalPrice.toLocaleString(numLocale)} ${currencyLbl}</span>
                        </div>`;
                 } else if (finalPrice > 0) {
                     priceHtml = `<div class="mt-2 d-flex gap-2 align-items-center justify-content-center justify-content-lg-start">
-                           <span style="color:#FFD700;font-weight:800;font-size:1.3rem;">${finalPrice.toLocaleString('ar-EG')} ج.م</span>
+                           <span style="color:#FFD700;font-weight:800;font-size:1.3rem;">${finalPrice.toLocaleString(numLocale)} ${currencyLbl}</span>
                        </div>`;
                 }
                 const rawCtaHref = slide.link || (slide.linkedProductId ? ('product.html?id=' + encodeURIComponent(slide.linkedProductId)) : 'offers.html');
                 const ctaHref = safeSlideUrl(rawCtaHref, 'offers.html', false);
-                const ctaLabel = (slide.link || slide.linkedProductId) ? 'اشتري المنتج الآن 🛍️' : 'تسوق العروض 🛍️';
-                const safeTitle = escSlide(slide.title || '');
-                const safeDesc = escSlide(slide.desc || '');
+                const ctaLabel = (slide.link || slide.linkedProductId)
+                    ? (isEn ? 'Shop This Product 🛍️' : 'اشتري المنتج الآن 🛍️')
+                    : (isEn ? 'Shop Offers 🛍️' : 'تسوق العروض 🛍️');
+                const safeTitle = escSlide(isEn && slide.titleEn ? slide.titleEn : (slide.title || ''));
+                const safeDesc = escSlide(isEn && slide.descEn ? slide.descEn : (slide.desc || ''));
                 const rawImgStr = String(slide.img || '').trim();
                 const cleanSliderImg = /product01\.png/i.test(rawImgStr) ? 'assets/img/cat-giftboxes.jpg'
                     : (/product02\.png/i.test(rawImgStr) ? 'assets/img/cat-watches.jpg'
@@ -826,18 +832,18 @@
                 const safeHref = escSlide(ctaHref);
                 const safeEnd = escSlide(slide.endDate || '');
                 html += `
-                <div class="hero-slide-item">
+                <div class="hero-slide-item" dir="${isEn ? 'ltr' : 'rtl'}">
                     <div class="container position-relative" style="z-index: 2;">
                         <div class="row align-items-center" style="min-height: 450px;">
-                            <div class="col-lg-6 mb-4 mb-lg-0 text-lg-end text-center">
-                                <h1 class="slide-title"><a href="${safeHref}" class="text-white text-decoration-none">${safeTitle}</a></h1>
-                                <p class="slide-desc">${safeDesc}</p>
+                            <div class="col-lg-6 mb-4 mb-lg-0 ${isEn ? 'text-lg-start' : 'text-lg-end'} text-center">
+                                <h1 class="slide-title"><a href="${safeHref}" class="text-white text-decoration-none" dir="auto">${safeTitle}</a></h1>
+                                <p class="slide-desc" dir="auto">${safeDesc}</p>
                                 ${priceHtml}
                                 <div class="offers-countdown justify-content-center justify-content-lg-start mt-3" data-end="${safeEnd}">
-                                    <div class="time-box"><span class="c-days">00</span><small>أيام</small></div>
-                                    <div class="time-box"><span class="c-hours">00</span><small>ساعات</small></div>
-                                    <div class="time-box"><span class="c-minutes">00</span><small>دقيقة</small></div>
-                                    <div class="time-box"><span class="c-seconds">00</span><small>ثانية</small></div>
+                                    <div class="time-box"><span class="c-days">00</span><small>${isEn ? 'Days' : 'أيام'}</small></div>
+                                    <div class="time-box"><span class="c-hours">00</span><small>${isEn ? 'Hours' : 'ساعات'}</small></div>
+                                    <div class="time-box"><span class="c-minutes">00</span><small>${isEn ? 'Mins' : 'دقيقة'}</small></div>
+                                    <div class="time-box"><span class="c-seconds">00</span><small>${isEn ? 'Secs' : 'ثانية'}</small></div>
                                 </div>
                                 <a href="${safeHref}" class="btn btn-gold-kael mt-3 fw-bold px-4" style="border-radius:25px;">${ctaLabel}</a>
                             </div>
@@ -851,15 +857,18 @@
                 </div>`;
             });
             $('#dynamic-slider').html(html);
+            if (window.KaelI18n && typeof window.KaelI18n.translateDom === 'function') {
+                window.KaelI18n.translateDom(document.getElementById('dynamic-slider'));
+            }
 
             // Init Slick
             $('#dynamic-slider').slick({
-                rtl: true,
+                rtl: !isEn,
                 autoplay: true,
                 autoplaySpeed: 5000,
                 arrows: true,
-                prevArrow: '<button class="slider-arrow slick-prev"><i class="fas fa-chevron-right"></i></button>',
-                nextArrow: '<button class="slider-arrow slick-next"><i class="fas fa-chevron-left"></i></button>',
+                prevArrow: isEn ? '<button class="slider-arrow slick-prev"><i class="fas fa-chevron-left"></i></button>' : '<button class="slider-arrow slick-prev"><i class="fas fa-chevron-right"></i></button>',
+                nextArrow: isEn ? '<button class="slider-arrow slick-next"><i class="fas fa-chevron-right"></i></button>' : '<button class="slider-arrow slick-next"><i class="fas fa-chevron-left"></i></button>',
                 dots: true,
                 fade: true,
                 cssEase: 'linear',
@@ -871,13 +880,17 @@
         var defaultSlides = [
             {
                 title: "تخفيضات تصل إلى 50%",
+                titleEn: "Up to 50% Off",
                 desc: "استمتع بأقوى العروض الحصرية على تشكيلة فاخرة من الساعات والإكسسوارات.",
+                descEn: "Enjoy exclusive offers on our luxury collection of watches and accessories.",
                 img: "assets/img/cat-giftboxes.jpg",
                 endDate: new Date(new Date().getTime() + 72*60*60*1000).toISOString()
             },
             {
                 title: "عرض اشتري 2 واحصل على خصم",
+                titleEn: "Buy 2 & Get a Discount",
                 desc: "اشتري قطعتين واحصل على خصم 25% على الثانية. لفترة محدودة!",
+                descEn: "Buy 2 items and get 25% off the second one. Limited time offer!",
                 img: "assets/img/cat-watches.jpg",
                 endDate: new Date(new Date().getTime() + 48*60*60*1000).toISOString()
             }
@@ -885,13 +898,19 @@
 
         const SLIDER_CACHE_KEY = 'kael_slider_cache_v1';
         let sliderRenderedHash = '';
+        let lastSliderList = null;
         function renderSliderSafe(list) {
             if (!Array.isArray(list) || !list.length) return;
+            lastSliderList = list;
             const nextHash = JSON.stringify(list);
             if (nextHash === sliderRenderedHash) return;
             sliderRenderedHash = nextHash;
             buildSlider(list);
         }
+
+        window.addEventListener('kael:langchange', function() {
+            if (lastSliderList) buildSlider(lastSliderList);
+        });
 
         $(document).ready(function() {
             // 1. Instant cached real slides (no old dummy flash)
@@ -940,10 +959,11 @@
     <!-- Lylix Script Libraries & Logic -->
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
+    <script src="assets/js/kael-i18n.js?v=20261219"></script>
     <script src="assets/js/lylix-config.js?v=20261216"></script>
-    <script src="assets/js/lylix-core.js?v=20261214"></script>
-    <script src="assets/js/kael-store.js?v=20261218"></script>
-    <script src="assets/js/lucky-wheel.js?v=20261205d"></script>
+    <script src="assets/js/lylix-core.js?v=20261219"></script>
+    <script src="assets/js/kael-store.js?v=20261219"></script>
+    <script src="assets/js/lucky-wheel.js?v=20261219"></script>
     <script>
         (function () {
             const track = document.getElementById('kael-type-slider');
@@ -958,12 +978,14 @@
 
             if (prevBtn) {
                 prevBtn.addEventListener('click', function () {
-                    track.scrollBy({ left: getSlideStep(), behavior: 'smooth' });
+                    const isEnDir = Boolean(window.KaelI18n && window.KaelI18n.isEn());
+                    track.scrollBy({ left: isEnDir ? -getSlideStep() : getSlideStep(), behavior: 'smooth' });
                 });
             }
             if (nextBtn) {
                 nextBtn.addEventListener('click', function () {
-                    track.scrollBy({ left: -getSlideStep(), behavior: 'smooth' });
+                    const isEnDir = Boolean(window.KaelI18n && window.KaelI18n.isEn());
+                    track.scrollBy({ left: isEnDir ? getSlideStep() : -getSlideStep(), behavior: 'smooth' });
                 });
             }
 

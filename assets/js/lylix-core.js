@@ -8,6 +8,34 @@ document.addEventListener('DOMContentLoaded', async function() {
     const isAdminPage = /kael-portal|kael-packaging|kael-setup/i.test(path);
     const isBioPage = /\/links(\.html)?$/i.test(path);
     const isStorefrontPage = !isAdminPage && !isBioPage;
+    const tr = (ar, en) => (window.KaelI18n ? window.KaelI18n.t(ar, en) : ar);
+
+    // A0. Inject Language Switcher Button in Top Header (or Bio Quick Bar)
+    function mountLanguageSwitcher() {
+        if (isAdminPage || !window.KaelI18n) return;
+        const topContainer = document.querySelector('#top-header .container');
+        if (topContainer && !document.getElementById('kael-lang-toggle')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'kael-lang-toggle';
+            btn.className = 'kael-lang-btn';
+            btn.addEventListener('click', () => window.KaelI18n.toggleLang());
+            topContainer.appendChild(btn);
+        }
+        if (isBioPage) {
+            const quickBar = document.querySelector('.quick-pills-row');
+            if (quickBar && !document.getElementById('kael-lang-toggle-bio')) {
+                const bioBtn = document.createElement('button');
+                bioBtn.type = 'button';
+                bioBtn.id = 'kael-lang-toggle-bio';
+                bioBtn.className = 'pill-btn kael-lang-btn';
+                bioBtn.addEventListener('click', () => window.KaelI18n.toggleLang());
+                quickBar.appendChild(bioBtn);
+            }
+        }
+        window.KaelI18n.updateToggleButtons();
+    }
+    mountLanguageSwitcher();
 
     // A. Apply Dynamic Theme Colors
     if (LylixConfig.colors) {
@@ -86,7 +114,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             const btn = form.querySelector('button[type="submit"]');
             const originalText = btn ? btn.innerHTML : '';
             if (btn) {
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الإرسال...';
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${tr('جاري الإرسال...', 'Sending...')}`;
                 btn.disabled = true;
             }
 
@@ -100,29 +128,29 @@ document.addEventListener('DOMContentLoaded', async function() {
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'success',
-                            title: 'تم بنجاح!',
-                            text: 'تم استلام طلبك وسنتواصل معك قريباً.',
+                            title: tr('تم بنجاح!', 'Sent Successfully!'),
+                            text: tr('تم استلام طلبك وسنتواصل معك قريباً.', 'We received your message and will contact you shortly.'),
                             confirmButtonColor: LylixConfig.colors.primary,
-                            confirmButtonText: 'حسناً'
+                            confirmButtonText: tr('حسناً', 'OK')
                         });
                     } else {
-                        alert('تم استلام طلبك وسنتواصل معك قريباً.');
+                        alert(tr('تم استلام طلبك وسنتواصل معك قريباً.', 'We received your message and will contact you shortly.'));
                     }
                     form.reset();
                 } else {
-                    throw new Error('فشل الإرسال');
+                    throw new Error('Submit failed');
                 }
             } catch (error) {
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'error',
-                        title: 'عذراً!',
-                        text: 'حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.',
+                        title: tr('عذراً!', 'Oops!'),
+                        text: tr('حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.', 'Something went wrong. Please try again.'),
                         confirmButtonColor: LylixConfig.colors.secondary,
-                        confirmButtonText: 'حسناً'
+                        confirmButtonText: tr('حسناً', 'OK')
                     });
                 } else {
-                    alert('حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.');
+                    alert(tr('حدث خطأ أثناء الإرسال. يرجى المحاولة مرة أخرى.', 'Something went wrong. Please try again.'));
                 }
             } finally {
                 if (btn) {
@@ -143,7 +171,8 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function getCategoryDisplayName(catId) {
         const names = LylixConfig.categoryNames || {};
-        return names[String(catId)] || '';
+        const ar = names[String(catId)] || '';
+        return window.KaelI18n ? window.KaelI18n.translateCategory(catId, ar) : ar;
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -159,8 +188,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         const breadcrumb = document.getElementById('lylix-breadcrumb-current');
 
         if (searchQuery) {
-            if (shopTitle) shopTitle.textContent = 'نتائج البحث عن: ' + searchQuery;
-            if (breadcrumb) breadcrumb.textContent = 'نتائج البحث';
+            if (shopTitle) shopTitle.textContent = tr('نتائج البحث عن: ', 'Search results for: ') + searchQuery;
+            if (breadcrumb) breadcrumb.textContent = tr('نتائج البحث', 'Search Results');
             reflowShopList.setAttribute('data-reflow-search', searchQuery);
         }
 
@@ -203,7 +232,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         knownCategories.forEach(cat => {
             const option = document.createElement('option');
             option.value = cat.id;
-            option.textContent = cat.name;
+            option.textContent = window.KaelI18n ? window.KaelI18n.translateCategory(cat.id, cat.name) : cat.name;
             if (resolvedCategoryId && String(resolvedCategoryId) === cat.id) {
                 option.selected = true;
             }
@@ -233,6 +262,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         LylixConfig.navigation.forEach(item => {
             const li = document.createElement('li');
+            const itemTitle = window.KaelI18n ? window.KaelI18n.t(item.title, window.KaelI18n.translateCategory('', item.title)) : item.title;
 
             if (item.isDropdown) {
                 li.className = 'dropdown';
@@ -242,7 +272,7 @@ document.addEventListener('DOMContentLoaded', async function() {
                 a.setAttribute('data-bs-toggle', 'dropdown');
                 a.setAttribute('aria-expanded', 'false');
                 a.style.cursor = 'pointer';
-                a.textContent = item.title + ' ';
+                a.textContent = itemTitle + ' ';
                 const caretIcon = document.createElement('i');
                 caretIcon.className = 'fas fa-chevron-down me-1';
                 caretIcon.style.fontSize = '11px';
@@ -254,14 +284,14 @@ document.addEventListener('DOMContentLoaded', async function() {
                     : 'dropdown-menu shadow-sm';
                 ul.style.cssText = isMobile
                     ? 'box-shadow: none;'
-                    : 'text-align: right; border: 1px solid var(--lylix-primary, #C5A059); padding: 10px; border-radius: 8px;';
+                    : 'border: 1px solid var(--lylix-primary, #C5A059); padding: 10px; border-radius: 8px;';
 
                 item.items.forEach(subItem => {
                     const subLi = document.createElement('li');
                     const subA = document.createElement('a');
                     subA.className = 'dropdown-item';
                     subA.href = subItem.url;
-                    subA.textContent = subItem.title;
+                    subA.textContent = window.KaelI18n ? window.KaelI18n.t(subItem.title, window.KaelI18n.translateCategory('', subItem.title)) : subItem.title;
                     if (isUrlActive(subItem.url, currentFile, resolvedCategoryId)) {
                         li.classList.add('active');
                         subA.style.color = 'var(--lylix-primary, #C5A059)';
@@ -276,7 +306,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             } else {
                 const a = document.createElement('a');
                 a.href = item.url;
-                a.textContent = item.title;
+                a.textContent = itemTitle;
 
                 if (item.highlight) {
                     a.style.color = 'var(--lylix-primary, #C5A059)';
@@ -392,28 +422,28 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     function ensureWishlistModal() {
         let modalEl = document.getElementById('kaelWishlistModal');
-        if (modalEl) return modalEl;
-
-        modalEl = document.createElement('div');
-        modalEl.className = 'modal fade';
-        modalEl.id = 'kaelWishlistModal';
-        modalEl.tabIndex = -1;
-        modalEl.dir = 'rtl';
+        if (!modalEl) {
+            modalEl = document.createElement('div');
+            modalEl.className = 'modal fade';
+            modalEl.id = 'kaelWishlistModal';
+            modalEl.tabIndex = -1;
+            document.body.appendChild(modalEl);
+        }
+        modalEl.dir = (window.KaelI18n && window.KaelI18n.isEn()) ? 'ltr' : 'rtl';
         modalEl.innerHTML = `
             <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content kael-wishlist-modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold"><i class="fas fa-heart ms-2" style="color: var(--kael-gold, #C5A059);"></i> قائمة المفضلة</h5>
+                        <h5 class="modal-title fw-bold"><i class="fas fa-heart ms-2" style="color: var(--kael-gold, #C5A059);"></i> ${tr('قائمة المفضلة', 'My Wishlist')}</h5>
                         <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body" id="kaelWishlistBody"></div>
                     <div class="modal-footer justify-content-between">
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="kaelClearWishlistBtn">مسح الكل</button>
-                        <a href="shop.html" class="btn btn-sm btn-gold-kael">تصفح كل الهدايا</a>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="kaelClearWishlistBtn">${tr('مسح الكل', 'Clear All')}</button>
+                        <a href="shop.html" class="btn btn-sm btn-gold-kael">${tr('تصفح كل الهدايا', 'Browse All Gifts')}</a>
                     </div>
                 </div>
             </div>`;
-        document.body.appendChild(modalEl);
 
         const clearBtn = document.getElementById('kaelClearWishlistBtn');
         if (clearBtn) {
@@ -454,7 +484,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 'text-center py-4 text-muted';
-            empty.innerHTML = '<i class="far fa-heart fa-3x mb-3" style="color: var(--kael-gold, #C5A059); opacity: 0.6;"></i><p class="mb-0 fw-bold">قائمة المفضلة فارغة حالياً</p><small>اضغط على علامة القلب على أي منتج لحفظه هنا</small>';
+            empty.innerHTML = `<i class="far fa-heart fa-3x mb-3" style="color: var(--kael-gold, #C5A059); opacity: 0.6;"></i><p class="mb-0 fw-bold">${tr('قائمة المفضلة فارغة حالياً', 'Your wishlist is empty')}</p><small>${tr('اضغط على علامة القلب على أي منتج لحفظه هنا', 'Tap the heart icon on any item to save it here')}</small>`;
             body.appendChild(empty);
             return;
         }
@@ -574,7 +604,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                 syncAllHeartButtons();
                 return !exists;
             },
-            sync: syncAllHeartButtons
+            sync: syncAllHeartButtons,
+            refreshLanguage: () => {
+                if (document.getElementById('kaelWishlistModal')) {
+                    ensureWishlistModal();
+                    renderWishlistModal();
+                }
+            }
         };
     }
 
@@ -682,9 +718,9 @@ document.addEventListener('DOMContentLoaded', async function() {
                 ribbon.id = 'kael-yearend-ribbon';
                 ribbon.innerHTML =
                     '<span class="kael-yearend-star" aria-hidden="true">✦</span>' +
-                    '<span class="kael-yearend-tag">عروض آخر السنة</span>' +
-                    '<span>تخفيضات اخر السنه متاحه الان</span>' +
-                    '<a href="offers.html" class="kael-yearend-cta">تصفح العروض</a>' +
+                    `<span class="kael-yearend-tag">${tr('عروض آخر السنة', 'Year-End Sale')}</span>` +
+                    `<span>${tr('تخفيضات اخر السنه متاحه الان', 'Year-end discounts are live now')}</span>` +
+                    `<a href="offers.html" class="kael-yearend-cta">${tr('تصفح العروض', 'Browse Offers')}</a>` +
                     '<span class="kael-yearend-star" aria-hidden="true">✦</span>';
                 headerEl.parentNode.insertBefore(ribbon, headerEl);
             }
@@ -712,6 +748,21 @@ document.addEventListener('DOMContentLoaded', async function() {
                 });
             }))
             .catch(() => {});
+    }
+
+    if (window.KaelI18n && !isAdminPage) {
+        window.KaelI18n.translateDom(document.body);
+        window.KaelI18n.updateToggleButtons();
+        window.addEventListener('kael:langchange', () => {
+            renderNavigation();
+            if (searchQuery && !document.body.dataset.skipUrlFilter) {
+                const shopTitle = document.getElementById('lylix-shop-title');
+                const breadcrumb = document.getElementById('lylix-breadcrumb-current');
+                if (shopTitle) shopTitle.textContent = tr('نتائج البحث عن: ', 'Search results for: ') + searchQuery;
+                if (breadcrumb) breadcrumb.textContent = tr('نتائج البحث', 'Search Results');
+            }
+            window.KaelI18n.translateDom(document.body);
+        });
     }
 });
 

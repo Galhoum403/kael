@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="assets/css/slick-theme.css">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/DA_Whatsapp.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261218">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261219">
     <link rel="stylesheet" href="assets/css/Mega-Menu-Dropdown-100-Editable---Ambrodu.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <style>
@@ -393,6 +393,34 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 }
             });
 
+            function trPkg(ar, en) {
+                return (window.KaelI18n && typeof window.KaelI18n.t === 'function') ? window.KaelI18n.t(ar, en) : ar;
+            }
+
+            function syncPkgBadgeAndModal() {
+                const isEn = Boolean(window.KaelI18n && window.KaelI18n.isEn());
+                const modalEl = document.getElementById('customPackagingModal');
+                if (modalEl) modalEl.setAttribute('dir', isEn ? 'ltr' : 'rtl');
+                const modalContent = modalEl ? modalEl.querySelector('.modal-content') : null;
+                if (modalContent) modalContent.style.textAlign = isEn ? 'left' : 'right';
+                const totalUnitEl = document.getElementById('pkg-total-currency');
+                if (totalUnitEl) totalUnitEl.textContent = isEn ? 'EGP' : 'ج.م';
+                const customInput = document.getElementById('custom-name-input');
+                if (customInput) customInput.style.textAlign = isEn ? 'left' : 'right';
+
+                try {
+                    const existingPkg = JSON.parse(localStorage.getItem('kael_packaging_selection'));
+                    if (existingPkg && existingPkg.code) {
+                        const safeBadge = $('<b style="color:#C5A059; font-size:1.15em;"></b>').text(existingPkg.code);
+                        $('#pkg-success-msg').empty().append(
+                            trPkg('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: ', '✅ Your luxury packaging is attached to your order! (Code: '),
+                            safeBadge,
+                            ')'
+                        );
+                    }
+                } catch (e) {}
+            }
+
             function calcTotal() {
                 let total = 0;
                 let box = $('input[name="boxType"]:checked').val();
@@ -405,18 +433,19 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 currentTotal = total;
             }
 
+            syncPkgBadgeAndModal();
             try {
                 const existingPkg = JSON.parse(localStorage.getItem('kael_packaging_selection'));
                 if (existingPkg && existingPkg.code) {
-                    const safeBadge = $('<b style="color:#C5A059; font-size:1.15em;"></b>').text(existingPkg.code);
-                    $('#pkg-success-msg').empty().append('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: ', safeBadge, ')').show();
+                    $('#pkg-success-msg').show();
                 }
             } catch (e) {}
+            window.addEventListener('kael:langchange', syncPkgBadgeAndModal);
 
             $('#save-pkg-btn').click(function() {
                 let box = $('input[name="boxType"]:checked').val();
                 if(!box) {
-                    alert('الرجاء اختيار نوع البوكس أولاً!');
+                    alert(trPkg('الرجاء اختيار نوع البوكس أولاً!', 'Please select a box type first!'));
                     return;
                 }
 
@@ -424,22 +453,22 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 const customNameVal = $('#custom-name-input').val().trim();
                 if (printNameChecked && !customNameVal) {
                     if (typeof Swal !== 'undefined') {
-                        Swal.fire({ icon: 'warning', title: 'اكتب الاسم المطلوب', text: 'يرجى كتابة الاسم المراد حفره على البوكس أو إلغاء تحديد خيار الحفر.' });
+                        Swal.fire({ icon: 'warning', title: trPkg('اكتب الاسم المطلوب', 'Enter Custom Name'), text: trPkg('يرجى كتابة الاسم المراد حفره على البوكس أو إلغاء تحديد خيار الحفر.', 'Please type the name to engrave on the box or uncheck the engraving option.') });
                     } else {
-                        alert('يرجى كتابة الاسم المراد حفره على البوكس أولاً!');
+                        alert(trPkg('يرجى كتابة الاسم المراد حفره على البوكس أولاً!', 'Please type the name to engrave first!'));
                     }
                     $('#custom-name-input').focus();
                     return;
                 }
 
-                let boxName = box.split('|')[0] === 'classic' ? 'بوكس كلاسيك' : (box.split('|')[0] === 'velvet' ? 'بوكس قطيفة' : 'بوكس خشبي محفور');
+                let boxName = box.split('|')[0] === 'classic' ? trPkg('بوكس كلاسيك', 'Classic Box') : (box.split('|')[0] === 'velvet' ? trPkg('بوكس قطيفة', 'Velvet Box') : trPkg('بوكس خشبي محفور', 'Engraved Wooden Box'));
                 
                 let addons = [];
                 $('.pkg-addon:checked').each(function() {
                     let val = $(this).val().split('|')[0];
-                    if(val === 'bubbles') addons.push('بابلز حماية');
-                    if(val === 'card') addons.push('كارت إهداء');
-                    if(val === 'name') addons.push('حفر اسم: ' + customNameVal);
+                    if(val === 'bubbles') addons.push(trPkg('بابلز حماية', 'Protective Bubbles'));
+                    if(val === 'card') addons.push(trPkg('كارت إهداء', 'Gift Card'));
+                    if(val === 'name') addons.push(trPkg('حفر اسم: ', 'Engraved Name: ') + customNameVal);
                 });
 
                 const pkgChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -456,7 +485,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 const pkgPayload = {
                     code: code,
                     boxName: boxName,
-                    addons: addons.length > 0 ? addons.join(' + ') : 'بدون',
+                    addons: addons.length > 0 ? addons.join(' + ') : trPkg('بدون', 'None'),
                     totalPrice: currentTotal,
                     date: new Date().toISOString()
                 };
@@ -466,7 +495,11 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
 
                 $('#customPackagingModal').modal('hide');
                 const safeBadge = $('<b style="color:#C5A059; font-size:1.15em;"></b>').text(code);
-                $('#pkg-success-msg').empty().append('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: ', safeBadge, ')').slideDown();
+                $('#pkg-success-msg').empty().append(
+                    trPkg('✅ تم إرفاق تغليفك الفاخر تلقائياً بالطلب! (الكود: ', '✅ Your luxury packaging is attached to your order! (Code: '),
+                    safeBadge,
+                    ')'
+                ).slideDown();
                 if (window.KaelStore && window.KaelStore.refreshCartPage) {
                     window.KaelStore.refreshCartPage();
                 }
@@ -478,7 +511,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
                 if (window.KaelStore && window.KaelStore.refreshCartPage) {
                     window.KaelStore.refreshCartPage();
                 }
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'info', title: 'تغليف عادي', text: 'تم اختيار التغليف العادي المجاني', timer: 1800, showConfirmButton: false });
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'info', title: trPkg('تغليف عادي', 'Standard Packaging'), text: trPkg('تم اختيار التغليف العادي المجاني', 'Free standard packaging selected'), timer: 1800, showConfirmButton: false });
             });
         });
     </script>
@@ -486,9 +519,10 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
     <!-- Lylix Script Libraries & Logic -->
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js" integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
+    <script src="assets/js/kael-i18n.js?v=20261219"></script>
     <script src="assets/js/lylix-config.js?v=20261216"></script>
-    <script src="assets/js/lylix-core.js?v=20261214"></script>
-    <script src="assets/js/kael-store.js?v=20261218"></script>
+    <script src="assets/js/lylix-core.js?v=20261219"></script>
+    <script src="assets/js/kael-store.js?v=20261219"></script>
 <!-- Modal for Custom Packaging -->
             <div class="modal fade" id="customPackagingModal" tabindex="-1" dir="rtl">
               <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -560,7 +594,7 @@ label:has(.ref-field-details-postcode) span::after { content: "أقرب علام
 
                         <div class="d-flex justify-content-between align-items-center mt-4 p-3 rounded" style="background: var(--kael-cream, #F9F6F0);">
                             <span class="fw-bold fs-5" style="color: var(--kael-green-dark);">إجمالي التغليف:</span>
-                            <span class="fw-bold fs-4" style="color: var(--kael-gold);"><span id="pkg-total">0</span> ج.م</span>
+                            <span class="fw-bold fs-4" style="color: var(--kael-gold);"><span id="pkg-total">0</span> <span id="pkg-total-currency">ج.م</span></span>
                         </div>
                     </form>
                   </div>

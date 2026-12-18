@@ -147,9 +147,14 @@
         return Math.random().toString(36).slice(2, 2 + len).toUpperCase();
     }
 
+    const tr = (ar, en) => (typeof window !== 'undefined' && window.KaelI18n) ? window.KaelI18n.t(ar, en) : ar;
+    const isEnLang = () => Boolean(typeof window !== 'undefined' && window.KaelI18n && window.KaelI18n.isEn());
+    const trVariant = (v) => (typeof window !== 'undefined' && window.KaelI18n) ? window.KaelI18n.translateVariant(v) : v;
+    const trCity = (c) => (typeof window !== 'undefined' && window.KaelI18n) ? window.KaelI18n.translateCity(c) : c;
+
     function formatPrice(val) {
         const num = Number(val) || 0;
-        return num.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+        return num.toLocaleString('en-US', { maximumFractionDigits: 2 }) + (isEnLang() ? ' EGP' : ' ج.م');
     }
 
     function calcDiscount(price, oldPrice) {
@@ -168,7 +173,30 @@
 
     function getCategoryLabel(id) {
         const names = (typeof LylixConfig !== 'undefined' && LylixConfig.categoryNames) || {};
-        return names[String(id)] || '';
+        const ar = names[String(id)] || '';
+        return (typeof window !== 'undefined' && window.KaelI18n) ? window.KaelI18n.translateCategory(id, ar) : ar;
+    }
+
+    function getProductDisplayCopy(product) {
+        if (!product) return { name: '', excerpt: '', description: '' };
+        if (isEnLang() && (product._isBuiltin || String(product.id || '').startsWith('kael-gift-card-'))) {
+            const amt = Number(product.price) || 0;
+            return {
+                name: `Kael Digital Gift Card — ${amt} EGP`,
+                excerpt: 'Digital gift card delivered via email with zero shipping fees — gift someone special to pick their own luxury favorite from Kael Store.',
+                description:
+                    `Kael Digital Gift Card worth ${amt} EGP — 100% digital product whose discount code is delivered via email (no physical card or shipping fees).\n` +
+                    `• Gift it to someone special to pick whatever they love across all Kael Store products.\n` +
+                    `• Send it directly to the recipient’s email with a personal dedication note, or receive the code on your own email to share later.\n` +
+                    `• Single-use code entered in the promo/gift code box at checkout (applies to product subtotal only, excludes shipping, and is fully consumed on use).\n` +
+                    `• After placing your order, confirm payment via WhatsApp so we issue and email the code right away.`
+            };
+        }
+        return {
+            name: (isEnLang() && product.nameEn) ? product.nameEn : (product.name || ''),
+            excerpt: (isEnLang() && product.excerptEn) ? product.excerptEn : (product.excerpt || ''),
+            description: (isEnLang() && product.descriptionEn) ? product.descriptionEn : (product.description || '')
+        };
     }
 
     function parseStockQty(raw) {
@@ -280,10 +308,10 @@
     function formatVariantTagsHtml(item) {
         const parts = [];
         if (item.color) {
-            parts.push(`<span class="kael-variant-pill"><span class="kael-variant-dot" style="background:${escapeHtml(safeCssColor(item.colorHex, '#103C2B'))};"></span>${escapeHtml(item.color)}</span>`);
+            parts.push(`<span class="kael-variant-pill"><span class="kael-variant-dot" style="background:${escapeHtml(safeCssColor(item.colorHex, '#103C2B'))};"></span>${escapeHtml(trVariant(item.color))}</span>`);
         }
         if (item.size) {
-            parts.push(`<span class="kael-variant-pill">${escapeHtml(item.size)}</span>`);
+            parts.push(`<span class="kael-variant-pill">${escapeHtml(trVariant(item.size))}</span>`);
         }
         return parts.length ? `<div class="d-flex flex-wrap gap-1 mt-1">${parts.join('')}</div>` : '';
     }
@@ -656,8 +684,10 @@
             });
         }
         saveCart(cart);
-        const variantNote = [chosenColor, chosenSize].filter(Boolean).join(' - ');
-        showToast('تمت إضافة "' + product.name + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق');
+        const variantNote = [chosenColor, chosenSize].filter(Boolean).map(trVariant).join(' - ');
+        const dispName = getProductDisplayCopy(product).name;
+        showToast(tr('تمت إضافة "' + dispName + (variantNote ? ' (' + variantNote + ')' : '') + '" إلى عربة التسوق',
+            'Added "' + dispName + (variantNote ? ' (' + variantNote + ')' : '') + '" to cart'));
     }
 
     function updateCartQty(keyOrId, delta) {
@@ -666,7 +696,8 @@
         if (idx < 0) return;
         const item = cart[idx];
         if (item.wheelDeal && delta > 0 && (item.qty || 1) >= 1) {
-            showToast('عرض عجلة الحظ متاحة لقطعة واحدة فقط (يمكنك إضافة المزيد بالسعر العادي من صفحة المنتج)', 'info');
+            showToast(tr('عرض عجلة الحظ متاحة لقطعة واحدة فقط (يمكنك إضافة المزيد بالسعر العادي من صفحة المنتج)',
+                'Lucky Wheel deal is limited to 1 piece (add more at regular price from the product page)'), 'info');
             return;
         }
         const nextQty = (item.qty || 1) + delta;
@@ -707,14 +738,14 @@
             if (parent) parent.classList.add('kael-cart-wrapper');
 
             slot.outerHTML = `
-                <button type="button" class="kael-cart-toggler" aria-label="عربة التسوق">
+                <button type="button" class="kael-cart-toggler" aria-label="${tr('عربة التسوق', 'Shopping Cart')}">
                     <span class="kael-cart-icon"></span>
-                    <span class="kael-cart-label">عربتي</span>
+                    <span class="kael-cart-label">${tr('عربتي', 'Cart')}</span>
                     <span class="qty kael-cart-count">0</span>
                 </button>
-                <div class="kael-cart-dropdown" dir="rtl">
+                <div class="kael-cart-dropdown" dir="${isEnLang() ? 'ltr' : 'rtl'}">
                     <div class="kael-cart-dd-header">
-                        <span><i class="fas fa-shopping-bag ms-1" style="color:var(--kael-gold,#C5A059);"></i> سلة المشتريات</span>
+                        <span><i class="fas fa-shopping-bag ms-1" style="color:var(--kael-gold,#C5A059);"></i> ${tr('سلة المشتريات', 'Shopping Cart')}</span>
                         <span class="badge bg-dark kael-dd-count-text">0</span>
                     </div>
                     <div class="kael-cart-dd-items"></div>
@@ -730,9 +761,10 @@
             dd.style.left = '0px';
             const ddWidth = Math.min(dd.offsetWidth || 320, Math.max(220, vw - pad * 2));
             const wrapRect = dd.parentElement.getBoundingClientRect();
+            const isEn = typeof isEnLang === 'function' ? isEnLang() : Boolean(typeof window !== 'undefined' && window.KaelI18n && window.KaelI18n.isEn());
             let targetLeft = vw < 768
                 ? (vw - ddWidth) / 2
-                : (wrapRect.right - ddWidth);
+                : (isEn ? wrapRect.left : (wrapRect.right - ddWidth));
             const maxLeft = Math.max(pad, vw - ddWidth - pad);
             targetLeft = Math.max(pad, Math.min(maxLeft, targetLeft));
             dd.style.left = Math.round(targetLeft - wrapRect.left) + 'px';
@@ -773,34 +805,44 @@
         document.querySelectorAll('.kael-cart-count').forEach(el => {
             el.textContent = String(totalQty);
         });
+        document.querySelectorAll('.kael-cart-toggler .kael-cart-label').forEach(el => {
+            el.textContent = tr('عربتي', 'Cart');
+        });
         document.querySelectorAll('.kael-dd-count-text').forEach(el => {
-            el.textContent = totalQty + ' قطعة';
+            el.textContent = totalQty + tr(' قطعة', totalQty === 1 ? ' item' : ' items');
         });
 
         document.querySelectorAll('.kael-cart-dropdown').forEach(dd => {
+            dd.setAttribute('dir', isEnLang() ? 'ltr' : 'rtl');
+            const ddHdrTitle = dd.querySelector('.kael-cart-dd-header > span:first-child');
+            if (ddHdrTitle) {
+                ddHdrTitle.innerHTML = `<i class="fas fa-shopping-bag ms-1" style="color:var(--kael-gold,#C5A059);"></i> ${tr('سلة المشتريات', 'Shopping Cart')}`;
+            }
             const listEl = dd.querySelector('.kael-cart-dd-items');
             const footEl = dd.querySelector('.kael-cart-dd-footer');
             if (!listEl || !footEl) return;
 
             if (!cart.length) {
-                listEl.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-gift fa-2x mb-2" style="color:var(--kael-gold,#C5A059);opacity:0.5;"></i><p class="mb-0 fw-bold">سلتك فارغة حالياً</p></div>';
-                footEl.innerHTML = '<a href="shop.html" class="btn btn-sm btn-gold-kael w-100">تصفح المنتجات الآن</a>';
+                listEl.innerHTML = `<div class="text-center text-muted py-4"><i class="fas fa-gift fa-2x mb-2" style="color:var(--kael-gold,#C5A059);opacity:0.5;"></i><p class="mb-0 fw-bold">${tr('سلتك فارغة حالياً', 'Your cart is empty')}</p></div>`;
+                footEl.innerHTML = `<a href="shop.html" class="btn btn-sm btn-gold-kael w-100">${tr('تصفح المنتجات الآن', 'Browse Products')}</a>`;
                 return;
             }
 
             listEl.innerHTML = '';
             cart.forEach(item => {
                 const lineKey = item.variantKey || item.id;
+                const liveItemProd = state.products.find(p => String(p.id) === String(item.id));
+                const dispItemName = liveItemProd ? getProductDisplayCopy(liveItemProd).name : (item.isGiftCard ? getProductDisplayCopy({ id: item.id, price: item.price, _isBuiltin: true }).name : item.name);
                 const row = document.createElement('div');
                 row.className = 'kael-cart-dd-item';
                 row.innerHTML = `
-                    <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(item.name)}">
+                    <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(dispItemName)}">
                     <div class="flex-grow-1" style="min-width:0;">
-                        <a href="product.html?id=${encodeURIComponent(item.id)}" class="d-block fw-bold text-dark text-decoration-none text-truncate" style="font-size:13px;">${escapeHtml(item.name)}</a>
+                        <a href="product.html?id=${encodeURIComponent(item.id)}" dir="auto" class="d-block fw-bold text-dark text-decoration-none text-truncate" style="font-size:13px;">${escapeHtml(dispItemName)}</a>
                         ${formatVariantTagsHtml(item)}
                         <small class="text-muted">${item.qty} × ${formatPrice(item.price)}</small>
                     </div>
-                    <button type="button" class="btn btn-sm text-danger p-1 dd-rem-btn" title="حذف"><i class="fas fa-times"></i></button>`;
+                    <button type="button" class="btn btn-sm text-danger p-1 dd-rem-btn" title="${tr('حذف', 'Remove')}"><i class="fas fa-times"></i></button>`;
                 row.querySelector('.dd-rem-btn').addEventListener('click', (ev) => {
                     ev.stopPropagation();
                     removeFromCart(lineKey);
@@ -810,10 +852,10 @@
 
             footEl.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold text-dark">المجموع:</span>
+                    <span class="fw-bold text-dark">${tr('المجموع:', 'Subtotal:')}</span>
                     <span class="fw-bold" style="color:var(--kael-gold,#C5A059); font-size:15px;">${formatPrice(subtotal)}</span>
                 </div>
-                <a href="cart.html" class="btn btn-sm w-100 fw-bold text-white" style="background:linear-gradient(135deg,#103C2B,#1b5e43); border-radius:20px; padding:8px;">عرض السلة وإتمام الطلب 🛍️</a>`;
+                <a href="cart.html" class="btn btn-sm w-100 fw-bold text-white" style="background:linear-gradient(135deg,#103C2B,#1b5e43); border-radius:20px; padding:8px;">${tr('عرض السلة وإتمام الطلب 🛍️', 'View Cart & Checkout 🛍️')}</a>`;
         });
     }
 
@@ -835,7 +877,8 @@
             '\n💰 السعر: ' + formatPrice(v.price)
         );
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
-        const firstCatLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'متجر الهدايا';
+        const firstCatLabel = product.categories.map(getCategoryLabel).find(Boolean) || tr('متجر الهدايا', 'Luxury Gifts');
+        const dispCopy = getProductDisplayCopy(product);
 
         const isCardAvailable = Boolean(product.inStock) &&
             (!product.colors.length || product.colors.some(c => c.inStock !== false)) &&
@@ -843,31 +886,31 @@
 
         let badgesHtml = '';
         if (!isCardAvailable) {
-            badgesHtml += '<span class="kael-badge kael-badge-soldout">نفد المخزون</span>';
+            badgesHtml += `<span class="kael-badge kael-badge-soldout">${tr('نفد المخزون', 'Out of Stock')}</span>`;
         } else {
-            if (currentState.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">خصم ${currentState.discountPct}%</span>`;
-            else if (product.onSale) badgesHtml += '<span class="kael-badge kael-badge-sale">عرض خاص 🔥</span>';
-            if (product.badge) badgesHtml += `<span class="kael-badge kael-badge-featured">${escapeHtml(product.badge)}</span>`;
-            else if (product.salesCount > 0) badgesHtml += '<span class="kael-badge kael-badge-featured">الأكثر طلباً 🔥</span>';
-            else if (product.isNew) badgesHtml += '<span class="kael-badge kael-badge-new">جديد ✨</span>';
+            if (currentState.discountPct > 0) badgesHtml += `<span class="kael-badge kael-badge-sale">${tr(`خصم ${currentState.discountPct}%`, `${currentState.discountPct}% OFF`)}</span>`;
+            else if (product.onSale) badgesHtml += `<span class="kael-badge kael-badge-sale">${tr('عرض خاص 🔥', 'Hot Deal 🔥')}</span>`;
+            if (product.badge) badgesHtml += `<span class="kael-badge kael-badge-featured">${escapeHtml(tr(product.badge, product.badge === 'الأكثر مبيعاً' ? 'Best Seller' : product.badge))}</span>`;
+            else if (product.salesCount > 0) badgesHtml += `<span class="kael-badge kael-badge-featured">${tr('الأكثر طلباً 🔥', 'Popular 🔥')}</span>`;
+            else if (product.isNew) badgesHtml += `<span class="kael-badge kael-badge-new">${tr('جديد ✨', 'New ✨')}</span>`;
         }
 
         const swatchesHtml = product.colors.length ? `
-            <div class="kael-card-swatches" aria-label="الألوان المتاحة">
+            <div class="kael-card-swatches" aria-label="${tr('الألوان المتاحة', 'Available Colors')}">
                 ${product.colors.map((c, idx) => `
                     <button type="button" class="kael-swatch-dot ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                         data-color-idx="${idx}"
-                        title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (product.showStockCount === true ? ` (متبقي: ${c.stockQty})` : '')}"
+                        title="${escapeHtml(trVariant(c.name))}${c.inStock === false ? tr(' — غير متوفر', ' — Unavailable') : (product.showStockCount === true ? tr(` (متبقي: ${c.stockQty})`, ` (${c.stockQty} left)`) : '')}"
                         style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                 `).join('')}
             </div>` : '';
 
         const sizesHtml = product.sizes.length ? `
-            <div class="kael-card-sizes" aria-label="المقاسات المتاحة">
+            <div class="kael-card-sizes" aria-label="${tr('المقاسات المتاحة', 'Available Sizes')}">
                 ${product.sizes.map((s, idx) => `
                     <button type="button" class="kael-card-size-chip ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                         data-size-idx="${idx}"
-                        ${s.inStock === false ? 'disabled title="غير متوفر"' : (product.showStockCount === true ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>${escapeHtml(s.name)}</button>
+                        ${s.inStock === false ? `disabled title="${tr('غير متوفر', 'Unavailable')}"` : (product.showStockCount === true ? `title="${tr(`متبقي: ${s.stockQty}`, `${s.stockQty} left`)}"` : `title="${tr('متوفر', 'In Stock')}"`)}>${escapeHtml(trVariant(s.name))}</button>
                 `).join('')}
             </div>` : '';
 
@@ -877,27 +920,27 @@
         card.innerHTML = `
             <div class="kael-product-media">
                 <div class="kael-product-badges">${badgesHtml}</div>
-                <button type="button" class="kael-wishlist-btn" data-id="${escapeHtml(String(product.id))}" title="أضف للمفضلة" style="z-index:20;">
+                <button type="button" class="kael-wishlist-btn" data-id="${escapeHtml(String(product.id))}" title="${tr('أضف للمفضلة', 'Add to Wishlist')}" style="z-index:20;">
                     <i class="${isFav ? 'fas fa-heart active-heart' : 'far fa-heart'}"></i>
                 </button>
-                <a href="${escapeHtml(makeWaHref(currentState))}" target="_blank" rel="noopener noreferrer" class="lylix-wa-circle-btn" title="استفسار عبر واتساب" style="background:#25D366; z-index:20;">
+                <a href="${escapeHtml(makeWaHref(currentState))}" target="_blank" rel="noopener noreferrer" class="lylix-wa-circle-btn" title="${tr('استفسار عبر واتساب', 'Ask on WhatsApp')}" style="background:#25D366; z-index:20;">
                     <i class="fab fa-whatsapp"></i>
                 </a>
                 <a href="${initialUrl}" class="kael-card-link d-flex align-items-center justify-content-center w-100 h-100">
-                    <img class="kael-card-img" src="${escapeHtml(safeImageUrl(currentState.image, 'assets/img/logo.png'))}" alt="${escapeHtml(product.name)}" loading="lazy">
+                    <img class="kael-card-img" src="${escapeHtml(safeImageUrl(currentState.image, 'assets/img/logo.png'))}" alt="${escapeHtml(dispCopy.name)}" loading="lazy">
                 </a>
             </div>
             <div class="kael-product-body">
                 <div class="kael-product-cat">${escapeHtml(firstCatLabel)}</div>
-                <a href="${initialUrl}" class="kael-product-title kael-card-link">${escapeHtml(product.name)}</a>
-                ${product.excerpt ? `<p class="kael-product-excerpt">${escapeHtml(product.excerpt)}</p>` : ''}
+                <a href="${initialUrl}" dir="auto" class="kael-product-title kael-card-link">${escapeHtml(dispCopy.name)}</a>
+                ${dispCopy.excerpt ? `<p dir="auto" class="kael-product-excerpt">${escapeHtml(dispCopy.excerpt)}</p>` : ''}
                 ${variantsBlock}
                 <div class="kael-product-pricing">
                     <span class="kael-price-now">${formatPrice(currentState.price)}</span>
                     ${product.compareAtPrice > currentState.price ? `<span class="kael-price-old">${formatPrice(product.compareAtPrice)}</span>` : ''}
                 </div>
                 <button type="button" class="kael-add-cart-btn" ${!currentState.inStock ? 'disabled' : ''}>
-                    <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
+                    <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? tr('أضف للسلة', 'Add to Cart') : tr('غير متوفر حالياً', 'Unavailable')}
                 </button>
             </div>`;
 
@@ -937,14 +980,14 @@
                         saleBadge.className = 'kael-badge kael-badge-sale';
                         badgesWrap.prepend(saleBadge);
                     }
-                    saleBadge.textContent = `خصم ${currentState.discountPct}%`;
+                    saleBadge.textContent = tr(`خصم ${currentState.discountPct}%`, `${currentState.discountPct}% OFF`);
                 } else if (product.onSale) {
                     if (!saleBadge) {
                         saleBadge = document.createElement('span');
                         saleBadge.className = 'kael-badge kael-badge-sale';
                         badgesWrap.prepend(saleBadge);
                     }
-                    saleBadge.textContent = 'عرض خاص 🔥';
+                    saleBadge.textContent = tr('عرض خاص 🔥', 'Hot Deal 🔥');
                 } else if (saleBadge) {
                     saleBadge.remove();
                 }
@@ -956,7 +999,7 @@
             const btn = card.querySelector('.kael-add-cart-btn');
             if (btn) {
                 btn.disabled = !currentState.inStock;
-                btn.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}`;
+                btn.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? tr('أضف للسلة', 'Add to Cart') : tr('غير متوفر حالياً', 'Unavailable')}`;
             }
         };
 
@@ -1025,7 +1068,7 @@
         if (!container) return;
         container.innerHTML = '';
         if (!products.length) {
-            container.innerHTML = `<div class="text-center py-5 w-100" style="grid-column: 1 / -1;"><i class="fas fa-box-open fa-3x mb-3" style="color:var(--kael-gold,#C5A059);opacity:0.6;"></i><h5 class="fw-bold text-muted">${escapeHtml(emptyMsg || 'لا توجد منتجات مطابقة حالياً')}</h5><a href="shop.html" class="btn btn-sm btn-gold-kael mt-2">عرض جميع المنتجات</a></div>`;
+            container.innerHTML = `<div class="text-center py-5 w-100" style="grid-column: 1 / -1;"><i class="fas fa-box-open fa-3x mb-3" style="color:var(--kael-gold,#C5A059);opacity:0.6;"></i><h5 class="fw-bold text-muted">${escapeHtml(emptyMsg || tr('لا توجد منتجات مطابقة حالياً', 'No matching products found'))}</h5><a href="shop.html" class="btn btn-sm btn-gold-kael mt-2">${tr('عرض جميع المنتجات', 'View All Products')}</a></div>`;
             return;
         }
         products.forEach(p => container.appendChild(buildProductCard(p)));
@@ -1067,7 +1110,7 @@
             const hasMore = list.length > limit;
             moreBtnEl.classList.toggle('d-none', !hasMore);
             if (hasMore) {
-                moreBtnEl.innerHTML = 'عرض المزيد <i class="fas fa-arrow-left ms-1"></i>';
+                moreBtnEl.innerHTML = `${tr('عرض المزيد', 'View More')} <i class="fas fa-arrow-left ms-1"></i>`;
             }
         }
     }
@@ -1128,14 +1171,14 @@
         if (!newEl && !bestEl && !giftEl && !saleEl && !allEl) return;
 
         const all = state.products;
-        renderPreviewBlock(newEl, document.getElementById('kael-new-more-btn'), getNewArrivalsList(all), HOME_PREVIEW_LIMIT, 'سيتم إضافة أحدث المنتجات قريباً');
-        renderPreviewBlock(bestEl, document.getElementById('kael-best-more-btn'), getBestSellersList(all), HOME_PREVIEW_LIMIT, 'سيتم عرض المنتجات الأكثر مبيعاً قريباً');
+        renderPreviewBlock(newEl, document.getElementById('kael-new-more-btn'), getNewArrivalsList(all), HOME_PREVIEW_LIMIT, tr('سيتم إضافة أحدث المنتجات قريباً', 'New arrivals coming soon'));
+        renderPreviewBlock(bestEl, document.getElementById('kael-best-more-btn'), getBestSellersList(all), HOME_PREVIEW_LIMIT, tr('سيتم عرض المنتجات الأكثر مبيعاً قريباً', 'Best sellers coming soon'));
         if (giftEl) {
             const giftList = all.filter(p => isGiftCardProduct(p)).sort((a, b) => getDisplayPrice(a) - getDisplayPrice(b));
-            renderGrid(giftEl, giftList, 'سيتم إضافة بطاقات الهدايا قريباً');
+            renderGrid(giftEl, giftList, tr('سيتم إضافة بطاقات الهدايا قريباً', 'Gift cards coming soon'));
         }
-        renderPreviewBlock(saleEl, document.getElementById('kael-sale-more-btn'), getSaleDealsList(all), HOME_PREVIEW_LIMIT, 'لا توجد عروض حالياً');
-        renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => compareDisplayPriority(a, b) || (b.createdAt - a.createdAt)), HOME_PREVIEW_LIMIT, 'لا توجد منتجات مضافة حالياً');
+        renderPreviewBlock(saleEl, document.getElementById('kael-sale-more-btn'), getSaleDealsList(all), HOME_PREVIEW_LIMIT, tr('لا توجد عروض حالياً', 'No deals available right now'));
+        renderPreviewBlock(allEl, document.getElementById('kael-all-more-btn'), [...all].sort((a, b) => compareDisplayPriority(a, b) || (b.createdAt - a.createdAt)), HOME_PREVIEW_LIMIT, tr('لا توجد منتجات مضافة حالياً', 'No products added yet'));
     }
 
     function getDisplayState(product) {
@@ -1255,8 +1298,8 @@
             list.sort((a, b) => compareDisplayPriority(a, b) || ((b.createdAt || 0) - (a.createdAt || 0)));
         }
 
-        if (countBadge) countBadge.textContent = `${list.length} منتج`;
-        renderGrid(grid, list, config.emptyMsg || 'لم نجد منتجات مطابقة للبحث أو الفلتر المحدد');
+        if (countBadge) countBadge.textContent = `${list.length} ${tr('منتج', list.length === 1 ? 'item' : 'items')}`;
+        renderGrid(grid, list, config.emptyMsg || tr('لم نجد منتجات مطابقة للبحث أو الفلتر المحدد', 'No matching products found for this filter'));
 
         return { activeCat, query, onlySale, list };
     }
@@ -1273,25 +1316,25 @@
 
         let baseList = state.products;
         let defaultSort = 'newest';
-        let sectionTitle = 'جميع المنتجات';
+        let sectionTitle = tr('جميع المنتجات', 'All Products');
         if (sectionKey === 'new') {
             baseList = getNewArrivalsList(state.products);
             defaultSort = 'newest';
-            sectionTitle = 'وصل حديثاً ✨';
+            sectionTitle = tr('وصل حديثاً ✨', 'New Arrivals ✨');
         } else if (sectionKey === 'bestsellers') {
             baseList = getBestSellersList(state.products);
             defaultSort = 'bestsellers';
-            sectionTitle = 'الأكثر مبيعاً 🔥';
+            sectionTitle = tr('الأكثر مبيعاً 🔥', 'Best Sellers 🔥');
         } else if (sectionKey === 'sale') {
             baseList = getSaleDealsList(state.products);
             defaultSort = 'discount';
-            sectionTitle = 'العروض والخصومات 🏷️';
+            sectionTitle = tr('العروض والخصومات 🏷️', 'Deals & Discounts 🏷️');
         }
 
         const res = applyFilterBar(grid, baseList, {
             defaultSort,
             onFilterChange: renderShopCatalog,
-            emptyMsg: 'لم نجد منتجات مطابقة للبحث أو القسم المحدد'
+            emptyMsg: tr('لم نجد منتجات مطابقة للبحث أو القسم المحدد', 'No matching products found')
         });
 
         const activeTabKey = (res.activeCat === '1601001006' && sectionKey === 'all') ? 'giftcards' : sectionKey;
@@ -1302,13 +1345,13 @@
         if (shopTitle && breadcrumb) {
             if (res.query) {
                 const rawQ = document.getElementById('kael-shop-search') ? document.getElementById('kael-shop-search').value : res.query;
-                shopTitle.textContent = 'نتائج البحث عن: ' + rawQ;
-                breadcrumb.textContent = 'نتائج البحث';
+                shopTitle.textContent = tr('نتائج البحث عن: ', 'Search results for: ') + rawQ;
+                breadcrumb.textContent = tr('نتائج البحث', 'Search Results');
             } else if (res.onlySale && !res.activeCat && sectionKey === 'all') {
-                shopTitle.textContent = 'منتجات الخصومات والعروض';
-                breadcrumb.textContent = 'الخصومات';
+                shopTitle.textContent = tr('منتجات الخصومات والعروض', 'Deals & Discounted Items');
+                breadcrumb.textContent = tr('الخصومات', 'Deals');
             } else if (res.activeCat) {
-                const lbl = getCategoryLabel(res.activeCat) || 'القسم المحدد';
+                const lbl = getCategoryLabel(res.activeCat) || tr('القسم المحدد', 'Selected Category');
                 shopTitle.textContent = lbl;
                 breadcrumb.textContent = lbl;
             } else {
@@ -1332,7 +1375,7 @@
         const res = applyFilterBar(grid, baseDeals, {
             defaultSort: 'discount',
             onFilterChange: renderOffersCatalog,
-            emptyMsg: 'لا توجد منتجات مخفضة مطابقة حالياً، تصفح جميع الهدايا!'
+            emptyMsg: tr('لا توجد منتجات مخفضة مطابقة حالياً، تصفح جميع الهدايا!', 'No discounted items match right now — browse all gifts!')
         });
 
         const recGrid = document.getElementById('kael-rec-grid');
@@ -1354,7 +1397,7 @@
 
         if (!product) {
             if (!state.loaded) return;
-            wrap.innerHTML = '<div class="text-center py-5"><h3>المنتج غير موجود أو تم حذفه</h3><a href="shop.html" class="btn btn-gold-kael mt-3">العودة للمتجر</a></div>';
+            wrap.innerHTML = `<div class="text-center py-5"><h3>${tr('المنتج غير موجود أو تم حذفه', 'Product not found or removed')}</h3><a href="shop.html" class="btn btn-gold-kael mt-3">${tr('العودة للمتجر', 'Back to Shop')}</a></div>`;
             return;
         }
 
@@ -1362,9 +1405,14 @@
             loadSingleProductDetail(product.id, product.dbKey);
         }
 
-        document.title = product.name + ' | Kael';
+        const pdCopy = getProductDisplayCopy(product);
+        const trDirAttr = isEnLang() ? ' dir="ltr"' : '';
+        document.title = pdCopy.name + ' | Kael';
         const crumb = document.getElementById('product-breadcrumb-name');
-        if (crumb) crumb.textContent = product.name;
+        if (crumb) {
+            crumb.textContent = pdCopy.name;
+            crumb.setAttribute('dir', 'auto');
+        }
 
         const colorParam = urlParams.get('color');
         const hasExplicitColorParam = colorParam !== null && colorParam !== '' && !isNaN(Number(colorParam)) && Boolean(product.colors[Number(colorParam)]);
@@ -1399,16 +1447,16 @@
             const listToShow = showFiltered ? colorImgs : product.gallery;
             const filterHeader = (showFiltered && product.gallery.length > listToShow.length)
                 ? `<div class="w-100 d-flex justify-content-between align-items-center mb-1 px-1">
-                        <small class="fw-bold" style="color:#103C2B;">صور لون ${escapeHtml(activeColor.name)} (${listToShow.length})</small>
-                        <button type="button" id="pd-show-all-imgs" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11.5px;border-radius:999px;">عرض كل الصور (${product.gallery.length})</button>
+                        <small class="fw-bold" style="color:#103C2B;">${tr(`صور لون ${activeColor.name} (${listToShow.length})`, `${trVariant(activeColor.name)} Photos (${listToShow.length})`)}</small>
+                        <button type="button" id="pd-show-all-imgs" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:11.5px;border-radius:999px;">${tr(`عرض كل الصور (${product.gallery.length})`, `Show All (${product.gallery.length})`)}</button>
                    </div>`
                 : '';
             return filterHeader + listToShow.map((g, i) => {
                 const matchedColorIdx = showFiltered ? selColorIdx : product.colors.findIndex(c => getColorGalleryImages(c).includes(g));
-                const matchedColorName = matchedColorIdx >= 0 ? product.colors[matchedColorIdx].name : '';
+                const matchedColorName = matchedColorIdx >= 0 ? trVariant(product.colors[matchedColorIdx].name) : '';
                 return `
                 <div class="text-center">
-                    <img src="${escapeHtml(g)}" data-thumb-src="${escapeHtml(g)}" data-thumb-idx="${i}" data-color-match="${matchedColorIdx}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${g === activeMainSrc ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="${escapeHtml(matchedColorName || ('صورة ' + (i + 1)))}">
+                    <img src="${escapeHtml(g)}" data-thumb-src="${escapeHtml(g)}" data-thumb-idx="${i}" data-color-match="${matchedColorIdx}" class="kael-pd-thumb border rounded-3 p-1 bg-white ${g === activeMainSrc ? 'border-warning' : ''}" style="width:72px;height:72px;object-fit:contain;cursor:pointer;" alt="${escapeHtml(matchedColorName || (tr('صورة ', 'Photo ') + (i + 1)))}">
                     ${matchedColorName ? `<div style="font-size:11px;font-weight:700;color:#103C2B;margin-top:3px;">${escapeHtml(matchedColorName)}</div>` : ''}
                 </div>`;
             }).join('');
@@ -1421,22 +1469,22 @@
             ' (' + formatPrice(v.price) + ')'
         );
         const savings = product.compareAtPrice > currentState.price ? (product.compareAtPrice - currentState.price) : 0;
-        const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || 'هدايا Kael';
+        const catLabel = product.categories.map(getCategoryLabel).find(Boolean) || tr('هدايا Kael', 'Kael Gifts');
         const isFav = window.KaelWishlist && window.KaelWishlist.has(product.id);
 
         const showStockCount = product.showStockCount === true;
         const colorsSelectorHtml = product.colors.length ? `
             <div class="kael-variant-block">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="fw-bold small text-dark">اللون المختار: <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? currentState.activeColor.name : '')}</strong> <small id="pd-selected-color-qty" class="${currentState.activeColor && currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeColor ? (currentState.activeColor.inStock !== false ? (showStockCount ? `(متبقي: ${currentState.activeColor.stockQty})` : '(متوفر)') : '(غير متوفر)') : ''}</small></span>
-                    <small class="text-muted">${product.colors.filter(c => c.inStock !== false).length} من ${product.colors.length} ألوان متوفرة</small>
+                    <span class="fw-bold small text-dark">${tr('اللون المختار:', 'Selected Color:')} <strong id="pd-selected-color-name" style="color:#103C2B;">${escapeHtml(currentState.activeColor ? trVariant(currentState.activeColor.name) : '')}</strong> <small id="pd-selected-color-qty" class="${currentState.activeColor && currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeColor ? (currentState.activeColor.inStock !== false ? (showStockCount ? tr(`(متبقي: ${currentState.activeColor.stockQty})`, `(${currentState.activeColor.stockQty} left)`) : tr('(متوفر)', '(In Stock)')) : tr('(غير متوفر)', '(Out of Stock)')) : ''}</small></span>
+                    <small class="text-muted">${tr(`${product.colors.filter(c => c.inStock !== false).length} من ${product.colors.length} ألوان متوفرة`, `${product.colors.filter(c => c.inStock !== false).length} of ${product.colors.length} colors available`)}</small>
                 </div>
                 <div class="kael-pd-swatches">
                     ${product.colors.map((c, idx) => `
                         <button type="button"
                             class="kael-pd-swatch-btn ${idx === selColorIdx ? 'active' : ''} ${c.inStock === false ? 'sold-out' : ''}"
                             data-color-idx="${idx}"
-                            title="${escapeHtml(c.name)}${c.inStock === false ? ' — غير متوفر' : (showStockCount ? ` (متبقي: ${c.stockQty})` : '')}"
+                            title="${escapeHtml(trVariant(c.name))}${c.inStock === false ? tr(' — غير متوفر', ' — Out of Stock') : (showStockCount ? tr(` (متبقي: ${c.stockQty})`, ` (${c.stockQty} left)`) : '')}"
                             style="background:${escapeHtml(c.hex || '#103C2B')};"></button>
                     `).join('')}
                 </div>
@@ -1445,16 +1493,16 @@
         const sizesSelectorHtml = product.sizes.length ? `
             <div class="kael-variant-block">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="fw-bold small text-dark">المقاس المختار: <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? currentState.activeSize.name : '')}</strong> <small id="pd-selected-size-qty" class="${currentState.activeSize && currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeSize ? (currentState.activeSize.inStock !== false ? (showStockCount ? `(متبقي: ${currentState.activeSize.stockQty})` : '(متوفر)') : '(غير متوفر)') : ''}</small></span>
-                    <small class="text-muted">${product.sizes.filter(s => s.inStock !== false).length} من ${product.sizes.length} مقاسات متوفرة</small>
+                    <span class="fw-bold small text-dark">${tr('المقاس المختار:', 'Selected Size:')} <strong id="pd-selected-size-name" style="color:#103C2B;">${escapeHtml(currentState.activeSize ? trVariant(currentState.activeSize.name) : '')}</strong> <small id="pd-selected-size-qty" class="${currentState.activeSize && currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold">${currentState.activeSize ? (currentState.activeSize.inStock !== false ? (showStockCount ? tr(`(متبقي: ${currentState.activeSize.stockQty})`, `(${currentState.activeSize.stockQty} left)`) : tr('(متوفر)', '(In Stock)')) : tr('(غير متوفر)', '(Out of Stock)')) : ''}</small></span>
+                    <small class="text-muted">${tr(`${product.sizes.filter(s => s.inStock !== false).length} من ${product.sizes.length} مقاسات متوفرة`, `${product.sizes.filter(s => s.inStock !== false).length} of ${product.sizes.length} sizes available`)}</small>
                 </div>
                 <div class="kael-pd-sizes">
                     ${product.sizes.map((s, idx) => `
                         <button type="button"
                             class="kael-pd-size-btn ${idx === selSizeIdx ? 'active' : ''} ${s.inStock === false ? 'sold-out' : ''}"
                             data-size-idx="${idx}"
-                            ${s.inStock === false ? 'disabled title="غير متوفر"' : (showStockCount ? `title="متبقي: ${s.stockQty}"` : 'title="متوفر"')}>
-                            ${escapeHtml(s.name)}${s.price > 0 ? ` <small class="opacity-75">(${formatPrice(s.price)})</small>` : ''}
+                            ${s.inStock === false ? `disabled title="${tr('غير متوفر', 'Out of Stock')}"` : (showStockCount ? `title="${tr(`متبقي: ${s.stockQty}`, `${s.stockQty} left`)}"` : `title="${tr('متوفر', 'In Stock')}"`)}>
+                            ${escapeHtml(trVariant(s.name))}${s.price > 0 ? ` <small class="opacity-75">(${formatPrice(s.price)})</small>` : ''}
                         </button>
                     `).join('')}
                 </div>
@@ -1464,63 +1512,63 @@
         const giftCardDetailBoxHtml = isGcProd ? `
             <div id="pd-giftcard-box" class="mb-4 p-3 rounded-4 border" style="background:#FAF8F4; border-color:rgba(197,160,89,0.5) !important;">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <span class="fw-bold" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> طريقة استلام وإرسال بطاقة الهدايا:</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle">تسليم بالإيميل — شحن مجاني 0 ج.م</span>
+                    <span class="fw-bold" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> ${tr('طريقة استلام وإرسال بطاقة الهدايا:', 'Gift Card Delivery Method:')}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">${tr('تسليم بالإيميل — شحن مجاني 0 ج.م', 'Email Delivery — Free Shipping 0 EGP')}</span>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
                         <label class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-white h-100" style="cursor:pointer;">
                             <input type="radio" name="pd-gc-mode" value="self" checked>
-                            <span class="small fw-bold" style="color:#103C2B;">استلام الكود على بريدي</span>
+                            <span class="small fw-bold" style="color:#103C2B;">${tr('استلام الكود على بريدي', 'Send code to my email')}</span>
                         </label>
                     </div>
                     <div class="col-6">
                         <label class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-white h-100" style="cursor:pointer;">
                             <input type="radio" name="pd-gc-mode" value="gift">
-                            <span class="small fw-bold" style="color:#103C2B;">إهداء مباشر لشخص آخر 🎁</span>
+                            <span class="small fw-bold" style="color:#103C2B;">${tr('إهداء مباشر لشخص آخر 🎁', 'Send directly as a gift 🎁')}</span>
                         </label>
                     </div>
                 </div>
                 <div id="pd-gc-self-fields">
-                    <label class="form-label small fw-bold mb-1">البريد الإلكتروني لاستلام كود الكارت</label>
-                    <input type="email" id="pd-gc-buyer-email" class="form-control form-control-sm text-end" dir="ltr" placeholder="example@mail.com">
-                    <small class="text-muted d-block mt-1" style="font-size:11.5px;">يصل الكود إلى بريدك لتستخدمه أو ترسله لمن تحب بنفسك لاحقاً.</small>
+                    <label class="form-label small fw-bold mb-1">${tr('البريد الإلكتروني لاستلام كود الكارت', 'Email to receive card code')}</label>
+                    <input type="email" id="pd-gc-buyer-email" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'}" dir="ltr" placeholder="example@mail.com">
+                    <small class="text-muted d-block mt-1" style="font-size:11.5px;">${tr('يصل الكود إلى بريدك لتستخدمه أو ترسله لمن تحب بنفسك لاحقاً.', 'The code arrives in your inbox to use yourself or share with someone special later.')}</small>
                 </div>
                 <div id="pd-gc-gift-fields" class="d-none">
                     <div class="row g-2 mb-2">
                         <div class="col-sm-6">
-                            <label class="form-label small fw-bold mb-1">اسم المُهدى إليه *</label>
-                            <input type="text" id="pd-gc-rec-name" class="form-control form-control-sm" placeholder="مثال: أحمد محمد">
+                            <label class="form-label small fw-bold mb-1">${tr('اسم المُهدى إليه *', 'Recipient Name *')}</label>
+                            <input type="text" id="pd-gc-rec-name" class="form-control form-control-sm" placeholder="${tr('مثال: أحمد محمد', 'e.g. Ahmed Mohamed')}">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-bold mb-1">بريد المُهدى إليه *</label>
-                            <input type="email" id="pd-gc-rec-email" class="form-control form-control-sm text-end" dir="ltr" placeholder="friend@mail.com">
+                            <label class="form-label small fw-bold mb-1">${tr('بريد المُهدى إليه *', 'Recipient Email *')}</label>
+                            <input type="email" id="pd-gc-rec-email" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'}" dir="ltr" placeholder="friend@mail.com">
                         </div>
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-sm-6">
-                            <label class="form-label small fw-bold mb-1">اسم المرسل (اختياري)</label>
-                            <input type="text" id="pd-gc-sender-name" class="form-control form-control-sm" placeholder="اسمك الظاهر في الهدية">
+                            <label class="form-label small fw-bold mb-1">${tr('اسم المرسل (اختياري)', 'Sender Name (Optional)')}</label>
+                            <input type="text" id="pd-gc-sender-name" class="form-control form-control-sm" placeholder="${tr('اسمك الظاهر في الهدية', 'Your name shown on the gift')}">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-bold mb-1">بريدك للتأكيد (اختياري)</label>
-                            <input type="email" id="pd-gc-gift-buyer-email" class="form-control form-control-sm text-end" dir="ltr" placeholder="your@mail.com">
+                            <label class="form-label small fw-bold mb-1">${tr('بريدك للتأكيد (اختياري)', 'Your Email for Confirmation (Optional)')}</label>
+                            <input type="email" id="pd-gc-gift-buyer-email" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'}" dir="ltr" placeholder="your@mail.com">
                         </div>
                     </div>
                     <div>
-                        <label class="form-label small fw-bold mb-1">رسالة إهداء خاصة (اختياري)</label>
-                        <textarea id="pd-gc-message" class="form-control form-control-sm" rows="2" placeholder="كل سنة وأنت بخير..."></textarea>
+                        <label class="form-label small fw-bold mb-1">${tr('رسالة إهداء خاصة (اختياري)', 'Personal Gift Message (Optional)')}</label>
+                        <textarea id="pd-gc-message" class="form-control form-control-sm" rows="2" placeholder="${tr('كل سنة وأنت بخير...', 'Wishing you the very best...')}"></textarea>
                     </div>
                 </div>
-                <small class="text-muted d-block mt-2" style="font-size:12px;"><i class="fab fa-whatsapp text-success ms-1"></i> بعد إتمام الطلب يتم تأكيد الدفع عبر واتساب لإرسال الكود مباشرة على البريد المحدد.</small>
+                <small class="text-muted d-block mt-2" style="font-size:12px;"><i class="fab fa-whatsapp text-success ms-1"></i> ${tr('بعد إتمام الطلب يتم تأكيد الدفع عبر واتساب لإرسال الكود مباشرة على البريد المحدد.', 'After checkout, confirm payment on WhatsApp to send the digital gift card immediately to the chosen email.')}</small>
             </div>` : '';
 
         wrap.innerHTML = `
-            <div class="row g-4 align-items-start">
+            <div class="row g-4 align-items-start"${trDirAttr}>
                 <div class="col-lg-6">
                     <div class="bg-white border rounded-4 p-4 text-center shadow-sm position-relative" style="border-color:#eae5d9 !important;">
-                        <span id="kael-pd-discount-badge" class="kael-badge kael-badge-sale position-absolute ${currentState.discountPct > 0 ? '' : 'd-none'}" style="top:16px;left:16px;font-size:13px;padding:6px 14px;">خصم ${currentState.discountPct}%</span>
-                        <img id="kael-pd-main-img" src="${escapeHtml(currentState.image)}" alt="${escapeHtml(product.name)}" class="img-fluid" style="max-height:420px; object-fit:contain;">
+                        <span id="kael-pd-discount-badge" class="kael-badge kael-badge-sale position-absolute ${currentState.discountPct > 0 ? '' : 'd-none'}" style="top:16px;left:16px;font-size:13px;padding:6px 14px;">${tr(`خصم ${currentState.discountPct}%`, `${currentState.discountPct}% OFF`)}</span>
+                        <img id="kael-pd-main-img" src="${escapeHtml(currentState.image)}" alt="${escapeHtml(pdCopy.name)}" class="img-fluid" style="max-height:420px; object-fit:contain;">
                     </div>
                     ${product.gallery.length > 1 ? `
                     <div class="d-flex gap-2 mt-3 flex-wrap justify-content-center" id="kael-pd-thumbs-wrap">
@@ -1529,27 +1577,27 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="mb-2"><span class="badge" style="background:var(--kael-cream,#F9F6F0);color:var(--kael-green-dark,#103C2B);border:1px solid var(--kael-gold,#C5A059);">${escapeHtml(catLabel)}</span></div>
-                    <h1 class="fw-bold mb-3" style="color:#103C2B; font-size:1.9rem;">${escapeHtml(product.name)}</h1>
+                    <h1 class="fw-bold mb-3" style="color:#103C2B; font-size:1.9rem;" dir="auto">${escapeHtml(pdCopy.name)}</h1>
 
                     <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
                         <span id="kael-pd-price" style="font-size:1.85rem;font-weight:900;color:#C5A059;">${formatPrice(currentState.price)}</span>
                         ${product.compareAtPrice > currentState.price ? `<span id="kael-pd-old-price" style="font-size:1.15rem;color:#999;text-decoration:line-through;">${formatPrice(product.compareAtPrice)}</span>` : '<span id="kael-pd-old-price" class="d-none"></span>'}
-                        <span id="kael-pd-savings" class="badge bg-danger ${savings > 0 ? '' : 'd-none'}">وفر ${formatPrice(savings)}</span>
+                        <span id="kael-pd-savings" class="badge bg-danger ${savings > 0 ? '' : 'd-none'}">${tr('وفر ', 'Save ') + formatPrice(savings)}</span>
                     </div>
 
                     <div class="mb-3">
                         <span id="kael-pd-stock-status">
                             ${currentState.inStock
-                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${(showStockCount && currentState.maxQty !== null) ? ` (متبقي ${currentState.maxQty} قطعة)` : ''}</span>`
-                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`}
+                                ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> ${tr('متوفر في المخزون', 'In Stock')}${(showStockCount && currentState.maxQty !== null) ? tr(` (متبقي ${currentState.maxQty} قطعة)`, ` (${currentState.maxQty} left)`) : ''}</span>`
+                                : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> ${tr('غير متوفر حالياً لهذا الخيار', 'Currently out of stock for this option')}</span>`}
                         </span>
-                        ${product.sku ? `<span class="text-muted me-3" style="font-size:13px;">كود المنتج: ${escapeHtml(product.sku)}</span>` : ''}
+                        ${product.sku ? `<span class="text-muted ${isEnLang() ? 'ms-3' : 'me-3'}" style="font-size:13px;">${tr('كود المنتج:', 'SKU:')} ${escapeHtml(product.sku)}</span>` : ''}
                     </div>
 
                     ${colorsSelectorHtml}
                     ${sizesSelectorHtml}
 
-                    <p class="text-muted mb-4" style="line-height:1.9; font-size:15.5px; white-space:pre-line;">${escapeHtml(product.description || product.excerpt || 'هدية فاخرة مختارة بعناية من متجر Kael.')}</p>
+                    <p class="text-muted mb-4" style="line-height:1.9; font-size:15.5px; white-space:pre-line;" dir="auto">${escapeHtml(pdCopy.description || pdCopy.excerpt || tr('هدية فاخرة مختارة بعناية من متجر Kael.', 'Carefully curated luxury gift from Kael Store.'))}</p>
 
                     ${giftCardDetailBoxHtml}
 
@@ -1560,24 +1608,24 @@
                             <button type="button" id="pd-qty-plus">+</button>
                         </div>
                         <button type="button" id="pd-add-cart" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#103C2B,#1b5e43);border-radius:30px;" ${!currentState.inStock ? 'disabled' : ''}>
-                            <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}
+                            <i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? tr('أضف للسلة', 'Add to Cart') : tr('غير متوفر حالياً', 'Out of Stock')}
                         </button>
                         <button type="button" id="pd-buy-now" class="btn px-4 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;" ${!currentState.inStock ? 'disabled' : ''}>
-                            <i class="fas fa-bolt ms-1"></i> اشترِ الآن
+                            <i class="fas fa-bolt ms-1"></i> ${tr('اشترِ الآن', 'Buy Now')}
                         </button>
-                        <button type="button" id="pd-wishlist" class="btn btn-outline-secondary rounded-circle" style="width:42px;height:42px;" title="أضف للمفضلة">
+                        <button type="button" id="pd-wishlist" class="btn btn-outline-secondary rounded-circle" style="width:42px;height:42px;" title="${tr('أضف للمفضلة', 'Add to Wishlist')}">
                             <i class="${isFav ? 'fas fa-heart text-warning' : 'far fa-heart'}"></i>
                         </button>
                     </div>
 
                     <a id="pd-wa-link" href="${makeWaHref(currentState)}" target="_blank" rel="noopener noreferrer" class="btn btn-success w-100 py-2 fw-bold mb-4" style="border-radius:30px;">
-                        <i class="fab fa-whatsapp ms-1"></i> اطلب مباشرة عبر واتساب
+                        <i class="fab fa-whatsapp ms-1"></i> ${tr('اطلب مباشرة عبر واتساب', 'Order via WhatsApp')}
                     </a>
 
                     <div class="row g-2 text-center">
-                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas fa-shield-alt text-warning d-block mb-1"></i>دفع آمن 100%</div></div>
-                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas ${isGcProd ? 'fa-envelope-open-text' : 'fa-shipping-fast'} text-warning d-block mb-1"></i>${isGcProd ? 'تسليم بالإيميل — شحن مجاني' : 'شحن سريع لكل مصر'}</div></div>
-                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas fa-gift text-warning d-block mb-1"></i>${isGcProd ? 'صالح لجميع المنتجات' : 'تغليف هدايا فاخر'}</div></div>
+                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas fa-shield-alt text-warning d-block mb-1"></i>${tr('دفع آمن 100%', '100% Secure Payment')}</div></div>
+                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas ${isGcProd ? 'fa-envelope-open-text' : 'fa-shipping-fast'} text-warning d-block mb-1"></i>${isGcProd ? tr('تسليم بالإيميل — شحن مجاني', 'Email Delivery — Free Shipping') : tr('شحن سريع لكل مصر', 'Fast Egypt-wide Shipping')}</div></div>
+                        <div class="col-4"><div class="p-2 rounded border bg-light" style="font-size:12px;"><i class="fas fa-gift text-warning d-block mb-1"></i>${isGcProd ? tr('صالح لجميع المنتجات', 'Valid on All Products') : tr('تغليف هدايا فاخر', 'Luxury Gift Wrapping')}</div></div>
                     </div>
                 </div>
             </div>`;
@@ -1599,22 +1647,22 @@
             }
 
             const colorLabel = document.getElementById('pd-selected-color-name');
-            if (colorLabel && currentState.activeColor) colorLabel.textContent = currentState.activeColor.name;
+            if (colorLabel && currentState.activeColor) colorLabel.textContent = trVariant(currentState.activeColor.name);
             const colorQtyEl = document.getElementById('pd-selected-color-qty');
             if (colorQtyEl && currentState.activeColor) {
                 colorQtyEl.textContent = currentState.activeColor.inStock !== false
-                    ? (showStockCount ? `(متبقي: ${currentState.activeColor.stockQty})` : '(متوفر)')
-                    : '(غير متوفر)';
+                    ? (showStockCount ? tr(`(متبقي: ${currentState.activeColor.stockQty})`, `(${currentState.activeColor.stockQty} left)`) : tr('(متوفر)', '(In Stock)'))
+                    : tr('(غير متوفر)', '(Out of Stock)');
                 colorQtyEl.className = `${currentState.activeColor.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
             }
 
             const sizeLabel = document.getElementById('pd-selected-size-name');
-            if (sizeLabel && currentState.activeSize) sizeLabel.textContent = currentState.activeSize.name;
+            if (sizeLabel && currentState.activeSize) sizeLabel.textContent = trVariant(currentState.activeSize.name);
             const sizeQtyEl = document.getElementById('pd-selected-size-qty');
             if (sizeQtyEl && currentState.activeSize) {
                 sizeQtyEl.textContent = currentState.activeSize.inStock !== false
-                    ? (showStockCount ? `(متبقي: ${currentState.activeSize.stockQty})` : '(متوفر)')
-                    : '(غير متوفر)';
+                    ? (showStockCount ? tr(`(متبقي: ${currentState.activeSize.stockQty})`, `(${currentState.activeSize.stockQty} left)`) : tr('(متوفر)', '(In Stock)'))
+                    : tr('(غير متوفر)', '(Out of Stock)');
                 sizeQtyEl.className = `${currentState.activeSize.inStock !== false ? 'text-success' : 'text-danger'} fw-bold`;
             }
 
@@ -1637,26 +1685,26 @@
                 oldPriceEl.classList.toggle('d-none', nextSav <= 0);
             }
             if (saveEl) {
-                saveEl.textContent = 'وفر ' + formatPrice(nextSav);
+                saveEl.textContent = tr('وفر ', 'Save ') + formatPrice(nextSav);
                 saveEl.classList.toggle('d-none', nextSav <= 0);
             }
             if (badgeEl) {
-                badgeEl.textContent = 'خصم ' + currentState.discountPct + '%';
+                badgeEl.textContent = tr(`خصم ${currentState.discountPct}%`, `${currentState.discountPct}% OFF`);
                 badgeEl.classList.toggle('d-none', currentState.discountPct <= 0);
             }
 
             const stockEl = document.getElementById('kael-pd-stock-status');
             if (stockEl) {
                 stockEl.innerHTML = currentState.inStock
-                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> متوفر في المخزون${(showStockCount && currentState.maxQty !== null) ? ` (متبقي ${currentState.maxQty} قطعة)` : ''}</span>`
-                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> غير متوفر حالياً لهذا الخيار</span>`;
+                    ? `<span class="text-success fw-bold"><i class="fas fa-check-circle ms-1"></i> ${tr('متوفر في المخزون', 'In Stock')}${(showStockCount && currentState.maxQty !== null) ? tr(` (متبقي ${currentState.maxQty} قطعة)`, ` (${currentState.maxQty} left)`) : ''}</span>`
+                    : `<span class="text-danger fw-bold"><i class="fas fa-times-circle ms-1"></i> ${tr('غير متوفر حالياً لهذا الخيار', 'Currently out of stock for this option')}</span>`;
             }
 
             const addEl = document.getElementById('pd-add-cart');
             const buyEl = document.getElementById('pd-buy-now');
             if (addEl) {
                 addEl.disabled = !currentState.inStock;
-                addEl.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? 'أضف للسلة' : 'غير متوفر حالياً'}`;
+                addEl.innerHTML = `<i class="fas fa-cart-plus ms-1"></i> ${currentState.inStock ? tr('أضف للسلة', 'Add to Cart') : tr('غير متوفر حالياً', 'Out of Stock')}`;
             }
             if (buyEl) buyEl.disabled = !currentState.inStock;
 
@@ -1720,18 +1768,18 @@
                 const senderName = ((document.getElementById('pd-gc-sender-name') || {}).value || '').trim();
                 const giftMessage = ((document.getElementById('pd-gc-message') || {}).value || '').trim();
                 if (strictCheck && recEmail && !isValidEmailStr(recEmail)) {
-                    showToast('يرجى إدخال بريد إلكتروني صحيح للمُهدى إليه', 'warning');
+                    showToast(tr('يرجى إدخال بريد إلكتروني صحيح للمُهدى إليه', 'Please enter a valid recipient email address'), 'warning');
                     return false;
                 }
                 if (strictCheck && buyerEmail && !isValidEmailStr(buyerEmail)) {
-                    showToast('يرجى إدخال بريدك الإلكتروني بشكل صحيح', 'warning');
+                    showToast(tr('يرجى إدخال بريدك الإلكتروني بشكل صحيح', 'Please enter a valid email address'), 'warning');
                     return false;
                 }
                 return { mode: 'gift', buyerEmail, recipientName: recName, recipientEmail: recEmail, senderName, giftMessage };
             }
             const buyerEmail = ((document.getElementById('pd-gc-buyer-email') || {}).value || '').trim();
             if (strictCheck && buyerEmail && !isValidEmailStr(buyerEmail)) {
-                showToast('يرجى إدخال بريد إلكتروني صحيح لاستلام الكود', 'warning');
+                showToast(tr('يرجى إدخال بريد إلكتروني صحيح لاستلام الكود', 'Please enter a valid email to receive the code'), 'warning');
                 return false;
             }
             return { mode: 'self', buyerEmail, recipientName: '', recipientEmail: '', senderName: '', giftMessage: '' };
@@ -2060,33 +2108,33 @@
         const cfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
         let shippingRow = '';
         if (pricing.isGiftCardOnly) {
-            shippingRow = `<div class="d-flex justify-content-between mb-2"><span>الشحن (تسليم إلكتروني - Gift Card):</span><span class="fw-bold text-success">بدون مصاريف شحن (0 ج.م) 🎁</span></div>`;
+            shippingRow = `<div class="d-flex justify-content-between mb-2"><span>${tr('الشحن (تسليم إلكتروني - Gift Card):', 'Shipping (Email Delivery - Gift Card):')}</span><span class="fw-bold text-success">${tr('بدون مصاريف شحن (0 ج.م) 🎁', 'Free Shipping (0 EGP) 🎁')}</span></div>`;
         } else if (pricing.shippingEnabled) {
             let shipValHtml = '';
             if (!pricing.matchedGov) {
-                shipValHtml = '<span class="text-muted small">اختر المحافظة بالأسفل</span>';
+                shipValHtml = `<span class="text-muted small">${tr('اختر المحافظة بالأسفل', 'Select governorate below')}</span>`;
             } else if (pricing.isFreeShipping) {
-                shipValHtml = '<span class="fw-bold text-success">شحن مجاني 🎉</span>';
+                shipValHtml = `<span class="fw-bold text-success">${tr('شحن مجاني 🎉', 'Free Shipping 🎉')}</span>`;
             } else {
                 shipValHtml = `<span class="fw-bold">${formatPrice(pricing.shippingFee)}</span>`;
             }
-            shippingRow = `<div class="d-flex justify-content-between mb-2"><span>الشحن${pricing.matchedGov ? ` (${escapeHtml(pricing.matchedGov.name)})` : ''}:</span>${shipValHtml}</div>`;
+            shippingRow = `<div class="d-flex justify-content-between mb-2"><span>${tr('الشحن', 'Shipping')}${pricing.matchedGov ? ` (${escapeHtml(trCity(pricing.matchedGov.name))})` : ''}:</span>${shipValHtml}</div>`;
             if (cfg.freeShippingThreshold > 0 && !pricing.isFreeShipping && pricing.physicalSubtotal < cfg.freeShippingThreshold) {
                 const remain = cfg.freeShippingThreshold - pricing.physicalSubtotal;
-                shippingRow += `<div class="text-success small mb-2" style="font-size:12px;"><i class="fas fa-truck ms-1"></i> أضف منتجات بقيمة ${formatPrice(remain)} للحصول على شحن مجاني!</div>`;
+                shippingRow += `<div class="text-success small mb-2" style="font-size:12px;"><i class="fas fa-truck ms-1"></i> ${tr(`أضف منتجات بقيمة ${formatPrice(remain)} للحصول على شحن مجاني!`, `Add ${formatPrice(remain)} more for free shipping!`)}</div>`;
             }
         }
         const discountLabel = (pricing.promo && pricing.promo.kind === 'giftcard')
-            ? `خصم كارت الهدايا (${escapeHtml(pricing.promo.code)})`
-            : 'الخصم';
+            ? tr(`خصم كارت الهدايا (${pricing.promo.code})`, `Gift Card Discount (${pricing.promo.code})`)
+            : tr('الخصم', 'Discount');
         return `
-            <div class="d-flex justify-content-between mb-2"><span>المجموع الفرعي:</span><span class="fw-bold">${formatPrice(pricing.subtotal)}</span></div>
-            ${hasPkg && !pricing.isGiftCardOnly ? `<div class="d-flex justify-content-between mb-2"><span>التغليف المخصص:</span><span class="fw-bold">${formatPrice(pricing.pkgPrice)}</span></div>` : ''}
+            <div class="d-flex justify-content-between mb-2"><span>${tr('المجموع الفرعي:', 'Subtotal:')}</span><span class="fw-bold">${formatPrice(pricing.subtotal)}</span></div>
+            ${hasPkg && !pricing.isGiftCardOnly ? `<div class="d-flex justify-content-between mb-2"><span>${tr('التغليف المخصص:', 'Custom Packaging:')}</span><span class="fw-bold">${formatPrice(pricing.pkgPrice)}</span></div>` : ''}
             ${shippingRow}
-            ${pricing.discountAmount > 0 ? `<div class="d-flex justify-content-between mb-2 text-success"><span>${discountLabel}:</span><span class="fw-bold">- ${formatPrice(pricing.discountAmount)}</span></div>` : ''}
-            ${(pricing.promo && pricing.promo.kind === 'giftcard' && pricing.discountAmount > 0) ? `<div class="text-muted mb-2" style="font-size:11.5px;">* يُستخدم الكارت لمرة واحدة بالكامل على المنتجات فقط (لا يشمل مصاريف الشحن ولا يتبقى منه رصيد).</div>` : ''}
+            ${pricing.discountAmount > 0 ? `<div class="d-flex justify-content-between mb-2 text-success"><span>${escapeHtml(discountLabel)}:</span><span class="fw-bold">- ${formatPrice(pricing.discountAmount)}</span></div>` : ''}
+            ${(pricing.promo && pricing.promo.kind === 'giftcard' && pricing.discountAmount > 0) ? `<div class="text-muted mb-2" style="font-size:11.5px;">${tr('* يُستخدم الكارت لمرة واحدة بالكامل على المنتجات فقط (لا يشمل مصاريف الشحن ولا يتبقى منه رصيد).', '* Gift card applies once in full toward products only (excludes shipping; no remaining balance).')}</div>` : ''}
             <hr class="my-2">
-            <div class="d-flex justify-content-between fs-5 fw-bold" style="color:#103C2B;"><span>الإجمالي المستحق:</span><span style="color:#C5A059;">${formatPrice(pricing.total)}</span></div>`;
+            <div class="d-flex justify-content-between fs-5 fw-bold" style="color:#103C2B;"><span>${tr('الإجمالي المستحق:', 'Total Due:')}</span><span style="color:#C5A059;">${formatPrice(pricing.total)}</span></div>`;
     }
 
     function renderCartPage() {
@@ -2131,13 +2179,13 @@
         function buildTransferChannelsHtml() {
             const { instapayPhone, walletPhone } = getTransferChannels();
             return `
-                <div class="d-flex flex-column gap-1 mt-2 text-end">
+                <div class="d-flex flex-column gap-1 mt-2 ${isEnLang() ? 'text-start' : 'text-end'}">
                     <div class="d-flex justify-content-between align-items-center p-2 rounded border bg-light">
-                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-bolt text-warning ms-1"></i> إنستاباي (InstaPay):</span>
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-bolt text-warning ms-1"></i> ${tr('إنستاباي (InstaPay):', 'InstaPay:')}</span>
                         <strong class="fs-6" style="color:#103C2B; user-select:all;" dir="ltr">${escapeHtml(instapayPhone)}</strong>
                     </div>
                     <div class="d-flex justify-content-between align-items-center p-2 rounded border bg-light">
-                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-wallet text-warning ms-1"></i> المحافظ الإلكترونية:</span>
+                        <span class="small fw-bold" style="color:#103C2B;"><i class="fas fa-wallet text-warning ms-1"></i> ${tr('المحافظ الإلكترونية:', 'E-Wallets:')}</span>
                         <strong class="fs-6" style="color:#103C2B; user-select:all;" dir="ltr">${escapeHtml(walletPhone)}</strong>
                     </div>
                 </div>`;
@@ -2147,9 +2195,9 @@
             appEl.innerHTML = `
                 <div class="kael-checkout-card text-center py-5">
                     <i class="fas fa-shopping-bag fa-4x mb-3" style="color:var(--kael-gold,#C5A059);opacity:0.55;"></i>
-                    <h3 class="fw-bold mb-2" style="color:#103C2B;">سلة مشترياتك فارغة حالياً</h3>
-                    <p class="text-muted mb-4">استكشف تشكيلتنا الفاخرة من الهدايا والساعات وأضف ما يعجبك</p>
-                    <a href="shop.html" class="btn px-5 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;">تسوق الآن 🛍️</a>
+                    <h3 class="fw-bold mb-2" style="color:#103C2B;">${tr('سلة مشترياتك فارغة حالياً', 'Your cart is currently empty')}</h3>
+                    <p class="text-muted mb-4">${tr('استكشف تشكيلتنا الفاخرة من الهدايا والساعات وأضف ما يعجبك', 'Explore our luxury collection of gifts and watches and add your favorites')}</p>
+                    <a href="shop.html" class="btn px-5 py-2 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;">${tr('تسوق الآن 🛍️', 'Shop Now 🛍️')}</a>
                 </div>`;
             return;
         }
@@ -2159,81 +2207,82 @@
         const { cart, subtotal, pkgPrice, promo, discountAmount, total, hasGiftCards, isGiftCardOnly, giftCardBlockedNoPhysical } = pricing;
         const shipCfg = state.storeSettings.shippingConfig || normalizeShippingConfig(null);
         const enabledGovs = (shipCfg.governorates || []).filter(g => g && g.enabled !== false);
-        const govOptionsHtml = ['<option value="">اختر المحافظة...</option>']
+        const govOptionsHtml = [`<option value="">${tr('اختر المحافظة...', 'Select governorate...')}</option>`]
             .concat(enabledGovs.map(g => {
                 const sel = (initialCity && initialCity === g.name) ? ' selected' : '';
-                return `<option value="${escapeHtml(g.name)}"${sel}>${escapeHtml(g.name)}</option>`;
+                return `<option value="${escapeHtml(g.name)}"${sel}>${escapeHtml(trCity(g.name))}</option>`;
             }))
             .join('');
 
         const giftDeliveryFormsHtml = hasGiftCards ? `
             <div id="co-giftcard-delivery-box" class="mb-3 p-3 rounded-3 border" style="background:#FAF8F4; border-color:rgba(197,160,89,0.55) !important;">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold small" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> بيانات استلام بطاقات الهدايا بالإيميل *</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:11px;">شحن مجاني</span>
+                    <span class="fw-bold small" style="color:#103C2B;"><i class="fas fa-envelope-open-text text-warning ms-1"></i> ${tr('بيانات استلام بطاقات الهدايا بالإيميل *', 'Gift Card Email Delivery Details *')}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:11px;">${tr('شحن مجاني', 'Free Shipping')}</span>
                 </div>
                 ${cart.map((item, idx) => {
                     if (!item.isGiftCard) return '';
                     const gc = normalizeGiftDeliveryConfig(item.giftConfig);
+                    const gcDisp = getProductDisplayCopy(item);
                     return `
                     <div class="p-2 mb-2 rounded bg-white border" data-gc-card-idx="${idx}">
-                        <div class="fw-bold small mb-2" style="color:#103C2B;">🎁 ${escapeHtml(item.name)}${Number(item.qty || 1) > 1 ? ` (×${Number(item.qty)})` : ''}</div>
+                        <div class="fw-bold small mb-2" style="color:#103C2B;">🎁 ${escapeHtml(gcDisp.name)}${Number(item.qty || 1) > 1 ? ` (×${Number(item.qty)})` : ''}</div>
                         <div class="d-flex gap-2 mb-2">
                             <label class="flex-fill d-flex align-items-center gap-1 p-2 rounded border bg-light small fw-bold" style="cursor:pointer;">
                                 <input type="radio" name="co-gc-mode-${idx}" class="co-gc-mode-radio" data-gc-idx="${idx}" value="self" ${gc.mode !== 'gift' ? 'checked' : ''}>
-                                <span>استلام الكود على بريدي</span>
+                                <span>${tr('استلام الكود على بريدي', 'Send code to my email')}</span>
                             </label>
                             <label class="flex-fill d-flex align-items-center gap-1 p-2 rounded border bg-light small fw-bold" style="cursor:pointer;">
                                 <input type="radio" name="co-gc-mode-${idx}" class="co-gc-mode-radio" data-gc-idx="${idx}" value="gift" ${gc.mode === 'gift' ? 'checked' : ''}>
-                                <span>إهداء مباشر لشخص آخر 🎁</span>
+                                <span>${tr('إهداء مباشر لشخص آخر 🎁', 'Send directly as a gift 🎁')}</span>
                             </label>
                         </div>
                         <div id="co-gc-self-wrap-${idx}" class="${gc.mode === 'gift' ? 'd-none' : ''}">
-                            <label class="form-label small fw-bold mb-1">البريد الإلكتروني لاستلام الكود *</label>
-                            <input type="email" id="co-gc-buyer-email-${idx}" data-gc-idx="${idx}" data-gc-field="buyerEmail" class="form-control form-control-sm text-end co-gc-input" dir="ltr" placeholder="example@mail.com" value="${escapeHtml(gc.buyerEmail)}" ${gc.mode !== 'gift' ? 'required' : ''}>
-                            <small class="text-muted d-block mt-1" style="font-size:11px;">تستلم الكود على بريدك لتتصرف فيه أو ترسله لمن تحب بنفسك لاحقاً.</small>
+                            <label class="form-label small fw-bold mb-1">${tr('البريد الإلكتروني لاستلام الكود *', 'Email to receive code *')}</label>
+                            <input type="email" id="co-gc-buyer-email-${idx}" data-gc-idx="${idx}" data-gc-field="buyerEmail" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'} co-gc-input" dir="ltr" placeholder="example@mail.com" value="${escapeHtml(gc.buyerEmail)}" ${gc.mode !== 'gift' ? 'required' : ''}>
+                            <small class="text-muted d-block mt-1" style="font-size:11px;">${tr('تستلم الكود على بريدك لتتصرف فيه أو ترسله لمن تحب بنفسك لاحقاً.', 'The code arrives in your inbox so you can use or share it later.')}</small>
                         </div>
                         <div id="co-gc-gift-wrap-${idx}" class="${gc.mode === 'gift' ? '' : 'd-none'}">
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold mb-1">اسم المُهدى إليه *</label>
-                                    <input type="text" id="co-gc-rec-name-${idx}" data-gc-idx="${idx}" data-gc-field="recipientName" class="form-control form-control-sm co-gc-input" placeholder="الاسم" value="${escapeHtml(gc.recipientName)}" ${gc.mode === 'gift' ? 'required' : ''}>
+                                    <label class="form-label small fw-bold mb-1">${tr('اسم المُهدى إليه *', 'Recipient Name *')}</label>
+                                    <input type="text" id="co-gc-rec-name-${idx}" data-gc-idx="${idx}" data-gc-field="recipientName" class="form-control form-control-sm co-gc-input" placeholder="${tr('الاسم', 'Name')}" value="${escapeHtml(gc.recipientName)}" ${gc.mode === 'gift' ? 'required' : ''}>
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold mb-1">بريد المُهدى إليه *</label>
-                                    <input type="email" id="co-gc-rec-email-${idx}" data-gc-idx="${idx}" data-gc-field="recipientEmail" class="form-control form-control-sm text-end co-gc-input" dir="ltr" placeholder="friend@mail.com" value="${escapeHtml(gc.recipientEmail)}" ${gc.mode === 'gift' ? 'required' : ''}>
+                                    <label class="form-label small fw-bold mb-1">${tr('بريد المُهدى إليه *', 'Recipient Email *')}</label>
+                                    <input type="email" id="co-gc-rec-email-${idx}" data-gc-idx="${idx}" data-gc-field="recipientEmail" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'} co-gc-input" dir="ltr" placeholder="friend@mail.com" value="${escapeHtml(gc.recipientEmail)}" ${gc.mode === 'gift' ? 'required' : ''}>
                                 </div>
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold mb-1">اسمك (المرسل)</label>
-                                    <input type="text" id="co-gc-sender-name-${idx}" data-gc-idx="${idx}" data-gc-field="senderName" class="form-control form-control-sm co-gc-input" placeholder="اختياري" value="${escapeHtml(gc.senderName)}">
+                                    <label class="form-label small fw-bold mb-1">${tr('اسمك (المرسل)', 'Your Name (Sender)')}</label>
+                                    <input type="text" id="co-gc-sender-name-${idx}" data-gc-idx="${idx}" data-gc-field="senderName" class="form-control form-control-sm co-gc-input" placeholder="${tr('اختياري', 'Optional')}" value="${escapeHtml(gc.senderName)}">
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small fw-bold mb-1">بريدك للمتابعة</label>
-                                    <input type="email" id="co-gc-gift-buyer-${idx}" data-gc-idx="${idx}" data-gc-field="buyerEmail" class="form-control form-control-sm text-end co-gc-input" dir="ltr" placeholder="اختياري" value="${escapeHtml(gc.buyerEmail)}">
+                                    <label class="form-label small fw-bold mb-1">${tr('بريدك للمتابعة', 'Your Email (Tracking)')}</label>
+                                    <input type="email" id="co-gc-gift-buyer-${idx}" data-gc-idx="${idx}" data-gc-field="buyerEmail" class="form-control form-control-sm ${isEnLang() ? '' : 'text-end'} co-gc-input" dir="ltr" placeholder="${tr('اختياري', 'Optional')}" value="${escapeHtml(gc.buyerEmail)}">
                                 </div>
                             </div>
-                            <label class="form-label small fw-bold mb-1">رسالة إهداء (اختياري)</label>
-                            <textarea id="co-gc-msg-${idx}" data-gc-idx="${idx}" data-gc-field="giftMessage" class="form-control form-control-sm co-gc-input" rows="2" placeholder="اكتب كلمة لطيفة لصاحب الهدية...">${escapeHtml(gc.giftMessage)}</textarea>
+                            <label class="form-label small fw-bold mb-1">${tr('رسالة إهداء (اختياري)', 'Gift Message (Optional)')}</label>
+                            <textarea id="co-gc-msg-${idx}" data-gc-idx="${idx}" data-gc-field="giftMessage" class="form-control form-control-sm co-gc-input" rows="2" placeholder="${tr('اكتب كلمة لطيفة لصاحب الهدية...', 'Write a thoughtful note for your recipient...')}">${escapeHtml(gc.giftMessage)}</textarea>
                         </div>
                     </div>`;
                 }).join('')}
             </div>` : '';
 
         appEl.innerHTML = `
-            <div class="row g-4" dir="rtl">
+            <div class="row g-4" dir="${isEnLang() ? 'ltr' : 'rtl'}">
                 <!-- Cart Items & Promo -->
                 <div class="col-lg-7">
                     <div class="kael-checkout-card mb-4">
-                        <h4 class="fw-bold mb-3" style="color:#103C2B;"><i class="fas fa-shopping-basket ms-2" style="color:#C5A059;"></i> المنتجات في السلة (${cart.length})</h4>
+                        <h4 class="fw-bold mb-3" style="color:#103C2B;"><i class="fas fa-shopping-basket ms-2" style="color:#C5A059;"></i> ${tr(`المنتجات في السلة (${cart.length})`, `Items in Cart (${cart.length})`)}</h4>
                         <div id="kael-cart-rows"></div>
 
                         ${pkg && !isGiftCardOnly ? `
                         <div class="mt-3 p-3 rounded d-flex justify-content-between align-items-center" style="background:#F9F6F0;border:1px dashed #C5A059;">
                             <div>
-                                <div class="fw-bold" style="color:#103C2B;"><i class="fas fa-gift ms-1" style="color:#C5A059;"></i> تغليف مخصص (${escapeHtml(pkg.code)}): ${escapeHtml(pkg.boxName)}</div>
-                                <small class="text-muted">الإضافات: ${escapeHtml(pkg.addons || 'بدون')}</small>
+                                <div class="fw-bold" style="color:#103C2B;"><i class="fas fa-gift ms-1" style="color:#C5A059;"></i> ${tr(`تغليف مخصص (${pkg.code}): ${pkg.boxName}`, `Custom Packaging (${pkg.code}): ${pkg.boxName}`)}</div>
+                                <small class="text-muted">${tr('الإضافات:', 'Add-ons:')} ${escapeHtml(pkg.addons || tr('بدون', 'None'))}</small>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="fw-bold" style="color:#C5A059;">${formatPrice(pkgPrice)}</span>
@@ -2242,17 +2291,17 @@
                         </div>` : ''}
 
                         <div class="mt-4 pt-3 border-top">
-                            <label class="form-label fw-bold">هل لديك كود خصم أو Gift Card؟ 🎁</label>
+                            <label class="form-label fw-bold">${tr('هل لديك كود خصم أو Gift Card؟ 🎁', 'Have a promo code or Gift Card? 🎁')}</label>
                             <div class="input-group" style="max-width:400px;">
-                                <input type="text" id="kael-promo-input" class="form-control text-end" placeholder="أدخل كود الخصم أو كارت الهدايا..." value="${promo ? escapeHtml(promo.code) : ''}" dir="ltr">
-                                <button type="button" id="kael-apply-promo" class="btn btn-gold-kael">تطبيق</button>
-                                ${promo ? `<button type="button" id="kael-clear-promo" class="btn btn-outline-secondary" title="إلغاء الكود"><i class="fas fa-times"></i></button>` : ''}
+                                <input type="text" id="kael-promo-input" class="form-control ${isEnLang() ? '' : 'text-end'}" placeholder="${tr('أدخل كود الخصم أو كارت الهدايا...', 'Enter promo or gift card code...')}" value="${promo ? escapeHtml(promo.code) : ''}" dir="ltr">
+                                <button type="button" id="kael-apply-promo" class="btn btn-gold-kael">${tr('تطبيق', 'Apply')}</button>
+                                ${promo ? `<button type="button" id="kael-clear-promo" class="btn btn-outline-secondary" title="${tr('إلغاء الكود', 'Clear Code')}"><i class="fas fa-times"></i></button>` : ''}
                             </div>
                             ${promo && promo.kind === 'giftcard'
                                 ? (giftCardBlockedNoPhysical
-                                    ? `<small class="text-warning fw-bold d-block mt-1">بطاقة الهدايا ${escapeHtml(promo.code)} تُستخدم لشراء المنتجات فقط ولا تُستخدم لشراء بطاقة هدايا أخرى أو الشحن.</small>`
-                                    : `<small class="text-success fw-bold d-block mt-1">تم تطبيق بطاقة هدايا ${escapeHtml(promo.code)} بقيمة ${formatPrice(promo.value)} (مخصوم ${formatPrice(discountAmount)} من المنتجات — يُستهلك الكارت بالكامل ولا يشمل الشحن)</small>`)
-                                : (promo ? `<small class="text-success fw-bold d-block mt-1">تم تطبيق كود ${escapeHtml(promo.code)} (خصم ${formatPrice(discountAmount)})</small>` : '')}
+                                    ? `<small class="text-warning fw-bold d-block mt-1">${tr(`بطاقة الهدايا ${promo.code} تُستخدم لشراء المنتجات فقط ولا تُستخدم لشراء بطاقة هدايا أخرى أو الشحن.`, `Gift card ${promo.code} applies to physical products only, not other gift cards or shipping.`)}</small>`
+                                    : `<small class="text-success fw-bold d-block mt-1">${tr(`تم تطبيق بطاقة هدايا ${promo.code} بقيمة ${formatPrice(promo.value)} (مخصوم ${formatPrice(discountAmount)} من المنتجات — يُستهلك الكارت بالكامل ولا يشمل الشحن)`, `Gift card ${promo.code} (${formatPrice(promo.value)}) applied — ${formatPrice(discountAmount)} deducted from products (single-use, excludes shipping).`)}</small>`)
+                                : (promo ? `<small class="text-success fw-bold d-block mt-1">${tr(`تم تطبيق كود ${promo.code} (خصم ${formatPrice(discountAmount)})`, `Code ${promo.code} applied (-${formatPrice(discountAmount)})`)}</small>` : '')}
                         </div>
                     </div>
                 </div>
@@ -2260,7 +2309,7 @@
                 <!-- Checkout Form & Summary -->
                 <div class="col-lg-5">
                     <div class="kael-checkout-card">
-                        <h4 class="fw-bold mb-3" style="color:#103C2B;"><i class="fas fa-clipboard-check ms-2" style="color:#C5A059;"></i> إتمام الطلب</h4>
+                        <h4 class="fw-bold mb-3" style="color:#103C2B;"><i class="fas fa-clipboard-check ms-2" style="color:#C5A059;"></i> ${tr('إتمام الطلب', 'Checkout')}</h4>
 
                         <div id="co-summary-box" class="p-3 rounded mb-4" style="background:#FAF8F4; border:1px solid #EAE5D9;">
                             ${buildCheckoutSummaryHtml(pricing, Boolean(pkg))}
@@ -2268,12 +2317,12 @@
 
                         <form id="kael-checkout-form">
                             <div class="mb-2">
-                                <label class="form-label fw-bold small">الاسم بالكامل *</label>
-                                <input type="text" id="co-name" class="form-control" placeholder="اكتب اسمك ثلاثي..." required>
+                                <label class="form-label fw-bold small">${tr('الاسم بالكامل *', 'Full Name *')}</label>
+                                <input type="text" id="co-name" class="form-control" placeholder="${tr('اكتب اسمك ثلاثي...', 'Enter your full name...')}" required>
                             </div>
                             <div class="mb-2">
-                                <label class="form-label fw-bold small">رقم الموبايل / واتساب *</label>
-                                <input type="tel" id="co-phone" class="form-control text-end" placeholder="01xxxxxxxxx" dir="ltr" required>
+                                <label class="form-label fw-bold small">${tr('رقم الموبايل / واتساب *', 'Mobile / WhatsApp Number *')}</label>
+                                <input type="tel" id="co-phone" class="form-control ${isEnLang() ? '' : 'text-end'}" placeholder="01xxxxxxxxx" dir="ltr" required>
                             </div>
 
                             ${giftDeliveryFormsHtml}
@@ -2281,60 +2330,60 @@
                             <div id="co-physical-address-fields" class="${isGiftCardOnly ? 'd-none' : ''}">
                                 <div class="row g-2 mb-2">
                                     <div class="col-6">
-                                        <label class="form-label fw-bold small">المحافظة *</label>
+                                        <label class="form-label fw-bold small">${tr('المحافظة *', 'Governorate *')}</label>
                                         <select id="co-city" class="form-select" ${isGiftCardOnly ? '' : 'required'}>${govOptionsHtml}</select>
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label fw-bold small">علامة مميزة</label>
-                                        <input type="text" id="co-landmark" class="form-control" placeholder="بجوار...">
+                                        <label class="form-label fw-bold small">${tr('علامة مميزة', 'Landmark')}</label>
+                                        <input type="text" id="co-landmark" class="form-control" placeholder="${tr('بجوار...', 'Near...')}">
                                     </div>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label fw-bold small">العنوان بالتفصيل *</label>
-                                    <input type="text" id="co-address" class="form-control" placeholder="الشارع، رقم العمارة، الدور..." ${isGiftCardOnly ? '' : 'required'}>
+                                    <label class="form-label fw-bold small">${tr('العنوان بالتفصيل *', 'Detailed Address *')}</label>
+                                    <input type="text" id="co-address" class="form-control" placeholder="${tr('الشارع، رقم العمارة، الدور...', 'Street, building no., floor...')}" ${isGiftCardOnly ? '' : 'required'}>
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-bold small">طريقة الدفع *</label>
+                                <label class="form-label fw-bold small">${tr('طريقة الدفع *', 'Payment Method *')}</label>
                                 ${isGiftCardOnly ? `
                                 <div class="border rounded p-2 bg-light border-warning">
                                     <label class="d-flex align-items-center gap-2 m-0" style="cursor:pointer;">
                                         <input type="radio" name="co-payment" value="instapay" checked>
-                                        <span class="fw-bold">انستاباي / محفظة إلكترونية (وتأكيد الدفع واتساب)</span>
+                                        <span class="fw-bold">${tr('انستاباي / محفظة إلكترونية (وتأكيد الدفع واتساب)', 'InstaPay / E-Wallet (Confirm via WhatsApp)')}</span>
                                     </label>
                                     <div id="co-transfer-box" class="mt-2 p-2 rounded bg-white border border-warning" style="display:block; font-size:13px;">
-                                        حول مبلغ <strong>${formatPrice(total)}</strong> عبر أحد الرقمين التاليين:
+                                        ${tr(`حول مبلغ <strong>${formatPrice(total)}</strong> عبر أحد الرقمين التاليين:`, `Please transfer <strong>${formatPrice(total)}</strong> to one of the following:`)}
                                         ${buildTransferChannelsHtml()}
-                                        <small class="text-muted d-block mt-2"><i class="fab fa-whatsapp text-success ms-1"></i> بعد تأكيد الطلب أرسل صورة التحويل على واتساب لتفعيل وإرسال كارت الهدايا بالبريد الإلكتروني.</small>
+                                        <small class="text-muted d-block mt-2"><i class="fab fa-whatsapp text-success ms-1"></i> ${tr('بعد تأكيد الطلب أرسل صورة التحويل على واتساب لتفعيل وإرسال كارت الهدايا بالبريد الإلكتروني.', 'After submitting your order, send the transfer screenshot on WhatsApp to activate and email your gift card.')}</small>
                                     </div>
                                 </div>` : `
                                 <div class="border rounded p-2 mb-2 bg-light">
                                     <label class="d-flex align-items-center gap-2 m-0" style="cursor:pointer;">
                                         <input type="radio" name="co-payment" value="cash" checked>
-                                        <span class="fw-bold">الدفع عند الاستلام</span>
+                                        <span class="fw-bold">${tr('الدفع عند الاستلام', 'Cash on Delivery')}</span>
                                     </label>
                                 </div>
                                 <div class="border rounded p-2 bg-light">
                                     <label class="d-flex align-items-center gap-2 m-0" style="cursor:pointer;">
                                         <input type="radio" name="co-payment" value="instapay">
-                                        <span class="fw-bold">انستاباي / محفظة إلكترونية</span>
+                                        <span class="fw-bold">${tr('انستاباي / محفظة إلكترونية', 'InstaPay / E-Wallet')}</span>
                                     </label>
                                     <div id="co-transfer-box" class="mt-2 p-2 rounded bg-white border border-warning" style="display:none; font-size:13px;">
-                                        حول المبلغ عبر أحد الرقمين التاليين:
+                                        ${tr('حول المبلغ عبر أحد الرقمين التاليين:', 'Transfer the amount to one of the following numbers:')}
                                         ${buildTransferChannelsHtml()}
-                                        <small class="text-muted d-block mt-2">أرسل صورة التحويل على واتساب بعد تأكيد الطلب.</small>
+                                        <small class="text-muted d-block mt-2">${tr('أرسل صورة التحويل على واتساب بعد تأكيد الطلب.', 'Send the transfer screenshot on WhatsApp after placing your order.')}</small>
                                     </div>
                                 </div>`}
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label fw-bold small">ملاحظات إضافية</label>
-                                <textarea id="co-notes" class="form-control" rows="2" placeholder="${isGiftCardOnly ? 'أي ملاحظات إضافية حول بطاقة الهدايا...' : 'أي تعليمات إضافية للمندوب...'}"></textarea>
+                                <label class="form-label fw-bold small">${tr('ملاحظات إضافية', 'Additional Notes')}</label>
+                                <textarea id="co-notes" class="form-control" rows="2" placeholder="${isGiftCardOnly ? tr('أي ملاحظات إضافية حول بطاقة الهدايا...', 'Any notes regarding your gift card...') : tr('أي تعليمات إضافية للمندوب...', 'Any delivery instructions...')}"></textarea>
                             </div>
 
                             <button type="submit" id="co-submit-btn" class="btn w-100 py-3 fw-bold text-white" style="background:linear-gradient(135deg,#C5A059,#a98341);border-radius:30px;font-size:16px;">
-                                ${isGiftCardOnly ? 'تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬' : 'تأكيد الطلب الآن 🛍️'}
+                                ${isGiftCardOnly ? tr('تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬', 'Place Order & Confirm via WhatsApp 💬') : tr('تأكيد الطلب الآن 🛍️', 'Place Order Now 🛍️')}
                             </button>
                         </form>
                     </div>
@@ -2344,29 +2393,30 @@
         const rowsEl = document.getElementById('kael-cart-rows');
         cart.forEach(item => {
             const lineKey = item.variantKey || item.id;
+            const itemDisp = getProductDisplayCopy(item);
             const r = document.createElement('div');
             r.className = 'kael-cart-table-row';
             const wheelBadge = item.wheelDeal
-                ? `<span class="badge ms-1 px-2 py-1" style="background:linear-gradient(135deg,#C5A059,#d4af61);color:#fff;font-size:0.72rem;border-radius:20px;">🎰 سعر عجلة الحظ</span>`
+                ? `<span class="badge ms-1 px-2 py-1" style="background:linear-gradient(135deg,#C5A059,#d4af61);color:#fff;font-size:0.72rem;border-radius:20px;">${tr('🎰 سعر عجلة الحظ', '🎰 Lucky Wheel Price')}</span>`
                 : '';
             const gcBadge = item.isGiftCard
-                ? `<span class="badge ms-1 px-2 py-1" style="background:#eef7f2;color:#103C2B;border:1px solid #C5A059;font-size:0.72rem;border-radius:20px;">🎁 تسليم إلكتروني بالإيميل — شحن مجاني</span>`
+                ? `<span class="badge ms-1 px-2 py-1" style="background:#eef7f2;color:#103C2B;border:1px solid #C5A059;font-size:0.72rem;border-radius:20px;">${tr('🎁 تسليم إلكتروني بالإيميل — شحن مجاني', '🎁 Email Delivery — Free Shipping')}</span>`
                 : '';
             const gcSummaryNote = item.isGiftCard && item.giftConfig
                 ? `<div class="small text-muted mt-1">${item.giftConfig.mode === 'gift'
-                    ? `إهداء إلى: ${escapeHtml(item.giftConfig.recipientName || '—')} (${escapeHtml(item.giftConfig.recipientEmail || 'أكمل البريد باليسار')})`
-                    : `استلام الكود على بريدي (${escapeHtml(item.giftConfig.buyerEmail || 'أدخل بريدك باليسار')})`}</div>`
+                    ? tr(`إهداء إلى: ${item.giftConfig.recipientName || '—'} (${item.giftConfig.recipientEmail || 'أكمل البريد باليسار'})`, `Gift to: ${item.giftConfig.recipientName || '—'} (${item.giftConfig.recipientEmail || 'complete email in form'})`)
+                    : tr(`استلام الكود على بريدي (${item.giftConfig.buyerEmail || 'أدخل بريدك باليسار'})`, `Send code to my email (${item.giftConfig.buyerEmail || 'enter email in form'})`)}</div>`
                 : '';
             const outBadge = item.outOfStock
-                ? `<span class="badge bg-danger ms-1 px-2 py-1" style="font-size:0.72rem;border-radius:20px;">نفد المخزون — احذفه للمتابعة</span>`
+                ? `<span class="badge bg-danger ms-1 px-2 py-1" style="font-size:0.72rem;border-radius:20px;">${tr('نفد المخزون — احذفه للمتابعة', 'Out of stock — remove to continue')}</span>`
                 : '';
             const wheelOldPriceHtml = (item.wheelDeal && Number(item.wheelOrigPrice) > Number(item.price))
                 ? `<span class="text-muted text-decoration-line-through small ms-2">${formatPrice(item.wheelOrigPrice)}</span>`
                 : '';
             r.innerHTML = `
-                <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(item.name)}">
+                <img src="${escapeHtml(safeImageUrl(item.image, 'assets/img/logo.png'))}" alt="${escapeHtml(itemDisp.name)}">
                 <div class="flex-grow-1" style="min-width:0;">
-                    <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block">${escapeHtml(item.name)}</a>
+                    <a href="product.html?id=${encodeURIComponent(item.id)}" class="fw-bold text-dark text-decoration-none d-block" dir="auto">${escapeHtml(itemDisp.name)}</a>
                     ${gcBadge}${wheelBadge}${outBadge}
                     ${gcSummaryNote}
                     ${formatVariantTagsHtml(item)}
@@ -2377,7 +2427,7 @@
                     <span>${item.qty || 1}</span>
                     <button type="button" class="q-plus">+</button>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-danger q-del" title="حذف"><i class="fas fa-trash-alt"></i></button>`;
+                <button type="button" class="btn btn-sm btn-outline-danger q-del" title="${tr('حذف', 'Remove')}"><i class="fas fa-trash-alt"></i></button>`;
             r.querySelector('.q-minus').addEventListener('click', () => updateCartQty(lineKey, -1));
             r.querySelector('.q-plus').addEventListener('click', () => updateCartQty(lineKey, 1));
             r.querySelector('.q-del').addEventListener('click', () => removeFromCart(lineKey));
@@ -2441,22 +2491,24 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
             const res = await resolveCodeLive(val);
             btn.disabled = false;
-            btn.textContent = 'تطبيق';
+            btn.textContent = tr('تطبيق', 'Apply');
             if (!res.ok) {
                 localStorage.removeItem(PROMO_KEY);
                 const msg = res.reason === 'used'
-                    ? 'تم استخدام بطاقة الهدايا هذه مسبقاً ولا يوجد بها رصيد متبقٍ.'
-                    : (res.reason === 'inactive' ? 'هذا الكود متوقف حالياً.' : 'تأكد من صحة كود الخصم أو بطاقة الهدايا.');
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'كود غير صالح', text: msg });
+                    ? tr('تم استخدام بطاقة الهدايا هذه مسبقاً ولا يوجد بها رصيد متبقٍ.', 'This gift card has already been redeemed and has no remaining balance.')
+                    : (res.reason === 'inactive'
+                        ? tr('هذا الكود متوقف حالياً.', 'This code is currently inactive.')
+                        : tr('تأكد من صحة كود الخصم أو بطاقة الهدايا.', 'Please check your promo or gift card code.'));
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: tr('كود غير صالح', 'Invalid Code'), text: msg });
                 else alert(msg);
             } else if (res.applied.kind === 'giftcard' && pricing.physicalSubtotal + pricing.pkgPrice <= 0) {
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'warning', title: 'كارت الهدايا للمنتجات فقط', text: 'لا يمكن استخدام بطاقة هدايا لشراء بطاقة هدايا أخرى أو لدفع مصاريف الشحن.' });
-                else alert('بطاقة الهدايا تُستخدم لشراء المنتجات فقط.');
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'warning', title: tr('كارت الهدايا للمنتجات فقط', 'Gift Cards for Products Only'), text: tr('لا يمكن استخدام بطاقة هدايا لشراء بطاقة هدايا أخرى أو لدفع مصاريف الشحن.', 'Gift cards cannot be used to buy other gift cards or cover shipping.') });
+                else alert(tr('بطاقة الهدايا تُستخدم لشراء المنتجات فقط.', 'Gift cards are valid for physical products only.'));
             } else {
                 localStorage.setItem(PROMO_KEY, JSON.stringify(res.applied));
                 showToast(res.applied.kind === 'giftcard'
-                    ? `تم تطبيق بطاقة الهدايا بقيمة ${formatPrice(res.applied.value)}`
-                    : `تم تطبيق كود الخصم ${res.applied.code}`);
+                    ? tr(`تم تطبيق بطاقة الهدايا بقيمة ${formatPrice(res.applied.value)}`, `Gift card applied (${formatPrice(res.applied.value)})`)
+                    : tr(`تم تطبيق كود الخصم ${res.applied.code}`, `Promo code ${res.applied.code} applied`));
             }
             renderCartPage();
         });
@@ -2526,11 +2578,11 @@
             const finalCart = verifiedNow.cart;
             const outOfStockItems = finalCart.filter(x => x.outOfStock);
             if (outOfStockItems.length) {
-                const namesTxt = outOfStockItems.map(x => x.name).join('، ');
+                const namesTxt = outOfStockItems.map(x => getProductDisplayCopy(x).name).join(', ');
                 if (typeof Swal !== 'undefined') {
-                    Swal.fire({ icon: 'warning', title: 'عذراً، بعض المنتجات نفدت من المخزون', text: `يرجى حذف (${namesTxt}) من السلة لإتمام الطلب.` });
+                    Swal.fire({ icon: 'warning', title: tr('عذراً، بعض المنتجات نفدت من المخزون', 'Some items are out of stock'), text: tr(`يرجى حذف (${namesTxt}) من السلة لإتمام الطلب.`, `Please remove (${namesTxt}) from your cart to proceed.`) });
                 } else {
-                    alert(`عذراً، المنتجات التالية نفدت من المخزون: ${namesTxt}`);
+                    alert(tr(`عذراً، المنتجات التالية نفدت من المخزون: ${namesTxt}`, `Sorry, these items are out of stock: ${namesTxt}`));
                 }
                 renderCartPage();
                 return;
@@ -2542,6 +2594,7 @@
             for (let i = 0; i < finalCart.length; i++) {
                 const it = finalCart[i];
                 if (!it.isGiftCard) continue;
+                const itDisplayName = getProductDisplayCopy(it).name;
                 const checkedMode = appEl.querySelector(`input[name="co-gc-mode-${i}"]:checked`);
                 const mode = checkedMode && checkedMode.value === 'gift' ? 'gift' : 'self';
                 const buyerEmail = mode === 'gift'
@@ -2553,26 +2606,26 @@
                 const giftMessage = ((document.getElementById(`co-gc-msg-${i}`) || {}).value || '').trim();
 
                 if (mode === 'self' && !isValidEmailStr(buyerEmail)) {
-                    showToast(`يرجى إدخال بريد إلكتروني صحيح لاستلام (${it.name})`, 'warning');
+                    showToast(tr(`يرجى إدخال بريد إلكتروني صحيح لاستلام (${it.name})`, `Please enter a valid email to receive (${itDisplayName})`), 'warning');
                     const el = document.getElementById(`co-gc-buyer-email-${i}`);
                     if (el) el.focus();
                     return;
                 }
                 if (mode === 'gift') {
                     if (!recipientName) {
-                        showToast(`يرجى إدخال اسم المُهدى إليه لـ (${it.name})`, 'warning');
+                        showToast(tr(`يرجى إدخال اسم المُهدى إليه لـ (${it.name})`, `Please enter recipient name for (${itDisplayName})`), 'warning');
                         const el = document.getElementById(`co-gc-rec-name-${i}`);
                         if (el) el.focus();
                         return;
                     }
                     if (!isValidEmailStr(recipientEmail)) {
-                        showToast(`يرجى إدخال بريد إلكتروني صحيح للمُهدى إليه لـ (${it.name})`, 'warning');
+                        showToast(tr(`يرجى إدخال بريد إلكتروني صحيح للمُهدى إليه لـ (${it.name})`, `Please enter a valid recipient email for (${itDisplayName})`), 'warning');
                         const el = document.getElementById(`co-gc-rec-email-${i}`);
                         if (el) el.focus();
                         return;
                     }
                     if (buyerEmail && !isValidEmailStr(buyerEmail)) {
-                        showToast('يرجى إدخال بريدك الإلكتروني للمتابعة بشكل صحيح أو تركه فارغاً', 'warning');
+                        showToast(tr('يرجى إدخال بريدك الإلكتروني للمتابعة بشكل صحيح أو تركه فارغاً', 'Please enter a valid email or leave it blank'), 'warning');
                         const el = document.getElementById(`co-gc-gift-buyer-${i}`);
                         if (el) el.focus();
                         return;
@@ -2590,7 +2643,7 @@
             }
 
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin ms-1"></i> جاري تسجيل الطلب...';
+            submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin ms-1"></i> ${tr('جاري تسجيل الطلب...', 'Submitting order...')}`;
 
             // Re-verify Gift Card live right before saving order
             if (verifiedNow.promo && verifiedNow.promo.kind === 'giftcard') {
@@ -2598,11 +2651,11 @@
                 if (!liveGcRes.ok) {
                     localStorage.removeItem(PROMO_KEY);
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = verifiedNow.isGiftCardOnly ? 'تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬' : 'تأكيد الطلب الآن 🛍️';
+                    submitBtn.innerHTML = verifiedNow.isGiftCardOnly ? tr('تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬', 'Place Order & Confirm via WhatsApp 💬') : tr('تأكيد الطلب الآن 🛍️', 'Place Order Now 🛍️');
                     const errMsg = liveGcRes.reason === 'used'
-                        ? 'تم استخدام بطاقة الهدايا هذه بالفعل.'
-                        : 'تعذر التحقق من صلاحية بطاقة الهدايا، يرجى المحاولة مرة أخرى.';
-                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'بطاقة الهدايا غير صالحة', text: errMsg });
+                        ? tr('تم استخدام بطاقة الهدايا هذه بالفعل.', 'This gift card has already been redeemed.')
+                        : tr('تعذر التحقق من صلاحية بطاقة الهدايا، يرجى المحاولة مرة أخرى.', 'Could not verify gift card validity. Please try again.');
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: tr('بطاقة الهدايا غير صالحة', 'Invalid Gift Card'), text: errMsg });
                     else alert(errMsg);
                     renderCartPage();
                     return;
@@ -2760,22 +2813,25 @@
 
             if (!fbSaved) {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = verifiedNow.isGiftCardOnly ? 'تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬' : 'تأكيد الطلب الآن 🛍️';
+                submitBtn.innerHTML = verifiedNow.isGiftCardOnly ? tr('تأكيد الطلب والمتابعة لتأكيد الدفع واتساب 💬', 'Place Order & Confirm via WhatsApp 💬') : tr('تأكيد الطلب الآن 🛍️', 'Place Order Now 🛍️');
                 const errHint = fbErrorDetail ? `<br><small class="text-muted" dir="ltr">(${escapeHtml(fbErrorDetail)})</small>` : '';
                 if (typeof Swal !== 'undefined') {
                     Swal.fire({
                         icon: 'error',
-                        title: 'تعذر تسجيل الطلب في لوحة المتجر',
-                        html: `لم يتم حفظ الطلب في قاعدة البيانات، تحقق من الاتصال أو قواعد Firebase وحاول مرة أخرى، أو أرسل طلبك عبر واتساب (سلتك ما زالت محفوظة).${errHint}`,
+                        title: tr('تعذر تسجيل الطلب في لوحة المتجر', 'Could not save order to store'),
+                        html: tr(
+                            `لم يتم حفظ الطلب في قاعدة البيانات، تحقق من الاتصال أو قواعد Firebase وحاول مرة أخرى، أو أرسل طلبك عبر واتساب (سلتك ما زالت محفوظة).${errHint}`,
+                            `Your order could not be saved to the database. Please check your connection and try again, or send your order on WhatsApp (your cart is preserved).${errHint}`
+                        ),
                         showCancelButton: true,
-                        confirmButtonText: 'إرسال عبر واتساب',
-                        cancelButtonText: 'حاول مرة أخرى',
+                        confirmButtonText: tr('إرسال عبر واتساب', 'Send via WhatsApp'),
+                        cancelButtonText: tr('حاول مرة أخرى', 'Try Again'),
                         confirmButtonColor: '#25D366'
                     }).then(r => {
                         if (r.isConfirmed) window.open(`https://wa.me/${waNum}?text=${waText}`, '_blank', 'noopener,noreferrer');
                     });
                 } else {
-                    alert('تعذر تسجيل الطلب في قاعدة البيانات. يرجى المحاولة مرة أخرى أو الإرسال عبر واتساب.');
+                    alert(tr('تعذر تسجيل الطلب في قاعدة البيانات. يرجى المحاولة مرة أخرى أو الإرسال عبر واتساب.', 'Could not save order. Please try again or send via WhatsApp.'));
                 }
                 return;
             }
@@ -2794,31 +2850,33 @@
             appEl.innerHTML = `
                 <div class="kael-checkout-card text-center py-5">
                     <div class="mb-3" style="font-size:3.5rem; color:#25D366;"><i class="fas ${verifiedNow.isGiftCardOnly ? 'fa-gift' : 'fa-check-circle'}"></i></div>
-                    <h2 class="fw-bold mb-2" style="color:#103C2B;">${verifiedNow.isGiftCardOnly ? 'تم تسجيل طلب بطاقة الهدايا بنجاح! 🎁' : 'تم استلام طلبك بنجاح! 🎉'}</h2>
-                    <p class="text-muted mb-3">رقم الطلب الخاص بك: <strong style="color:#C5A059;" dir="ltr">#${escapeHtml(orderId)}</strong></p>
+                    <h2 class="fw-bold mb-2" style="color:#103C2B;">${verifiedNow.isGiftCardOnly ? tr('تم تسجيل طلب بطاقة الهدايا بنجاح! 🎁', 'Gift Card Order Placed Successfully! 🎁') : tr('تم استلام طلبك بنجاح! 🎉', 'Order Received Successfully! 🎉')}</h2>
+                    <p class="text-muted mb-3">${tr('رقم الطلب الخاص بك:', 'Your Order Number:')} <strong style="color:#C5A059;" dir="ltr">#${escapeHtml(orderId)}</strong></p>
                     ${verifiedNow.hasGiftCards ? `
-                    <div class="alert mx-auto mb-3 text-end" style="max-width:520px; background:#F1F8F5; border:1px solid #C8E6C9; color:#103C2B; border-radius:14px;">
-                        <div class="fw-bold mb-1"><i class="fas fa-envelope-open-text ms-1 text-success"></i> تسليم كارت الهدايا عبر البريد الإلكتروني</div>
-                        <div class="small mb-2">برجاء تأكيد الدفع معنا عبر واتساب بالأسفل، وسيتم إرسال الكارت بكود الخصم الخاص به فور التأكيد إلى:</div>
+                    <div class="alert mx-auto mb-3 ${isEnLang() ? 'text-start' : 'text-end'}" style="max-width:520px; background:#F1F8F5; border:1px solid #C8E6C9; color:#103C2B; border-radius:14px;">
+                        <div class="fw-bold mb-1"><i class="fas fa-envelope-open-text ms-1 text-success"></i> ${tr('تسليم كارت الهدايا عبر البريد الإلكتروني', 'Gift Card Email Delivery')}</div>
+                        <div class="small mb-2">${tr('برجاء تأكيد الدفع معنا عبر واتساب بالأسفل، وسيتم إرسال الكارت بكود الخصم الخاص به فور التأكيد إلى:', 'Please confirm payment with us via WhatsApp below, and your gift card code will be emailed immediately once confirmed to:')}</div>
                         <ul class="small mb-0 ps-3">
-                            ${giftCardDeliveries.map(d => d.mode === 'gift'
-                                ? `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — إهداء إلى <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)</li>`
-                                : `<li><strong>${escapeHtml(d.itemName)} (×${d.qty})</strong> — إرسال الكود لبريدك (<span dir="ltr">${escapeHtml(d.buyerEmail)}</span>)</li>`
-                            ).join('')}
+                            ${giftCardDeliveries.map(d => {
+                                const dDisp = getProductDisplayCopy({ id: d.itemId, name: d.itemName });
+                                return d.mode === 'gift'
+                                    ? `<li><strong>${escapeHtml(dDisp.name)} (×${d.qty})</strong> — ${tr('إهداء إلى', 'Gift to')} <strong>${escapeHtml(d.recipientName)}</strong> (<span dir="ltr">${escapeHtml(d.recipientEmail)}</span>)</li>`
+                                    : `<li><strong>${escapeHtml(dDisp.name)} (×${d.qty})</strong> — ${tr('إرسال الكود لبريدك', 'Send code to your email')} (<span dir="ltr">${escapeHtml(d.buyerEmail)}</span>)</li>`;
+                            }).join('')}
                         </ul>
                     </div>` : ''}
                     ${payMethod === 'instapay' ? `
                     <div class="alert alert-warning mx-auto mb-4" style="max-width:520px; border-radius:14px;">
-                        <strong>تعليمات الدفع (${verifiedNow.isGiftCardOnly ? 'إنستاباي / محفظة إلكترونية وتأكيد واتساب' : 'انستاباي / محفظة'}):</strong><br>
-                        يرجى تحويل مبلغ <strong>${formatPrice(finalTotal)}</strong> عبر أحد الرقمين التاليين:
+                        <strong>${tr(`تعليمات الدفع (${verifiedNow.isGiftCardOnly ? 'إنستاباي / محفظة إلكترونية وتأكيد واتساب' : 'انستاباي / محفظة'}):`, `Payment Instructions (${verifiedNow.isGiftCardOnly ? 'InstaPay / E-Wallet & WhatsApp Confirmation' : 'InstaPay / E-Wallet'}):`)}</strong><br>
+                        ${tr(`يرجى تحويل مبلغ <strong>${formatPrice(finalTotal)}</strong> عبر أحد الرقمين التاليين:`, `Please transfer <strong>${formatPrice(finalTotal)}</strong> to one of these numbers:`)}
                         ${buildTransferChannelsHtml()}
-                        <small class="d-block mt-2">ثم إرسال صورة التحويل وتأكيد الدفع عبر واتساب${verifiedNow.hasGiftCards ? ' لإصدار كود الكارت فوراً' : ''}.</small>
+                        <small class="d-block mt-2">${tr(`ثم إرسال صورة التحويل وتأكيد الدفع عبر واتساب${verifiedNow.hasGiftCards ? ' لإصدار كود الكارت فوراً' : ''}.`, `Then send the transfer screenshot via WhatsApp${verifiedNow.hasGiftCards ? ' to issue your gift card code immediately' : ''}.`)}</small>
                     </div>` : ''}
                     <div class="d-flex justify-content-center gap-3 flex-wrap">
                         <a href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-success px-4 py-2 fw-bold" style="border-radius:30px;">
-                            <i class="fab fa-whatsapp ms-1"></i> ${verifiedNow.isGiftCardOnly ? 'تأكيد الدفع عبر واتساب لإرسال الكارت' : 'إرسال الطلب على واتساب الآن'}
+                            <i class="fab fa-whatsapp ms-1"></i> ${verifiedNow.isGiftCardOnly ? tr('تأكيد الدفع عبر واتساب لإرسال الكارت', 'Confirm Payment on WhatsApp') : tr('إرسال الطلب على واتساب الآن', 'Send Order on WhatsApp Now')}
                         </a>
-                        <a href="shop.html" class="btn btn-outline-dark px-4 py-2 fw-bold" style="border-radius:30px;">متابعة التسوق</a>
+                        <a href="shop.html" class="btn btn-outline-dark px-4 py-2 fw-bold" style="border-radius:30px;">${tr('متابعة التسوق', 'Continue Shopping')}</a>
                     </div>
                 </div>`;
         });
@@ -3239,6 +3297,13 @@
         }
     });
 
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('kael:langchange', function() {
+            renderAllPageViews();
+            syncCartUI();
+        });
+    }
+
     window.KaelStore = {
         getCart,
         addToCart,
@@ -3246,6 +3311,7 @@
         removeFromCart,
         showToast,
         refreshCartPage: renderCartPage,
+        refreshLanguage: () => { renderAllPageViews(); syncCartUI(); },
         getProducts: () => state.products
     };
 })();

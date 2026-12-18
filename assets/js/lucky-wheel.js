@@ -8,7 +8,8 @@
 
     var STORAGE_KEY = 'kael_wheel_spins';
     var MAX_SPINS = 3;
-    var CURRENCY = 'ج.م';
+    var wheelTr = function(ar, en) { return (window.KaelI18n && window.KaelI18n.isEn()) ? en : ar; };
+    var getWheelCurrency = function() { return wheelTr('ج.م', 'EGP'); };
     var wheelProducts = [];
     var isSpinning = false;
     var audioCtx = null;
@@ -114,8 +115,13 @@
         var left = getSpinsLeft();
         var badge = document.getElementById('wheel-spins-badge');
         var btn = document.getElementById('wheel-spin-btn');
-        if (badge) badge.textContent = 'لديك ' + left + ' محاولات متبقية اليوم';
-        if (btn) { btn.disabled = left <= 0; btn.innerHTML = left <= 0 ? '<i class="fas fa-clock"></i> انتهت محاولاتك اليوم' : '<i class="fas fa-dice"></i> لف العجلة!'; }
+        if (badge) badge.textContent = wheelTr('لديك ' + left + ' محاولات متبقية اليوم', 'You have ' + left + ' spins left today');
+        if (btn) {
+            btn.disabled = left <= 0;
+            btn.innerHTML = left <= 0
+                ? '<i class="fas fa-clock"></i> ' + wheelTr('انتهت محاولاتك اليوم', 'No spins left today')
+                : '<i class="fas fa-dice"></i> ' + wheelTr('لف العجلة!', 'Spin the Wheel!');
+        }
     }
     function pickWinner(products) {
         var tw = 0, i; for (i = 0; i < products.length; i++) tw += (parseInt(products[i].weight) || 1);
@@ -144,8 +150,8 @@
         var img = document.createElement('img'); img.src = safeWheelUrl(p.image, 'assets/img/logo.png', true); img.alt = p.name; img.width = 90; img.height = 90;
         var n = document.createElement('div'); n.className = 'wc-name'; n.textContent = p.name;
         var pr = document.createElement('div'); pr.className = 'wc-prices';
-        var o = document.createElement('span'); o.className = 'wc-original'; o.textContent = p.originalPrice + ' ' + CURRENCY;
-        var w = document.createElement('span'); w.className = 'wc-wheel'; w.textContent = p.wheelPrice + ' ' + CURRENCY;
+        var o = document.createElement('span'); o.className = 'wc-original'; o.textContent = p.originalPrice + ' ' + getWheelCurrency();
+        var w = document.createElement('span'); w.className = 'wc-wheel'; w.textContent = p.wheelPrice + ' ' + getWheelCurrency();
         pr.appendChild(o); pr.appendChild(w);
         c.appendChild(img); c.appendChild(n); c.appendChild(pr);
         var safeLink = safeWheelUrl(p.link, '', false);
@@ -200,7 +206,7 @@
         isSpinning = true;
         
         var btn = document.getElementById('wheel-spin-btn');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري اللف...'; }
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + wheelTr('جاري اللف...', 'Spinning...'); }
 
         var products = wheelProducts.length > 0 ? wheelProducts : defaultProducts;
         var n = products.length;
@@ -256,8 +262,8 @@
         var el = function(s) { return ov.querySelector(s); };
         if(el('.wwp-img')) el('.wwp-img').src = safeWheelUrl(product.image, 'assets/img/logo.png', true);
         if(el('.wwp-name')) el('.wwp-name').textContent = product.name;
-        if(el('.wwp-original')) el('.wwp-original').textContent = product.originalPrice + ' ' + CURRENCY;
-        if(el('.wwp-deal')) el('.wwp-deal').textContent = product.wheelPrice + ' ' + CURRENCY;
+        if(el('.wwp-original')) el('.wwp-original').textContent = product.originalPrice + ' ' + getWheelCurrency();
+        if(el('.wwp-deal')) el('.wwp-deal').textContent = product.wheelPrice + ' ' + getWheelCurrency();
 
         var shopBtnEl = el('.wwp-shop-btn');
         if (shopBtnEl) {
@@ -277,7 +283,7 @@
             addBtn.disabled = false;
             if (addBtn.classList) addBtn.classList.remove('added-done');
             if (wpNum > 0) {
-                addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> أضف للعربة بسعر العجلة (' + wpNum + ' ' + CURRENCY + ')';
+                addBtn.innerHTML = '<i class="fas fa-cart-plus"></i> ' + wheelTr('أضف للعربة بسعر العجلة', 'Add to Cart at Wheel Price') + ' (' + wpNum + ' ' + getWheelCurrency() + ')';
                 addBtn.onclick = function() { wheelAddToCart(product); };
                 addBtn.style.display = '';
             } else {
@@ -294,8 +300,8 @@
             } catch(e){}
             el('.wwp-whatsapp').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(
                 '🎰 مرحباً! ربحت عرض عجلة الحظ!\n\n📦 المنتج: ' + product.name +
-                '\n💰 السعر الأصلي: ' + product.originalPrice + ' ' + CURRENCY +
-                '\n🔥 سعر عرض العجلة: ' + product.wheelPrice + ' ' + CURRENCY +
+                '\n💰 السعر الأصلي: ' + product.originalPrice + ' ج.م' +
+                '\n🔥 سعر عرض العجلة: ' + product.wheelPrice + ' ج.م' +
                 '\n\nأريد الاستفادة من هذا العرض!'
             );
         }
@@ -372,7 +378,7 @@
 
             var addBtn = document.querySelector('.wwp-add-cart-btn');
             if (addBtn) {
-                addBtn.innerHTML = '<i class="fas fa-check-circle"></i> تمت الإضافة بالسعر المخفض!';
+                addBtn.innerHTML = '<i class="fas fa-check-circle"></i> ' + wheelTr('تمت الإضافة بالسعر المخفض!', 'Added at Deal Price!');
                 if (addBtn.classList) addBtn.classList.add('added-done');
                 addBtn.disabled = true;
             }
@@ -460,6 +466,12 @@
         var ov = document.getElementById('wheel-win-overlay'); if (ov) ov.addEventListener('click', function(e) { if(e.target === ov) closeWinPopup(); });
         loadFromFirebase();
     }
+
+    window.KaelLuckyWheelRefresh = function() {
+        if (wheelProducts.length) buildIdleStrip(wheelProducts);
+        else buildIdleStrip(defaultProducts);
+        updateSpinsUI();
+    };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

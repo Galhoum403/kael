@@ -645,14 +645,16 @@
 
     <div class="copy-toast" id="copyToast">تم نسخ رابط الصفحة بنجاح! ✅</div>
 
+    <script src="assets/js/kael-i18n.js?v=20261219"></script>
     <script src="assets/js/lylix-config.js?v=20261216"></script>
-    <script src="assets/js/lylix-core.js?v=20261214"></script>
+    <script src="assets/js/lylix-core.js?v=20261219"></script>
 
     <!-- Share / Copy Link Script -->
     <script>
         (function() {
             const shareBtn = document.getElementById('shareBioBtn');
             const toast = document.getElementById('copyToast');
+            const trBio = (ar, en) => (window.KaelI18n && window.KaelI18n.t) ? window.KaelI18n.t(ar, en) : ar;
 
             function showToast(msg) {
                 if (!toast) return;
@@ -665,8 +667,8 @@
                 shareBtn.addEventListener('click', async function() {
                     const shareUrl = window.location.href;
                     const shareData = {
-                        title: 'روابط متجر Kael الرسمية',
-                        text: 'تواصل معنا وتصفح جميع حسابات متجر Kael Store في مكان واحد:',
+                        title: trBio('روابط متجر Kael الرسمية', 'Official Kael Store Links'),
+                        text: trBio('تواصل معنا وتصفح جميع حسابات متجر Kael Store في مكان واحد:', 'Connect with us and browse all Kael Store links in one place:'),
                         url: shareUrl
                     };
 
@@ -679,9 +681,10 @@
                         }
                     }
 
+                    const copiedMsg = trBio('تم نسخ رابط الصفحة بنجاح! ✅', 'Page link copied successfully! ✅');
                     try {
                         await navigator.clipboard.writeText(shareUrl);
-                        showToast('تم نسخ رابط الصفحة بنجاح! ✅');
+                        showToast(copiedMsg);
                     } catch (e) {
                         const tmp = document.createElement('input');
                         tmp.value = shareUrl;
@@ -689,7 +692,7 @@
                         tmp.select();
                         document.execCommand('copy');
                         document.body.removeChild(tmp);
-                        showToast('تم نسخ رابط الصفحة بنجاح! ✅');
+                        showToast(copiedMsg);
                     }
                 });
             }
