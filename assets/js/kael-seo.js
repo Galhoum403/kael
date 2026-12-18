@@ -26,7 +26,7 @@
     const cfg = (typeof LylixConfig !== 'undefined' && LylixConfig) ? LylixConfig : {};
     const seoCfg = (cfg && cfg.seo && typeof cfg.seo === 'object') ? cfg.seo : {};
     const SITE_URL = String(cfg.siteUrl || 'https://kael-egy.com').replace(/\/+$/, '');
-    const DEFAULT_IMG = SITE_URL + '/assets/img/logo.png';
+    const DEFAULT_IMG = SITE_URL + '/assets/img/og-share.jpg';
 
     let gaInitialized = false;
     let clarityInitialized = false;
