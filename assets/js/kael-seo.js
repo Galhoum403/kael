@@ -74,19 +74,25 @@
         gaInitialized = true;
 
         global.dataLayer = global.dataLayer || [];
+        const hasInlineBoot = Boolean(global.__kaelGaBootstrapped);
         if (typeof global.gtag !== 'function') {
             global.gtag = function () { global.dataLayer.push(arguments); };
         }
-        global.gtag('js', new Date());
-        global.gtag('config', id, {
-            send_page_view: false,
-            anonymize_ip: true
-        });
+        if (!hasInlineBoot) {
+            global.gtag('js', new Date());
+            global.gtag('config', id, {
+                send_page_view: false,
+                anonymize_ip: true
+            });
+        }
 
-        const s = document.createElement('script');
-        s.async = true;
-        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
-        document.head.appendChild(s);
+        const existingScript = document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
+        if (!existingScript) {
+            const s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+            document.head.appendChild(s);
+        }
 
         // Initial page_view with language dimension
         global.gtag('event', 'page_view', {
