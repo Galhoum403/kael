@@ -38,7 +38,7 @@ const LylixConfig = {
         // ضع كود التحقق من Google Search Console (قيمة content فقط)
         googleSiteVerification: "",
         // اختياري: Microsoft Clarity Project ID لخرائط الحرارة وسلوك الزوار
-        clarityId: ""
+        clarityId: "zv6h67jddv"
     },
 
     // 4. Design & Colors

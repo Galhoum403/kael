@@ -109,6 +109,7 @@
         const cid = String(seoCfg.clarityId || '').trim();
         if (!/^[a-z0-9]{6,20}$/i.test(cid)) return;
         clarityInitialized = true;
+        if (typeof global.clarity === 'function' || document.querySelector('script[src*="clarity.ms/tag/"]')) return;
         (function (c, l, a, r, i, t, y) {
             c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
             t = l.createElement(r);
