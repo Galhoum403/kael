@@ -3909,6 +3909,88 @@
         });
 
         // ====== ORDERS MANAGEMENT ======
+        function buildOrderWhatsappMessage(o, status) {
+            const st = String(status || o.status || 'جديد').trim();
+            const name = String(o.customerName || 'عميلنا العزيز').trim() || 'عميلنا العزيز';
+            const orderId = String(o.id || '').trim();
+            const totalNum = Number(o.total || 0);
+            const totalTxt = totalNum > 0 ? ` بإجمالي *${totalNum.toLocaleString('en-US')} ج.م*` : '';
+            const cityTxt = o.city && !o.isGiftCardOnly ? ` إلى *${String(o.city).trim()}*` : '';
+
+            if (st === 'جديد') {
+                if (o.isGiftCardOnly) {
+                    return buildGiftCardOrderWhatsappMessage(o);
+                }
+                return [
+                    `مرحباً ${name} ✨`,
+                    `نشكرك على اختيارك *Kael Store*!`,
+                    ``,
+                    `تم استلام طلبك رقم *#${orderId}*${totalTxt} بنجاح 🛍️`,
+                    `برجاء تأكيد الطلب والعنوان لنبدأ في تجهيزه وتغليفه وشحنه لك في أسرع وقت.`,
+                    ``,
+                    `لو عندك أي استفسار أو تعديل، إحنا دائماً في خدمتك 🌿`
+                ].join('\n');
+            }
+            if (st === 'قيد التجهيز') {
+                return [
+                    `مرحباً ${name} ✨`,
+                    `نحب نطمّنك إن طلبك رقم *#${orderId}* من *Kael Store* حالياً *قيد التجهيز والتغليف* بعناية ليصلك بأفضل شكل 🎁`,
+                    ``,
+                    `أول ما يخرج مع شركة الشحن هنبلغك فوراً.`,
+                    `شكراً لثقتك في Kael Store 🌿`
+                ].join('\n');
+            }
+            if (st === 'تم الشحن') {
+                return [
+                    `مرحباً ${name} 🚚`,
+                    `خبر حلو! طلبك رقم *#${orderId}* من *Kael Store* تم *شحنه* وهو في طريقه إليك الآن${cityTxt}.`,
+                    ``,
+                    `برجاء الرد على مكالمة مندوب الشحن لتسهيل التسليم، ولو احتجت أي مساعدة تقدر ترد علينا هنا في أي وقت.`,
+                    `نتمنى لك تجربة مميزة مع Kael Store 🌿`
+                ].join('\n');
+            }
+            if (st === 'مكتمل') {
+                return [
+                    `مرحباً ${name} ✨`,
+                    `نشكرك جداً على اختيارك *Kael Store* لطلبك رقم *#${orderId}*!`,
+                    ``,
+                    `نتمنى أن تكون الهدية نالت إعجابك 🎁`,
+                    `يسعدنا جداً تشاركنا رأيك أو تقييمك، ودايماً يشرفنا نخدمك في كل مناسباتك الجاية.`,
+                    `مع أطيب التحيات، فريق *Kael Store* 🌿`
+                ].join('\n');
+            }
+            if (st === 'ملغي') {
+                return [
+                    `مرحباً ${name}،`,
+                    `نؤكد لك أنه تم *إلغاء* طلبك رقم *#${orderId}* من *Kael Store*.`,
+                    ``,
+                    `لو ده حصل بالخطأ أو حبيت نعدّل الطلب أو نساعدك في اختيار هدية بديلة، ابعتلنا هنا في أي وقت وهنكون سعداء بمساعدتك 🌿`
+                ].join('\n');
+            }
+            return [
+                `مرحباً ${name} ✨`,
+                `بخصوص طلبك رقم *#${orderId}* من *Kael Store*، حالته الآن: *${st}*.`,
+                `لو عندك أي استفسار إحنا دائماً في خدمتك 🌿`
+            ].join('\n');
+        }
+
+        function buildGiftCardOrderWhatsappMessage(o) {
+            const name = String(o.customerName || 'عميلنا العزيز').trim() || 'عميلنا العزيز';
+            const orderId = String(o.id || '').trim();
+            const totalNum = Number(o.total || 0);
+            const totalTxt = totalNum > 0 ? ` بقيمة *${totalNum.toLocaleString('en-US')} ج.م*` : '';
+            const emailLine = o.customerEmail ? `\nالبريد المسجّل للإرسال: ${String(o.customerEmail).trim()}` : '';
+            return [
+                `مرحباً ${name} ✨`,
+                `شكراً لاختيارك *Kael Store*!`,
+                ``,
+                `بخصوص طلب بطاقة الهدايا رقم *#${orderId}*${totalTxt}: 🎁`,
+                `برجاء إرسال *صورة التحويل* لتأكيد الدفع، وبمجرد المراجعة سنُصدر الكود فوراً ونرسله بالتصميم الفاخر على البريد الإلكتروني المسجّل.${emailLine}`,
+                ``,
+                `في انتظارك، ولو عندك أي استفسار إحنا دائماً في خدمتك 🌿`
+            ].join('\n');
+        }
+
         function renderOrdersList() {
             const container = document.getElementById('orders-list-container');
             const newCount = allOrders.filter(o => (o.status || 'جديد') === 'جديد').length;
@@ -3993,7 +4075,7 @@
 
                 const cleanPhone = String(o.phone || '').replace(/[^0-9]/g, '');
                 const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
-                const waText = encodeURIComponent(`مرحباً ${o.customerName || ''}، بخصوص طلبك رقم ${o.id} من متجر كايل، حالته الآن: ${st}.`);
+                const waText = encodeURIComponent(buildOrderWhatsappMessage(o, st));
 
                 const promoSummaryTxt = o.promoCode
                     ? ((o.promoKind === 'giftcard' || o.giftCardUsedCode)
@@ -4362,7 +4444,7 @@
 
                 const cleanPhone = String(o.phone || '').replace(/[^0-9]/g, '');
                 const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
-                const waText = encodeURIComponent(`مرحباً ${o.customerName || ''}، بخصوص طلب بطاقة الهدايا رقم ${o.id} من متجر Kael، نرجو إرسال صورة التحويل لتأكيد الدفع وإرسال الكود فوراً.`);
+                const waText = encodeURIComponent(buildGiftCardOrderWhatsappMessage(o));
 
                 return `
                 <div class="p-3 rounded-3 bg-white border shadow-sm">
