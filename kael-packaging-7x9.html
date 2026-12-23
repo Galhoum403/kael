@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html data-bs-theme="light" lang="ar" dir="rtl">
 
 <head>
@@ -9,8 +9,8 @@
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261218">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261219">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -218,9 +218,11 @@
             <a href="kael-portal-7x9.html#products" class="mobile-tab-btn"><i class="fas fa-box-open"></i> المنتجات</a>
             <a href="kael-portal-7x9.html#orders" class="mobile-tab-btn"><i class="fas fa-shopping-bag"></i> الطلبات</a>
             <a href="kael-portal-7x9.html#promos" class="mobile-tab-btn"><i class="fas fa-tags"></i> الكوبونات</a>
+            <a href="kael-portal-7x9.html#giftcards" class="mobile-tab-btn"><i class="fas fa-gift"></i> بطاقات الهدايا</a>
             <a href="kael-portal-7x9.html#slider" class="mobile-tab-btn"><i class="fas fa-images"></i> السلايدر</a>
             <a href="kael-portal-7x9.html#wheel" class="mobile-tab-btn"><i class="fas fa-dice"></i> عجلة الحظ</a>
             <a href="kael-packaging-7x9.html" class="mobile-tab-btn active"><i class="fas fa-gift"></i> التغليف</a>
+            <a href="kael-portal-7x9.html#shipping" class="mobile-tab-btn"><i class="fas fa-truck"></i> الشحن</a>
             <a href="kael-portal-7x9.html#settings" class="mobile-tab-btn"><i class="fas fa-cog"></i> الإعدادات</a>
         </div>
 
@@ -234,9 +236,11 @@
                 <a href="kael-portal-7x9.html#products" class="sidebar-link"><span><i class="fas fa-box-open ms-2 text-warning"></i> إدارة المنتجات</span></a>
                 <a href="kael-portal-7x9.html#orders" class="sidebar-link"><span><i class="fas fa-shopping-bag ms-2 text-warning"></i> الطلبات الواردة</span></a>
                 <a href="kael-portal-7x9.html#promos" class="sidebar-link"><span><i class="fas fa-tags ms-2 text-warning"></i> أكواد الخصم</span></a>
+                <a href="kael-portal-7x9.html#giftcards" class="sidebar-link"><span><i class="fas fa-gift ms-2 text-warning"></i> بطاقات الهدايا</span></a>
                 <a href="kael-portal-7x9.html#slider" class="sidebar-link"><span><i class="fas fa-images ms-2 text-warning"></i> سلايدر العروض</span></a>
                 <a href="kael-portal-7x9.html#wheel" class="sidebar-link"><span><i class="fas fa-dice ms-2 text-warning"></i> عجلة الحظ</span></a>
                 <a href="kael-packaging-7x9.html" class="sidebar-link active"><span><i class="fas fa-gift ms-2"></i> طلبات التغليف الخاص</span></a>
+                <a href="kael-portal-7x9.html#shipping" class="sidebar-link"><span><i class="fas fa-truck ms-2 text-warning"></i> الشحن والمحافظات</span></a>
                 <a href="kael-portal-7x9.html#settings" class="sidebar-link"><span><i class="fas fa-cog ms-2 text-warning"></i> الإعدادات والثيم</span></a>
                 <hr class="border-secondary opacity-50 my-2">
                 <a href="shop.html" target="_blank" rel="noopener noreferrer" class="sidebar-link"><span><i class="fas fa-store ms-2 text-success"></i> معاينة المتجر</span></a>
@@ -327,12 +331,17 @@
             try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; }
         }
 
-        let listenerAttached = false;
+        let pkgUnsubscribe = null;
+        function detachPackagingListener() {
+            if (typeof pkgUnsubscribe === 'function') {
+                pkgUnsubscribe();
+                pkgUnsubscribe = null;
+            }
+        }
         function attachPackagingListener() {
-            if (listenerAttached) return;
-            listenerAttached = true;
+            if (pkgUnsubscribe) return;
 
-            onValue(pkgRootRef, (snapshot) => {
+            pkgUnsubscribe = onValue(pkgRootRef, (snapshot) => {
                 const body = document.getElementById('pkg-list-body');
                 const countEl = document.getElementById('pkg-count');
                 const val = snapshot.val();
@@ -364,10 +373,25 @@
                 });
 
                 body.querySelectorAll('.delete-pkg-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
+                    btn.addEventListener('click', async () => {
                         const code = btn.getAttribute('data-code');
                         if (!code) return;
-                        if (confirm('هل تريد حذف سجل التغليف ' + code + ' بعد تنفيذه؟')) {
+                        let confirmed = false;
+                        if (typeof Swal !== 'undefined') {
+                            const res = await Swal.fire({
+                                title: 'حذف سجل التغليف؟',
+                                text: `هل تريد حذف سجل التغليف ${code} بعد تنفيذه؟`,
+                                icon: 'warning',
+                                showCancelButton: true,
+                                confirmButtonColor: '#dc3545',
+                                confirmButtonText: 'نعم، حذف',
+                                cancelButtonText: 'إلغاء'
+                            });
+                            confirmed = Boolean(res.isConfirmed);
+                        } else {
+                            confirmed = confirm('هل تريد حذف سجل التغليف ' + code + ' بعد تنفيذه؟');
+                        }
+                        if (confirmed) {
                             remove(ref(db, 'custom_packaging/' + code));
                         }
                     });
@@ -388,6 +412,7 @@
                 statusEl.textContent = user.email || 'Admin';
                 attachPackagingListener();
             } else {
+                detachPackagingListener();
                 dashEl.classList.add('d-none');
                 loginEl.classList.remove('d-none');
             }
