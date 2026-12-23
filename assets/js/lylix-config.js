@@ -109,28 +109,28 @@ const LylixConfig = {
         { title: "تسوق الآن", url: "shop.html" },
         { title: "العروض الخاصة", url: "offers.html" },
         { title: "تسوق بالمناسبة 🎈", isDropdown: true, items: [
-            { title: "هدايا أعياد الميلاد", url: "shop.html?category=766123984" },
-            { title: "هدايا زواج وخطوبة", url: "shop.html?category=780330277" },
-            { title: "تجهيز عرائس", url: "shop.html?category=601704586" },
-            { title: "هدايا سبوع ومواليد", url: "shop.html?category=607399455" },
-            { title: "هدايا التخرج", url: "shop.html?category=1052647750" },
-            { title: "هدايا ذكرى سنوية", url: "shop.html?category=865502379" }
+            { title: "هدايا أعياد الميلاد", url: "shop.html?category=birthday" },
+            { title: "هدايا زواج وخطوبة", url: "shop.html?category=wedding" },
+            { title: "تجهيز عرائس", url: "shop.html?category=bridal" },
+            { title: "هدايا سبوع ومواليد", url: "shop.html?category=baby" },
+            { title: "هدايا التخرج", url: "shop.html?category=graduation" },
+            { title: "هدايا ذكرى سنوية", url: "shop.html?category=anniversary" }
         ]},
         { title: "لمن الهدية؟ 🎁", isDropdown: true, items: [
-            { title: "رجالي", url: "shop.html?category=1237856653" },
-            { title: "نسائي", url: "shop.html?category=1243649810" },
-            { title: "أطفال", url: "shop.html?category=1333493095" }
+            { title: "رجالي", url: "shop.html?category=men" },
+            { title: "نسائي", url: "shop.html?category=women" },
+            { title: "أطفال", url: "shop.html?category=kids" }
         ]},
         { title: "الأقسام 💎", isDropdown: true, items: [
-            { title: "محافظ وكراته", url: "shop.html?category=1601001001" },
-            { title: "شنط وهاند باج", url: "shop.html?category=1601001002" },
-            { title: "ساعات فاخرة", url: "shop.html?category=1152034393" },
-            { title: "عطور وبرفانات", url: "shop.html?category=1601001003" },
-            { title: "إكسسوارات", url: "shop.html?category=1501892014" },
-            { title: "نظارات شمسية", url: "shop.html?category=1601001005" },
-            { title: "بوكسات وأطقم هدايا", url: "shop.html?category=1601001004" },
-            { title: "مخصصة بالاسم", url: "shop.html?category=1524486963" },
-            { title: "بطاقات الهدايا Gift Card", url: "shop.html?category=1601001006" }
+            { title: "محافظ وكراته", url: "shop.html?category=wallets" },
+            { title: "شنط وهاند باج", url: "shop.html?category=bags" },
+            { title: "ساعات فاخرة", url: "shop.html?category=watches" },
+            { title: "عطور وبرفانات", url: "shop.html?category=perfumes" },
+            { title: "إكسسوارات", url: "shop.html?category=accessories" },
+            { title: "نظارات شمسية", url: "shop.html?category=sunglasses" },
+            { title: "بوكسات وأطقم هدايا", url: "shop.html?category=giftboxes" },
+            { title: "مخصصة بالاسم", url: "shop.html?category=custom" },
+            { title: "بطاقات الهدايا Gift Card", url: "shop.html?category=giftcards" }
         ]},
         { title: "اعرض منتجاتك 🤝", url: "partners.html", highlight: true },
         { title: "تواصل معنا", url: "contact.html" }
