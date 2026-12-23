@@ -1990,22 +1990,32 @@
 
     function reconcilePackagingPrice(pkg) {
         if (!pkg || typeof pkg !== 'object') return 0;
-        const boxPrices = { 'بوكس كلاسيك': 50, 'بوكس قطيفة': 150, 'بوكس قطيفة فاخر': 150, 'بوكس خشبي محفور': 300 };
+        const boxPrices = {
+            'بوكس كلاسيك': 50,
+            'بوكس قطيفة': 150,
+            'بوكس قطيفة فاخر': 150,
+            'بوكس خشبي محفور': 300,
+            'Classic Box': 50,
+            'Velvet Box': 150,
+            'Engraved Wooden Box': 300
+        };
         const boxName = String(pkg.boxName || '').trim();
         if (Object.prototype.hasOwnProperty.call(boxPrices, boxName)) {
             let total = boxPrices[boxName];
             const addonsStr = String(pkg.addons || '').trim();
-            if (addonsStr && addonsStr !== 'بدون') {
+            if (addonsStr && addonsStr !== 'بدون' && addonsStr !== 'None') {
                 let hasBubbles = false;
                 let hasCard = false;
                 let hasName = false;
-                const nameIdx = addonsStr.indexOf('حفر اسم:');
+                const arNameIdx = addonsStr.indexOf('حفر اسم:');
+                const enNameIdx = addonsStr.indexOf('Engraved Name:');
+                const nameIdx = arNameIdx >= 0 ? arNameIdx : enNameIdx;
                 const prefixStr = nameIdx >= 0 ? addonsStr.slice(0, nameIdx) : addonsStr;
                 if (nameIdx >= 0) hasName = true;
                 prefixStr.split(/\s*\+\s*/).forEach(part => {
                     const p = part.trim();
-                    if (p === 'بابلز حماية') hasBubbles = true;
-                    else if (p === 'كارت إهداء') hasCard = true;
+                    if (p === 'بابلز حماية' || p === 'Protective Bubbles') hasBubbles = true;
+                    else if (p === 'كارت إهداء' || p === 'Gift Card') hasCard = true;
                 });
                 if (hasBubbles) total += 20;
                 if (hasCard) total += 30;
@@ -2637,7 +2647,7 @@
                 ? 'تسليم إلكتروني (Gift Card)'
                 : ((document.getElementById('co-city') || {}).value ? document.getElementById('co-city').value.trim() : '');
             const latestPkg = getPackagingSelection();
-            const verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo(), selectedCity);
+            let verifiedNow = computeVerifiedPricing(getCart(), latestPkg, getAppliedPromo(), selectedCity);
             const finalCart = verifiedNow.cart;
             const outOfStockItems = finalCart.filter(x => x.outOfStock);
             if (outOfStockItems.length) {
@@ -2722,6 +2732,10 @@
                     else alert(errMsg);
                     renderCartPage();
                     return;
+                }
+                if (liveGcRes.applied && liveGcRes.applied.kind === 'giftcard') {
+                    localStorage.setItem(PROMO_KEY, JSON.stringify(liveGcRes.applied));
+                    verifiedNow = computeVerifiedPricing(getCart(), latestPkg, liveGcRes.applied, selectedCity);
                 }
             }
 
@@ -3288,19 +3302,21 @@
                 if (document.getElementById('kael-cart-app')) renderCartPage();
             }, () => {});
 
-            fd.onValue(fd.ref(db, 'gift_cards'), snap => {
-                const v = snap.val();
-                state.giftCards = (v && typeof v === 'object') ? v : {};
-                state.giftCardsLoaded = true;
-                if (document.getElementById('kael-cart-app')) renderCartPage();
-            }, () => {});
-
-            fd.onValue(fd.ref(db, 'gift_card_redemptions'), snap => {
-                const v = snap.val();
-                state.giftCardRedemptions = (v && typeof v === 'object') ? v : {};
-                state.giftCardRedemptionsLoaded = true;
-                if (document.getElementById('kael-cart-app')) renderCartPage();
-            }, () => {});
+            // Security: Do NOT subscribe to the entire gift_cards or gift_card_redemptions nodes
+            // in public browsers. Only verify the visitor's own applied code individually.
+            if (document.getElementById('kael-cart-app')) {
+                const storedPromo = getAppliedPromo();
+                if (storedPromo && storedPromo.kind === 'giftcard' && storedPromo.code) {
+                    resolveCodeLive(storedPromo.code).then(res => {
+                        if (!res.ok) {
+                            localStorage.removeItem(PROMO_KEY);
+                        } else if (res.applied && res.applied.kind === 'giftcard') {
+                            localStorage.setItem(PROMO_KEY, JSON.stringify(res.applied));
+                        }
+                        if (document.getElementById('kael-cart-app')) renderCartPage();
+                    }).catch(() => {});
+                }
+            }
 
             fd.onValue(fd.ref(db, 'store_settings'), snap => {
                 const v = snap.val();
