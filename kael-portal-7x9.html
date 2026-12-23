@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html data-bs-theme="light" lang="ar" dir="rtl">
 
 <head>
@@ -9,8 +9,8 @@
     <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261218">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous">
+    <link rel="stylesheet" href="assets/css/kael-theme.css?v=20261219">
     <style>
         :root {
             --admin-bg: #f4f6f8;
@@ -1723,7 +1723,7 @@
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js" integrity="sha384-YSynQEAHJheMtXcWX0UbcX9moVoO5lqUapIunmQ0nJIYuYW3CdpHh4ckF/Loiasx" crossorigin="anonymous"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
-    <script src="assets/js/lylix-config.js?v=20261216"></script>
+    <script src="assets/js/lylix-config.js?v=20261223"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1751,10 +1751,15 @@
                 rules: {
                     products: { ".read": true, ".write": isAdminExpr },
                     promo_codes: { ".read": true, ".write": isAdminExpr },
-                    gift_cards: { ".read": true, ".write": isAdminExpr },
+                    gift_cards: {
+                        ".read": isAdminExpr,
+                        ".write": isAdminExpr,
+                        "$code": { ".read": true }
+                    },
                     gift_card_redemptions: {
-                        ".read": true,
+                        ".read": isAdminExpr,
                         "$code": {
+                            ".read": true,
                             ".write": `(${isAdminExpr}) || !data.exists()`,
                             ".validate": "newData.hasChildren(['code', 'orderId', 'cardValue', 'appliedAmount', 'usedAt']) && newData.child('code').isString() && newData.child('code').val().length <= 32 && newData.child('appliedAmount').isNumber() && newData.child('appliedAmount').val() >= 0"
                         }
@@ -1941,7 +1946,8 @@
                     fetch('https://kael-85f70-default-rtdb.firebaseio.com/gift_cards.json?shallow=true').catch(() => ({ ok: false })),
                     fetch('https://kael-85f70-default-rtdb.firebaseio.com/orders.json?shallow=true').catch(() => ({ ok: false }))
                 ]);
-                const needsFix = !prodRes.ok || !(gcRes && gcRes.ok) || Boolean(ordersRes && ordersRes.ok);
+                // Flag warning if public products read fails OR if sensitive roots (gift_cards/orders) are publicly readable
+                const needsFix = !prodRes.ok || Boolean(gcRes && gcRes.ok) || Boolean(ordersRes && ordersRes.ok);
                 banner.classList.toggle('d-none', !needsFix);
             } catch (e) {
                 banner.classList.remove('d-none');
@@ -1960,7 +1966,7 @@
         document.getElementById('recheck-rules-btn').addEventListener('click', async () => {
             await checkPublicRules();
             const hidden = document.getElementById('rules-warning-banner').classList.contains('d-none');
-            toast(hidden ? 'success' : 'warning', hidden ? 'ممتاز! الصلاحيات مفعلة الآن بشكل سليم.' : 'ما زالت القراءة العامة مرفوضة، تأكد من الضغط على Publish.');
+            toast(hidden ? 'success' : 'warning', hidden ? 'ممتاز! الصلاحيات مفعلة الآن بشكل سليم.' : 'القواعد تحتاج تحديث (تأكد من فتح قراءة المنتجات وإغلاق قراءة الطلبات وبطاقات الهدايا العامة).');
         });
 
         // ====== Auth Lifecycle ======
@@ -1984,7 +1990,17 @@
             }
         });
 
+        let fbUnsubscribers = [];
+        function detachFirebaseListeners() {
+            while (fbUnsubscribers.length) {
+                const unsub = fbUnsubscribers.pop();
+                try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+            }
+            listenersAttached = false;
+        }
+
         async function handleLogout() {
+            detachFirebaseListeners();
             await signOut(auth);
         }
         document.getElementById('logout-btn').addEventListener('click', handleLogout);
@@ -2007,6 +2023,7 @@
                     listenersAttached = true;
                 }
             } else {
+                detachFirebaseListeners();
                 dashboard.classList.add('d-none');
                 loginScreen.classList.remove('d-none');
             }
@@ -2119,11 +2136,12 @@
         }
 
         function attachFirebaseListeners() {
+            detachFirebaseListeners();
             productsLoaded = false;
             ordersLoaded = false;
             let initialProductsSynced = false;
 
-            onValue(ref(db, 'products'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'products'), (snap) => {
                 const val = snap.val();
                 if (!val) {
                     allProducts = [];
@@ -2147,9 +2165,9 @@
                 if ((!initialProductsSynced || !wheelActive) && wheelData.length) renderWheelProducts();
                 initialProductsSynced = true;
                 scheduleCatalogSync();
-            }, (err) => handleFirebasePermissionIssue('products', err));
+            }, (err) => handleFirebasePermissionIssue('products', err)));
 
-            onValue(ref(db, 'orders'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'orders'), (snap) => {
                 const val = snap.val();
                 allOrders = val ? Object.entries(val).map(([k, v]) => Object.assign({ id: k }, v)) : [];
                 allOrders.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
@@ -2158,37 +2176,37 @@
                 syncPendingOrderStockDeductions();
                 renderOrdersList();
                 if (productsLoaded) renderProductsTable();
-            }, (err) => handleFirebasePermissionIssue('orders', err));
+            }, (err) => handleFirebasePermissionIssue('orders', err)));
 
-            onValue(ref(db, 'promo_codes'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'promo_codes'), (snap) => {
                 const val = snap.val();
                 allPromos = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 renderPromosTable();
-            }, (err) => handleFirebasePermissionIssue('promo_codes', err));
+            }, (err) => handleFirebasePermissionIssue('promo_codes', err)));
 
-            onValue(ref(db, 'gift_cards'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'gift_cards'), (snap) => {
                 const val = snap.val();
                 allGiftCards = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 allGiftCards.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
                 syncGiftCardRedemptionsToCards();
                 renderGiftCardsTable();
-            }, (err) => handleFirebasePermissionIssue('gift_cards', err));
+            }, (err) => handleFirebasePermissionIssue('gift_cards', err)));
 
-            onValue(ref(db, 'gift_card_redemptions'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'gift_card_redemptions'), (snap) => {
                 const val = snap.val();
                 allGiftCardRedemptions = (val && typeof val === 'object') ? val : {};
                 syncGiftCardRedemptionsToCards();
                 renderGiftCardsTable();
-            }, (err) => console.warn('gift_card_redemptions listener error:', err));
+            }, (err) => console.warn('gift_card_redemptions listener error:', err)));
 
-            onValue(ref(db, 'custom_packaging'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'custom_packaging'), (snap) => {
                 const val = snap.val();
                 allPackaging = val ? Object.entries(val).map(([k, v]) => Object.assign({ code: k }, v)) : [];
                 allPackaging.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
                 renderPackagingTable();
-            });
+            }, (err) => handleFirebasePermissionIssue('custom_packaging', err)));
 
-            onValue(ref(db, 'offers_slider'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'offers_slider'), (snap) => {
                 const val = snap.val();
                 sliderData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 if (!sliderData.length) {
@@ -2197,9 +2215,9 @@
                     ];
                 }
                 renderSlides();
-            });
+            }));
 
-            onValue(ref(db, 'lucky_wheel'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'lucky_wheel'), (snap) => {
                 const val = snap.val();
                 wheelData = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 if (!wheelData.length) {
@@ -2208,9 +2226,9 @@
                     ];
                 }
                 renderWheelProducts();
-            });
+            }));
 
-            onValue(ref(db, 'store_settings'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'store_settings'), (snap) => {
                 const val = snap.val() || {};
                 currentSettings.mapUrl = val.mapUrl || '';
                 currentSettings.instapayPhone = val.instapayPhone || '01146232215';
@@ -2231,12 +2249,12 @@
                 renderHomeSectionsOrderBuilder();
                 renderShippingAdminUI();
                 scheduleCatalogSync();
-            });
+            }));
 
-            onValue(ref(db, 'kael_config'), (snap) => {
+            fbUnsubscribers.push(onValue(ref(db, 'kael_config'), (snap) => {
                 const val = snap.val() || {};
                 document.getElementById('theme-toggle').checked = (val.seasonal_theme !== false);
-            });
+            }));
         }
 
         // ====== PRODUCTS CRUD ======
@@ -5047,6 +5065,10 @@
             });
             if (res.isConfirmed) {
                 const nextUrl = String(res.value || '').trim();
+                if (nextUrl && !isAllowedAppsScriptUrl(nextUrl)) {
+                    toast('error', 'رابط الإرسال التلقائي غير صالح — يجب أن يبدأ بـ https://script.google.com/');
+                    return;
+                }
                 try {
                     await update(ref(db, 'store_settings'), { emailWebhookUrl: nextUrl });
                     currentSettings.emailWebhookUrl = nextUrl;
@@ -5163,6 +5185,16 @@
                 toast('error', 'تعذر النسخ التلقائي في هذا المتصفح');
             }
         });
+        function isAllowedAppsScriptUrl(rawUrl) {
+            const s = String(rawUrl || '').trim();
+            if (!s) return false;
+            try {
+                const u = new URL(s);
+                return u.protocol === 'https:' && (u.hostname === 'script.google.com' || u.hostname === 'script.googleusercontent.com');
+            } catch (e) {
+                return false;
+            }
+        }
         document.getElementById('gc-setup-auto-btn')?.addEventListener('click', openGmailAppsScriptSetupModal);
         document.getElementById('gc-send-direct-btn')?.addEventListener('click', async () => {
             const card = gcModalList[gcModalActiveIndex] || gcModalList[0];
@@ -5170,6 +5202,10 @@
             const webhookUrl = String(currentSettings.emailWebhookUrl || '').trim();
             if (!webhookUrl) {
                 await openGmailAppsScriptSetupModal();
+                return;
+            }
+            if (!isAllowedAppsScriptUrl(webhookUrl)) {
+                toast('error', 'رابط الإرسال التلقائي غير صالح — يجب أن يبدأ بـ https://script.google.com/');
                 return;
             }
             const emailData = buildGiftCardEmailContent(card);
@@ -6039,6 +6075,10 @@
             const walletPhone = document.getElementById('wallet-phone-input').value.trim() || '01063318540';
             const transferPhone = `InstaPay: ${instapayPhone} | محفظة: ${walletPhone}`;
             const emailWebhookUrl = (document.getElementById('email-webhook-input')?.value || '').trim();
+            if (emailWebhookUrl && !isAllowedAppsScriptUrl(emailWebhookUrl)) {
+                toast('error', 'رابط الإرسال التلقائي غير صالح — يجب أن يبدأ بـ https://script.google.com/');
+                return;
+            }
             const homeSectionOrder = normalizeAdminHomeSectionOrder(currentSettings.homeSectionOrder);
             const homeSectionHidden = {};
             DEFAULT_HOME_SECTION_KEYS.forEach(k => {
